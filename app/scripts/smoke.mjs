@@ -87,7 +87,7 @@ await mobile.waitForSelector('.welcome-setup');
 const cleanText = await mobile.locator('body').innerText();
 check(cleanText.includes('Начать диагностику'), 'clean landing should show start button');
 check(!cleanText.includes('Продолжим с того же места'), 'setup card should not show resume after reset');
-check(/версия 0\.8/.test(cleanText), 'app version should be shown in footer');
+check(/версия 0\.9/.test(cleanText), 'app version should be shown in footer');
 await mobile.screenshot({ path: path.join(outDir, '01c-clean-landing-mobile.png'), fullPage: true });
 
 // Основной сценарий: имя и старт диагностики с нуля
@@ -229,7 +229,7 @@ await mobile.screenshot({ path: path.join(outDir, '15-practice-list-after-mobile
 await mobile.getByRole('button', { name: /На главную/ }).click();
 await mobile.waitForSelector('.dash-grid');
 const dashText = await mobile.locator('body').innerText();
-check(dashText.includes('2/53'), 'dashboard does not show practice progress 2/53');
+check(dashText.includes('2/54'), 'dashboard does not show practice progress 2/54');
 
 // ── Режим репетитора ─────────────────────────────────────────────────────────
 await mobile.getByRole('button', { name: /Режим репетитора: мой план/ }).click();
@@ -504,10 +504,13 @@ check(
     mText.includes('Пробник · вариант 2023 года') &&
     mText.includes('Пробник № 2 · по задачам 2019–2021') &&
     mText.includes('Пробник № 3 · по задачам 2017–2020') &&
-    mText.includes('Физический пробник'),
+    mText.includes('Пробник № 4 · по задачам 2021–2022') &&
+    mText.includes('Пробник № 5 · по задачам 2020–2021') &&
+    mText.includes('Физический пробник') &&
+    mText.includes('Физический пробник № 2 · демо и расчётные'),
   'mocks list cards missing',
 );
-check((await hub.locator('.mock-card').count()) === 5, 'mocks list should contain 5 cards');
+check((await hub.locator('.mock-card').count()) === 8, 'mocks list should contain 8 cards');
 await hub.screenshot({ path: path.join(outDir, '33-mocks-mobile.png'), fullPage: true });
 
 await hub.locator('.mock-card', { hasText: 'Пробник № 1' }).getByRole('button', { name: /Начать пробник/ }).click();
@@ -581,7 +584,7 @@ await hub.getByRole('button', { name: /^К пробникам/ }).first().click(
 await hub.waitForSelector('.mock-list');
 
 // ── Физический пробник (6 задач, 45 минут) ──
-await hub.locator('.mock-card', { hasText: 'Физический пробник' }).getByRole('button', { name: /Начать пробник/ }).click();
+await hub.locator('.mock-card', { hasText: /Физический пробник(?! № 2)/ }).getByRole('button', { name: /Начать пробник/ }).click();
 await hub.waitForSelector('.mock-chips');
 const physMock = [
   ['3,6'], // p2
@@ -634,11 +637,115 @@ await hub.screenshot({ path: path.join(outDir, '48-mock-3-result-mobile.png'), f
 await hub.getByRole('button', { name: /^К пробникам/ }).first().click();
 await hub.waitForSelector('.mock-list');
 
+// ── Пробник № 4 (2021–2022): 7 автозадач + 1 развёрнутая ──
+await hub.locator('.mock-card', { hasText: 'Пробник № 4' }).getByRole('button', { name: /Начать пробник/ }).click();
+await hub.waitForSelector('.mock-chips');
+const mock4 = [
+  ['numeric', '425'], // mk4-onion
+  ['numeric', '66'], // mk4-bisector
+  ['numeric', '350'], // mk4-trams
+  ['choice', 0], // mk4-earrings
+  ['choice', 1], // mk4-divisors
+  ['choice', 0], // mk4-simplify
+  ['open', 'Обозначим ∠CBE = θ; CE = 2a sin(θ/2), DH = a sin(θ/2) = CE/2.'],
+  ['numeric', '1,25'], // mk4-tourist
+];
+for (const [kind, val] of mock4) {
+  if (kind === 'numeric') {
+    await hub.locator('#mock-answer').fill(val);
+  } else if (kind === 'choice') {
+    await hub.locator('.option').nth(Number(val)).click();
+  } else {
+    await hub.locator('#mock-open').fill(val);
+  }
+  await hub.getByRole('button', { name: /^Ответить и далее|^Завершить пробник/ }).click();
+}
+await hub.waitForSelector('.selfcheck-card');
+check((await hub.locator('.selfcheck-card').count()) === 1, 'mock 4 selfcheck should have 1 open task');
+await hub.locator('.selfcheck-card').first().getByRole('button', { name: /Решил\(а\) полностью/ }).click();
+await hub.getByRole('button', { name: /Показать результат/ }).click();
+await hub.waitForSelector('.mock-result-card');
+const resMock4 = await hub.locator('body').innerText();
+check(/8\s*из\s*8/.test(resMock4.replace(/\s+/g, ' ')), 'mock 4 result should show 8 из 8');
+check(resMock4.includes('Отличный результат!'), 'mock 4 level should be high');
+await hub.screenshot({ path: path.join(outDir, '49-mock-4-result-mobile.png'), fullPage: true });
+await hub.getByRole('button', { name: /^К пробникам/ }).first().click();
+await hub.waitForSelector('.mock-list');
+
+// ── Пробник № 5 (2020–2021): 8 автозадач ──
+await hub.locator('.mock-card', { hasText: 'Пробник № 5' }).getByRole('button', { name: /Начать пробник/ }).click();
+await hub.waitForSelector('.mock-chips');
+const mock5 = [
+  ['numeric', '75'], // mk5-angle
+  ['numeric', '25'], // mk5-rect
+  ['numeric', '4'], // mk5-insert0
+  ['numeric', '-3'], // mk5-cubic
+  ['numeric', '-9800'], // mk5-var
+  ['numeric', '24'], // mk5-cake
+  ['numeric', '-20'], // mk5-arith
+  ['choice', 0], // mk5-sms
+];
+for (const [kind, val] of mock5) {
+  if (kind === 'numeric') {
+    await hub.locator('#mock-answer').fill(val);
+  } else {
+    await hub.locator('.option').nth(Number(val)).click();
+  }
+  await hub.getByRole('button', { name: /^Ответить и далее|^Завершить пробник/ }).click();
+}
+await hub.waitForSelector('.mock-result-card');
+const resMock5 = await hub.locator('body').innerText();
+check(/8\s*из\s*8/.test(resMock5.replace(/\s+/g, ' ')), 'mock 5 result should show 8 из 8');
+check(resMock5.includes('Отличный результат!'), 'mock 5 level should be high');
+await hub.screenshot({ path: path.join(outDir, '50-mock-5-result-mobile.png'), fullPage: true });
+await hub.getByRole('button', { name: /^К пробникам/ }).first().click();
+await hub.waitForSelector('.mock-list');
+
+// ── Физический пробник № 2 (8 задач, 60 минут, 2 развёрнутых) ──
+await hub.locator('.mock-card', { hasText: 'Физический пробник № 2' }).getByRole('button', { name: /Начать пробник/ }).click();
+await hub.waitForSelector('.mock-chips');
+const physMock2 = [
+  ['choice', 0], // phys-molec
+  ['numeric', '50'], // phys-speed
+  ['numeric', '25'], // phys-press-solid
+  ['numeric', '12'], // phys-avgpath
+  ['numeric', '20'], // phys-arch
+  ['numeric', '750'], // phys-float
+  ['open', 'Обе гири на одну чашу, изюм на другую до равновесия — 2 кг; снять гири и разделить изюм поровну до равновесия — по 1 кг.'],
+  ['open', 'Ось Земли наклонена к плоскости орбиты; полушария поочерёдно наклонены к Солнцу. Без наклона оси или без обращения вокруг Солнца времён года не будет.'],
+];
+for (const [kind, val] of physMock2) {
+  if (kind === 'numeric') {
+    await hub.locator('#mock-answer').fill(val);
+  } else if (kind === 'choice') {
+    await hub.locator('.option').nth(Number(val)).click();
+  } else {
+    await hub.locator('#mock-open').fill(val);
+  }
+  await hub.getByRole('button', { name: /^Ответить и далее|^Завершить пробник/ }).click();
+}
+await hub.waitForSelector('.selfcheck-card');
+check((await hub.locator('.selfcheck-card').count()) === 2, 'physics mock 2 selfcheck should have 2 open tasks');
+for (let i = 0; i < 2; i++) {
+  await hub.locator('.selfcheck-card').nth(i).getByRole('button', { name: /Решил\(а\) полностью/ }).click();
+}
+await hub.getByRole('button', { name: /Показать результат/ }).click();
+await hub.waitForSelector('.mock-result-card');
+const resPhys2 = await hub.locator('body').innerText();
+check(/8\s*из\s*8/.test(resPhys2.replace(/\s+/g, ' ')), 'physics mock 2 result should show 8 из 8');
+check(resPhys2.includes('Отличный результат!'), 'physics mock 2 level should be high');
+await hub.screenshot({ path: path.join(outDir, '51-mock-physics2-result-mobile.png'), fullPage: true });
+await hub.getByRole('button', { name: /^К пробникам/ }).first().click();
+await hub.waitForSelector('.mock-list');
+
 const afterMocks = await hub.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:v1')));
 check(afterMocks.mocks.attempts['mock-1']?.phase === 'done', 'mock-1 attempt not saved');
 check(afterMocks.mocks.attempts['mock-2023']?.phase === 'done', 'mock-2023 attempt not saved');
 check(afterMocks.mocks.attempts['mock-phys']?.phase === 'done', 'mock-phys attempt not saved');
 check(afterMocks.mocks.attempts['mock-3']?.phase === 'done', 'mock-3 attempt not saved');
+check(afterMocks.mocks.attempts['mock-4']?.phase === 'done', 'mock-4 attempt not saved');
+check(afterMocks.mocks.attempts['mock-5']?.phase === 'done', 'mock-5 attempt not saved');
+check(afterMocks.mocks.attempts['mock-phys2']?.phase === 'done', 'mock-phys2 attempt not saved');
 check(afterMocks.journal.entries['mk-2023-6']?.context === 'mock', 'partial open mock task should be in journal');
 
 // ── Устный экзамен с записью (fake media) ──
@@ -667,10 +774,11 @@ check(
     oText.includes('Билет 7') &&
     oText.includes('Билет 8') &&
     oText.includes('Билет 9') &&
-    oText.includes('Билет 10'),
+    oText.includes('Билет 10') &&
+    oText.includes('Билет 11'),
   'oral tickets missing',
 );
-check((await oral.locator('.oral-ticket').count()) === 10, 'oral should have 10 tickets');
+check((await oral.locator('.oral-ticket').count()) === 11, 'oral should have 11 tickets');
 await oral.screenshot({ path: path.join(outDir, '38-oral-tickets-mobile.png'), fullPage: true });
 
 await oral.locator('.oral-ticket').first().getByRole('button', { name: /Взять билет/ }).click();

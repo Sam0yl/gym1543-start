@@ -2,6 +2,7 @@ import { ANALOG_TASKS } from '../data/analogs';
 import { getLesson } from '../data/lessons';
 import { MOCK_TASKS } from '../data/mocks';
 import type { Lesson } from '../data/lessons';
+import { PHYSICS_TASKS } from '../data/physics';
 import { SKILLS } from '../data/skills';
 import { TASKS } from '../data/tasks';
 import type { AppState, BlockId, Task } from '../data/types';
@@ -51,7 +52,8 @@ export function findAnyTask(id: string): Task | undefined {
   return (
     TASKS.find((t) => t.id === id) ??
     ANALOG_TASKS.find((t) => t.id === id) ??
-    MOCK_TASKS[id]
+    MOCK_TASKS[id] ??
+    PHYSICS_TASKS[id]
   );
 }
 

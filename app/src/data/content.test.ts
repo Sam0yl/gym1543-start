@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ANALOG_SKILL_ORDER, ANALOG_TASKS, filterAnalogs } from './analogs';
+import { MOCK_TASKS } from './mocks';
+import { PHYSICS_TASKS } from './physics';
 import { SKILLS } from './skills';
 import { MATH_COUNT, TASKS } from './tasks';
 import { checkNumeric } from '../lib/numeric';
@@ -69,19 +71,72 @@ describe('банк задач', () => {
     }
   });
 
-  it('добавлены аналоги v0.8 ко всем блокам (математика и физика)', () => {
+  it('добавлены аналоги v0.8–v0.9 ко всем блокам (математика и физика)', () => {
     const ids = [
       'an-A2-3', 'an-A4-3', 'an-A6-3', 'an-A7-3', 'an-B1-3', 'an-B2-3',
-      'an-C1-3', 'an-C2-3', 'an-D2-3', 'an-F2-3', 'an-F3-3', 'an-F4-4',
+      'an-C1-3', 'an-C2-3', 'an-D2-3', 'an-F2-3', 'an-F3-3', 'an-F4-4', 'an-F1-3',
     ];
     for (const id of ids) {
       expect(ANALOG_TASKS.some((t) => t.id === id), `нет аналога ${id}`).toBe(true);
     }
-    expect(ANALOG_TASKS.filter((t) => t.subject === 'physics').length).toBeGreaterThanOrEqual(12);
+    expect(ANALOG_TASKS.filter((t) => t.subject === 'physics').length).toBeGreaterThanOrEqual(13);
+  });
+
+  it('задачи пробников корректны: id, навык из карты, подсказки, разбор', () => {
+    const ids = Object.keys(MOCK_TASKS);
+    expect(ids.length).toBeGreaterThanOrEqual(33);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) {
+      const t = MOCK_TASKS[id];
+      expect(t.id).toBe(id);
+      expect(SKILLS[t.skill], `навык ${t.skill} у ${id}`).toBeDefined();
+      if (/^(m2-|m3-|mk4-|mk5-)/.test(id)) {
+        expect(t.hints?.length, `hints у ${id}`).toBe(3);
+      }
+      expect(t.solution.length).toBeGreaterThanOrEqual(2);
+      expect(t.takeaway.length).toBeGreaterThan(10);
+      expect(ALL.some((x) => x.id === id), `id ${id} пересекается с банком`).toBe(false);
+      if (t.kind === 'numeric') {
+        expect(t.numeric, `numeric у ${id}`).toBeDefined();
+        expect(checkNumeric(String(t.numeric!.value).replace('.', ','), t.numeric!.value, t.numeric!.tolerance)).toBe(true);
+      }
+      if (t.kind === 'choice') {
+        expect(t.options && t.options.length >= 2, `options у ${id}`).toBe(true);
+        expect(t.correctIndex).toBeGreaterThanOrEqual(0);
+        expect(t.correctIndex).toBeLessThan(t.options!.length);
+      }
+      if (t.kind === 'open') {
+        expect(t.open?.criteria.length, `criteria у ${id}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('банк физики корректен: 9 задач, у всех навыки F1–F4, у развёрнутых есть критерии', () => {
+    const list = Object.values(PHYSICS_TASKS);
+    expect(list).toHaveLength(9);
+    expect(new Set(list.map((t) => t.id)).size).toBe(9);
+    for (const t of list) {
+      expect(t.subject, t.id).toBe('physics');
+      expect(['F1', 'F2', 'F3', 'F4']).toContain(t.skill);
+      expect(t.hints?.length, `hints у ${t.id}`).toBe(3);
+      expect(t.solution.length).toBeGreaterThanOrEqual(2);
+      if (t.kind === 'numeric') {
+        expect(t.numeric, t.id).toBeDefined();
+        expect(checkNumeric(String(t.numeric!.value).replace('.', ','), t.numeric!.value, t.numeric!.tolerance)).toBe(true);
+      }
+      if (t.kind === 'open') {
+        expect(t.open?.criteria.length, `criteria у ${t.id}`).toBeGreaterThanOrEqual(3);
+      }
+      if (t.kind === 'choice') {
+        expect(t.correctIndex).toBeGreaterThanOrEqual(0);
+        expect(t.correctIndex).toBeLessThan(t.options!.length);
+      }
+    }
+    expect(list.filter((t) => t.kind === 'open').map((t) => t.id).sort()).toEqual(['phys-demo2', 'phys-demo6']);
   });
 
   it('каждый аналог — тренировочный: 3 подсказки, разбор, заголовок', () => {
-    expect(ANALOG_TASKS.length).toBeGreaterThanOrEqual(53);
+    expect(ANALOG_TASKS.length).toBeGreaterThanOrEqual(54);
     for (const t of ANALOG_TASKS) {
       expect(t.origin, t.id).toBe('analog');
       expect(t.source.startsWith('Аналог'), t.id).toBe(true);

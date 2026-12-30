@@ -1,6 +1,7 @@
 import { ANALOG_TASKS } from '../data/analogs';
 import type { MockDef } from '../data/mocks';
 import { MOCK_TASKS } from '../data/mocks';
+import { PHYSICS_TASKS } from '../data/physics';
 import { TASKS } from '../data/tasks';
 import type { MockAttempt, Task } from '../data/types';
 import type { TaskStatus } from './score';
@@ -10,6 +11,7 @@ export function getMockTask(id: string): Task | undefined {
   return (
     TASKS.find((t) => t.id === id) ??
     MOCK_TASKS[id] ??
+    PHYSICS_TASKS[id] ??
     ANALOG_TASKS.find((t) => t.id === id)
   );
 }

@@ -93,9 +93,9 @@ describe('практика → повторение → журнал ошибо�
 });
 
 describe('пробники и устные билеты', () => {
-  it('пять пробников: четыре письменных (8 задач, 120 минут) и физический (6 задач, 45 минут)', () => {
-    expect(MOCKS).toHaveLength(5);
-    for (const id of ['mock-1', 'mock-2023', 'mock-2', 'mock-3']) {
+  it('восемь пробников: пять письменных (8 задач, 120 минут) и три физических', () => {
+    expect(MOCKS).toHaveLength(8);
+    for (const id of ['mock-1', 'mock-2023', 'mock-2', 'mock-3', 'mock-4', 'mock-5']) {
       const m = getMock(id)!;
       expect(m.taskIds, id).toHaveLength(8);
       expect(m.durationMin, id).toBe(120);
@@ -107,12 +107,22 @@ describe('пробники и устные билеты', () => {
     expect(getMockTasks(mphys)).toHaveLength(6);
     // все задачи физического пробника — из банка физики и с автопроверкой
     expect(getMockTasks(mphys).every((t) => t.subject === 'physics' && t.kind === 'numeric')).toBe(true);
+
+    const mphys2 = getMock('mock-phys2')!;
+    expect(mphys2.taskIds).toHaveLength(8);
+    expect(mphys2.durationMin).toBe(60);
+    expect(getMockTasks(mphys2)).toHaveLength(8);
+    expect(getMockTasks(mphys2).every((t) => t.subject === 'physics')).toBe(true);
+    expect(getMockTasks(mphys2).filter((t) => t.kind === 'open')).toHaveLength(2);
+
     const m2023 = getMock('mock-2023')!;
     expect(getMockTasks(m2023).filter((t) => t.kind === 'open')).toHaveLength(2);
+    const m4 = getMock('mock-4')!;
+    expect(getMockTasks(m4).filter((t) => t.kind === 'open')).toHaveLength(1);
   });
 
-  it('новые пробники (№ 2, № 3 и физический) решаются на полный балл', () => {
-    for (const id of ['mock-2', 'mock-3', 'mock-phys']) {
+  it('новые пробники (№ 2–№ 5 и оба физических) решаются на полный балл', () => {
+    for (const id of ['mock-2', 'mock-3', 'mock-4', 'mock-5', 'mock-phys', 'mock-phys2']) {
       const mock = getMock(id)!;
       const answers: Record<string, Answer> = {};
       const selfChecks: Record<string, SelfScore> = {};
@@ -171,7 +181,7 @@ describe('пробники и устные билеты', () => {
   });
 
   it('все задачи устных билетов существуют', () => {
-    expect(ORAL_TICKETS.length).toBeGreaterThanOrEqual(10);
+    expect(ORAL_TICKETS.length).toBeGreaterThanOrEqual(11);
     expect(new Set(ORAL_TICKETS.map((t) => t.id)).size).toBe(ORAL_TICKETS.length);
     for (const t of ORAL_TICKETS) {
       expect(t.taskIds.length).toBeGreaterThanOrEqual(2);

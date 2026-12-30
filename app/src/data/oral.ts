@@ -130,6 +130,17 @@ export const ORAL_TICKETS: OralTicket[] = [
       LESSONS.B2.oralQuestions[1],
     ],
   },
+  {
+    id: 'oral-phys3',
+    title: 'Билет 11 · Физика: давление и плавание тел',
+    subtitle: 'Глубина и давление воды + плотность плавающего тела',
+    minutes: 40,
+    taskIds: ['phys-press-liquid', 'phys-float'],
+    questions: [
+      ...LESSONS.F3.oralQuestions,
+      LESSONS.F4.oralQuestions[0],
+    ],
+  },
 ];
 
 export function getOralTicket(id: string): OralTicket | undefined {
