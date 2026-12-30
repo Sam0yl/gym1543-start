@@ -95,6 +95,13 @@ export interface PracticeState {
   attempts: Record<string, PracticeAttempt>;
 }
 
+/** Прогресс в режиме репетитора (уроки и устные ответы по навыкам) */
+export interface TutorState {
+  lessonDone: Record<string, boolean>;
+  oralDone: Record<string, boolean>;
+  startedAt: number | null;
+}
+
 export interface AppState {
   version: 1;
   profile: {
@@ -103,4 +110,5 @@ export interface AppState {
   };
   diagnostic: DiagnosticState;
   practice: PracticeState;
+  tutor: TutorState;
 }

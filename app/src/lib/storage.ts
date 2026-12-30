@@ -21,6 +21,11 @@ export function createInitialState(): AppState {
     practice: {
       attempts: {},
     },
+    tutor: {
+      lessonDone: {},
+      oralDone: {},
+      startedAt: null,
+    },
   };
 }
 
@@ -67,6 +72,18 @@ export function loadState(): AppState {
       }
     }
 
+    // Прогресс режима репетитора (может отсутствовать в старых сохранениях)
+    const tutorIn = (parsed as Partial<AppState>).tutor;
+    const boolMap = (obj: unknown): Record<string, boolean> => {
+      const out: Record<string, boolean> = {};
+      if (obj && typeof obj === 'object') {
+        for (const [k, v] of Object.entries(obj)) {
+          if (v === true) out[k] = true;
+        }
+      }
+      return out;
+    };
+
     return {
       version: 1,
       profile: {
@@ -77,6 +94,12 @@ export function loadState(): AppState {
           profile.track === 'both'
             ? profile.track
             : 'both',
+      },
+      tutor: {
+        lessonDone: boolMap(tutorIn?.lessonDone),
+        oralDone: boolMap(tutorIn?.oralDone),
+        startedAt:
+          typeof tutorIn?.startedAt === 'number' ? tutorIn.startedAt : null,
       },
       diagnostic: {
         startedAt: typeof diagIn.startedAt === 'number' ? diagIn.startedAt : null,

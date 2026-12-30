@@ -106,6 +106,7 @@ export function Results({
   onHome,
   onPractice,
   onPracticeSkill,
+  onTutor,
 }: {
   state: AppState;
   result: DiagnosticResult;
@@ -114,6 +115,7 @@ export function Results({
   onHome: () => void;
   onPractice: () => void;
   onPracticeSkill: (skillId: string) => void;
+  onTutor: () => void;
 }) {
   const name = state.profile.name.trim();
   const diag = state.diagnostic;
@@ -321,8 +323,11 @@ export function Results({
         </section>
 
         <div className="results-actions">
-          <button className="btn btn-primary btn-lg" onClick={onReview}>
-            Разобрать все задачи <IconArrowRight size={20} />
+          <button className="btn btn-primary btn-lg" onClick={onTutor}>
+            Открыть план обучения <IconArrowRight size={20} />
+          </button>
+          <button className="btn btn-secondary btn-lg" onClick={onReview}>
+            Разобрать все задачи
           </button>
           <button className="btn btn-secondary btn-lg" onClick={onPractice}>
             Тренажёр: похожие задачи

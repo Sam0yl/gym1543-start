@@ -33,12 +33,14 @@ export function Plan({
   onBack,
   onReview,
   onPracticeSkill,
+  onTutor,
 }: {
   state: AppState;
   result: DiagnosticResult;
   onBack: () => void;
   onReview: () => void;
   onPracticeSkill: (skillId: string) => void;
+  onTutor: () => void;
 }) {
   const plan = buildPlan(
     result,
@@ -138,7 +140,11 @@ export function Plan({
         </div>
 
         <div className="results-actions">
-          <button className="btn btn-primary btn-lg" onClick={onReview}>
+          <button className="btn btn-primary btn-lg" onClick={onTutor}>
+            Режим репетитора: план обучения{' '}
+            <IconArrowRight size={20} />
+          </button>
+          <button className="btn btn-secondary btn-lg" onClick={onReview}>
             Открыть разбор задач
           </button>
           <button className="btn btn-secondary btn-lg" onClick={onBack}>

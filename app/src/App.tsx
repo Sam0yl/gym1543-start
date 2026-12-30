@@ -1,20 +1,24 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BreakScreen } from './components/BreakScreen';
+import { ModuleScreen } from './components/ModuleScreen';
 import { Plan } from './components/Plan';
 import { Practice } from './components/Practice';
 import { PracticeRunner } from './components/PracticeRunner';
+import { PrintPlan } from './components/PrintPlan';
 import { Results } from './components/Results';
 import { Review } from './components/Review';
 import { Runner } from './components/Runner';
 import { SelfCheck } from './components/SelfCheck';
+import { Tutor } from './components/Tutor';
 import { Welcome } from './components/Welcome';
-import { filterAnalogs, getAnalog } from './data/analogs';
+import { ANALOG_TASKS, filterAnalogs, getAnalog } from './data/analogs';
 import type { PracticeFilter } from './data/analogs';
 import { MATH_COUNT, OPEN_TASKS, TASKS } from './data/tasks';
 import type { Answer, AppState, SelfScore } from './data/types';
 import { clearPhotos } from './lib/photos';
 import { computeResult } from './lib/score';
 import { loadState, saveState } from './lib/storage';
+import { buildTutorPlan } from './lib/tutor';
 
 type Screen =
   | 'welcome'
@@ -25,11 +29,15 @@ type Screen =
   | 'review'
   | 'plan'
   | 'practice'
-  | 'practice-run';
+  | 'practice-run'
+  | 'tutor'
+  | 'module'
+  | 'print';
 
-type PracticeBack = 'welcome' | 'results' | 'review' | 'plan';
+type PracticeListBack = 'welcome' | 'results' | 'review' | 'plan';
+type PracticeReturn = 'practice' | 'module';
 
-const BACK_LABEL: Record<PracticeBack, string> = {
+const BACK_LABEL: Record<PracticeListBack, string> = {
   welcome: 'На главную',
   results: 'К результатам',
   review: 'К разбору',
@@ -44,7 +52,11 @@ export default function App() {
     skill: null,
   });
   const [practiceTaskId, setPracticeTaskId] = useState<string | null>(null);
-  const [practiceBack, setPracticeBack] = useState<PracticeBack>('welcome');
+  const [practiceReturn, setPracticeReturn] = useState<PracticeReturn>('practice');
+  const [practiceListBack, setPracticeListBack] =
+    useState<PracticeListBack>('welcome');
+  const [tutorOrigin, setTutorOrigin] = useState<'welcome' | 'results'>('welcome');
+  const [activeModuleSkill, setActiveModuleSkill] = useState<string | null>(null);
 
   useEffect(() => {
     saveState(state);
@@ -52,11 +64,16 @@ export default function App() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [screen, practiceTaskId]);
+  }, [screen, practiceTaskId, activeModuleSkill]);
 
   const result = useMemo(
     () => computeResult(state.diagnostic),
     [state.diagnostic],
+  );
+
+  const tutorPlan = useMemo(
+    () => buildTutorPlan(state),
+    [state.diagnostic, state.practice, state.tutor],
   );
 
   const startDiagnostic = useCallback(() => {
@@ -157,22 +174,37 @@ export default function App() {
   // ───────────────────────────── Тренажёр аналогов ─────────────────────────────
 
   const openPractice = useCallback(
-    (skill: string | null = null, back: PracticeBack = 'welcome') => {
+    (skill: string | null = null, origin: PracticeListBack = 'welcome') => {
       setPracticeFilter({ block: 'all', skill });
-      setPracticeBack(back);
+      setPracticeListBack(origin);
       setScreen('practice');
     },
     [],
   );
 
-  const goPracticeBack = useCallback(() => {
-    setScreen(practiceBack);
-  }, [practiceBack]);
+  const goPracticeListBack = useCallback(() => {
+    setScreen(practiceListBack);
+  }, [practiceListBack]);
 
-  const openPracticeTask = useCallback((taskId: string) => {
+  /** Показать задачу тренажёра, не меняя точку возврата */
+  const showPracticeTask = useCallback((taskId: string) => {
     setPracticeTaskId(taskId);
     setScreen('practice-run');
   }, []);
+
+  /** Открыть задачу из списка свободного тренажёра (возврат — в список) */
+  const openPracticeTask = useCallback(
+    (taskId: string) => {
+      setPracticeReturn('practice');
+      showPracticeTask(taskId);
+    },
+    [showPracticeTask],
+  );
+
+  /** Выход из задачи: в список тренажёра или в модуль плана */
+  const goPracticeReturn = useCallback(() => {
+    setScreen(practiceReturn === 'module' ? 'module' : 'practice');
+  }, [practiceReturn]);
 
   const changePracticeFilter = useCallback((patch: Partial<PracticeFilter>) => {
     setPracticeFilter((prev) => ({ ...prev, ...patch }));
@@ -201,10 +233,84 @@ export default function App() {
     [],
   );
 
+  // ───────────────────────────── Режим репетитора ─────────────────────────────
+
+  const openTutor = useCallback((origin: 'welcome' | 'results' = 'welcome') => {
+    setTutorOrigin(origin);
+    setScreen('tutor');
+  }, []);
+
+  const openTutorModule = useCallback((skillId: string) => {
+    setActiveModuleSkill(skillId);
+    setScreen('module');
+  }, []);
+
+  /** Открыть практику конкретного модуля (первую нерешённую или указанную задачу) */
+  const openPracticeForModule = useCallback(
+    (skillId: string, taskId?: string) => {
+      setActiveModuleSkill(skillId);
+      const skillTasks = ANALOG_TASKS.filter((t) => t.skill === skillId);
+      if (skillTasks.length === 0) return;
+      const target =
+        (taskId && skillTasks.find((t) => t.id === taskId)) ||
+        skillTasks.find((t) => !state.practice.attempts[t.id]?.solved) ||
+        skillTasks[0];
+      setPracticeFilter({ block: 'all', skill: skillId });
+      setPracticeReturn('module');
+      setPracticeTaskId(target.id);
+      setScreen('practice-run');
+    },
+    [state.practice.attempts],
+  );
+
+  const continueTutor = useCallback(() => {
+    const cur = tutorPlan.current;
+    if (!cur) return;
+    if (tutorPlan.currentAction === 'practice') {
+      openPracticeForModule(cur.skillId);
+    } else {
+      openTutorModule(cur.skillId);
+    }
+  }, [tutorPlan, openPracticeForModule, openTutorModule]);
+
+  const markLessonDone = useCallback((skillId: string) => {
+    setState((prev) => ({
+      ...prev,
+      tutor: {
+        ...prev.tutor,
+        lessonDone: { ...prev.tutor.lessonDone, [skillId]: true },
+        startedAt: prev.tutor.startedAt ?? Date.now(),
+      },
+    }));
+  }, []);
+
+  const toggleOralDone = useCallback((skillId: string) => {
+    setState((prev) => ({
+      ...prev,
+      tutor: {
+        ...prev.tutor,
+        oralDone: {
+          ...prev.tutor.oralDone,
+          [skillId]: !prev.tutor.oralDone[skillId],
+        },
+        startedAt: prev.tutor.startedAt ?? Date.now(),
+      },
+    }));
+  }, []);
+
+  const goToDiagnosticFromTutor = useCallback(() => {
+    if (state.diagnostic.startedAt && !state.diagnostic.completed) {
+      setScreen('runner');
+    } else {
+      startDiagnostic();
+    }
+  }, [state.diagnostic, startDiagnostic]);
+
   const diag = state.diagnostic;
   const started = Boolean(diag.startedAt);
 
-  // Тренажёр доступен независимо от состояния диагностики
+  // ───────────────────────────── Тренажёр (свободный доступ) ─────────────────────────────
+
   if (screen === 'practice') {
     return (
       <Practice
@@ -212,8 +318,8 @@ export default function App() {
         filter={practiceFilter}
         onFilterChange={changePracticeFilter}
         onOpenTask={openPracticeTask}
-        onBack={goPracticeBack}
-        backLabel={BACK_LABEL[practiceBack]}
+        onBack={goPracticeListBack}
+        backLabel={BACK_LABEL[practiceListBack]}
       />
     );
   }
@@ -230,19 +336,81 @@ export default function App() {
           task={task}
           position={{ index: Math.max(0, idx), total: list.length }}
           nextTaskId={next?.id ?? null}
+          exitLabel={practiceReturn === 'module' ? 'К модулю' : 'К тренажёру'}
           onCheck={(correct, hintsUsed) =>
             recordPractice(task.id, correct, hintsUsed)
           }
           onReveal={(hintsUsed) => recordPractice(task.id, false, hintsUsed)}
           onNext={() => {
-            if (next) openPracticeTask(next.id);
-            else setScreen('practice');
+            if (next) showPracticeTask(next.id);
+            else goPracticeReturn();
           }}
-          onExit={() => setScreen('practice')}
+          onExit={goPracticeReturn}
         />
       );
     }
   }
+
+  // ───────────────────────────── Режим репетитора: экраны ─────────────────────────────
+
+  if (screen === 'tutor') {
+    return (
+      <Tutor
+        state={state}
+        plan={tutorPlan}
+        backLabel={tutorOrigin === 'results' ? 'К результатам' : 'На главную'}
+        onBack={() => setScreen(tutorOrigin)}
+        onOpenModule={openTutorModule}
+        onContinue={continueTutor}
+        onStartPractice={(skillId) => openPracticeForModule(skillId)}
+        onOpenPrint={() => setScreen('print')}
+        onDiagnostic={goToDiagnosticFromTutor}
+      />
+    );
+  }
+
+  if (screen === 'module') {
+    const mod = tutorPlan.modules.find((m) => m.skillId === activeModuleSkill);
+    if (mod) {
+      const idx = tutorPlan.modules.findIndex(
+        (m) => m.skillId === mod.skillId,
+      );
+      const next = idx >= 0 ? tutorPlan.modules[idx + 1] : undefined;
+      return (
+        <ModuleScreen
+          module={mod}
+          totalModules={tutorPlan.modules.length}
+          attempts={state.practice.attempts}
+          hasNext={Boolean(next)}
+          nextTitle={next?.lesson.title}
+          onOpenPracticeTask={(taskId) =>
+            openPracticeForModule(mod.skillId, taskId)
+          }
+          onStartPractice={() => openPracticeForModule(mod.skillId)}
+          onLessonDone={() => markLessonDone(mod.skillId)}
+          onToggleOral={() => toggleOralDone(mod.skillId)}
+          onNextModule={() => {
+            if (next) openTutorModule(next.skillId);
+            else setScreen('tutor');
+          }}
+          onOpenPrint={() => setScreen('print')}
+          onBack={() => setScreen('tutor')}
+        />
+      );
+    }
+  }
+
+  if (screen === 'print') {
+    return (
+      <PrintPlan
+        state={state}
+        plan={tutorPlan}
+        onBack={() => setScreen('tutor')}
+      />
+    );
+  }
+
+  // ───────────────────────────── Диагностика ─────────────────────────────
 
   if (screen === 'runner' && started && !diag.completed) {
     const idx = Math.max(0, Math.min(diag.currentIndex, TASKS.length - 1));
@@ -295,6 +463,7 @@ export default function App() {
         onHome={() => setScreen('welcome')}
         onPractice={() => openPractice(null, 'results')}
         onPracticeSkill={(skillId) => openPractice(skillId, 'results')}
+        onTutor={() => openTutor('results')}
       />
     );
   }
@@ -320,6 +489,7 @@ export default function App() {
         onBack={() => setScreen('results')}
         onReview={() => setScreen('review')}
         onPracticeSkill={(skillId) => openPractice(skillId, 'plan')}
+        onTutor={() => openTutor('results')}
       />
     );
   }
@@ -334,6 +504,7 @@ export default function App() {
       onOpenReview={() => setScreen('review')}
       onOpenPlan={() => setScreen('plan')}
       onOpenPractice={() => openPractice(null, 'welcome')}
+      onOpenTutor={() => openTutor('welcome')}
       onProfileChange={updateProfile}
     />
   );

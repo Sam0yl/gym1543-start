@@ -5,6 +5,7 @@ import { TASKS } from '../data/tasks';
 import type { AppState, TrackId } from '../data/types';
 import type { DiagnosticResult } from '../lib/score';
 import { formatDate, formatDuration } from '../lib/storage';
+import { buildTutorPlan } from '../lib/tutor';
 import { Brand } from './Brand';
 import {
   IconArrowRight,
@@ -51,6 +52,7 @@ export function Welcome({
   onOpenReview,
   onOpenPlan,
   onOpenPractice,
+  onOpenTutor,
   onProfileChange,
 }: {
   state: AppState;
@@ -61,6 +63,7 @@ export function Welcome({
   onOpenReview: () => void;
   onOpenPlan: () => void;
   onOpenPractice: () => void;
+  onOpenTutor: () => void;
   onProfileChange: (patch: Partial<AppState['profile']>) => void;
 }) {
   const diag = state.diagnostic;
@@ -71,6 +74,7 @@ export function Welcome({
   const solvedAnalogs = ANALOG_TASKS.filter(
     (t) => state.practice.attempts[t.id]?.solved,
   ).length;
+  const tutorPlan = completed ? buildTutorPlan(state) : null;
 
   return (
     <div className="screen">
@@ -287,8 +291,10 @@ export function Welcome({
                 {name ? `Отличный старт, ${name}!` : 'Диагностика завершена'}
               </h1>
               <p className="lead">
-                Каждая задача разобрана, навыки отмечены на карте. Начни с
-                разбора ошибок — а затем переходи к первым урокам маршрута.
+                Диагностика разобрана, персональный план обучения готов. Открой
+                режим репетитора: уроки, практика и устные вопросы по слабым
+                темам — по шагам. А можно распечатать рабочую тетрадь и
+                заниматься без компьютера.
               </p>
             </section>
 
@@ -326,9 +332,20 @@ export function Welcome({
                 <h3 className="card-title">Что дальше</h3>
                 <button
                   className="btn btn-primary btn-lg btn-block"
+                  onClick={onOpenTutor}
+                >
+                  Режим репетитора: мой план{' '}
+                  {tutorPlan && tutorPlan.total > 0 && (
+                    <span className="btn-count">
+                      {tutorPlan.doneCount}/{tutorPlan.total}
+                    </span>
+                  )}
+                </button>
+                <button
+                  className="btn btn-secondary btn-lg btn-block"
                   onClick={onOpenReview}
                 >
-                  Разобрать задачи <IconArrowRight size={20} />
+                  Разобрать задачи диагностики
                 </button>
                 <button
                   className="btn btn-secondary btn-lg btn-block"

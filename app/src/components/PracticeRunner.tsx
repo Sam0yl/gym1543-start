@@ -21,6 +21,7 @@ export function PracticeRunner({
   task,
   position,
   nextTaskId,
+  exitLabel = 'К тренажёру',
   onCheck,
   onReveal,
   onNext,
@@ -29,6 +30,7 @@ export function PracticeRunner({
   task: Task;
   position: { index: number; total: number };
   nextTaskId: string | null;
+  exitLabel?: string;
   onCheck: (correct: boolean, hintsUsed: number) => void;
   onReveal: (hintsUsed: number) => void;
   onNext: () => void;
@@ -90,7 +92,7 @@ export function PracticeRunner({
     <div className="screen runner-screen practice-runner">
       <header className="runner-top">
         <button className="btn btn-ghost btn-sm" onClick={onExit}>
-          <IconArrowLeft size={18} /> К тренажёру
+          <IconArrowLeft size={18} /> {exitLabel}
         </button>
         <div className="practice-run-meta">
           <span className="pill pill-analog">Аналог</span>
@@ -365,7 +367,7 @@ export function PracticeRunner({
                 className="btn btn-secondary btn-lg"
                 onClick={onExit}
               >
-                К списку задач
+                {exitLabel === 'К модулю' ? 'К модулю' : 'К списку задач'}
               </button>
               {nextTaskId ? (
                 <button
