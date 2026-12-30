@@ -97,6 +97,17 @@ export const ORAL_TICKETS: OralTicket[] = [
       LESSONS.F3.oralQuestions[0],
     ],
   },
+  {
+    id: 'oral-mixed',
+    title: 'Билет 8 · Текстовые задачи и логика',
+    subtitle: 'Скорости Пса, Кота и Осла + квадратный торт',
+    minutes: 40,
+    taskIds: ['m3-dog', 'm3-cake'],
+    questions: [
+      ...LESSONS.B2.oralQuestions,
+      LESSONS.D2.oralQuestions[1],
+    ],
+  },
 ];
 
 export function getOralTicket(id: string): OralTicket | undefined {

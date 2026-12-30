@@ -93,9 +93,9 @@ describe('практика → повторение → журнал ошибо�
 });
 
 describe('пробники и устные билеты', () => {
-  it('четыре пробника: три письменных (8 задач, 120 минут) и физический (6 задач, 45 минут)', () => {
-    expect(MOCKS).toHaveLength(4);
-    for (const id of ['mock-1', 'mock-2023', 'mock-2']) {
+  it('пять пробников: четыре письменных (8 задач, 120 минут) и физический (6 задач, 45 минут)', () => {
+    expect(MOCKS).toHaveLength(5);
+    for (const id of ['mock-1', 'mock-2023', 'mock-2', 'mock-3']) {
       const m = getMock(id)!;
       expect(m.taskIds, id).toHaveLength(8);
       expect(m.durationMin, id).toBe(120);
@@ -111,8 +111,8 @@ describe('пробники и устные билеты', () => {
     expect(getMockTasks(m2023).filter((t) => t.kind === 'open')).toHaveLength(2);
   });
 
-  it('новые пробники (№ 2 и физический) решаются на полный балл', () => {
-    for (const id of ['mock-2', 'mock-phys']) {
+  it('новые пробники (№ 2, № 3 и физический) решаются на полный балл', () => {
+    for (const id of ['mock-2', 'mock-3', 'mock-phys']) {
       const mock = getMock(id)!;
       const answers: Record<string, Answer> = {};
       const selfChecks: Record<string, SelfScore> = {};
@@ -171,7 +171,7 @@ describe('пробники и устные билеты', () => {
   });
 
   it('все задачи устных билетов существуют', () => {
-    expect(ORAL_TICKETS.length).toBeGreaterThanOrEqual(7);
+    expect(ORAL_TICKETS.length).toBeGreaterThanOrEqual(8);
     expect(new Set(ORAL_TICKETS.map((t) => t.id)).size).toBe(ORAL_TICKETS.length);
     for (const t of ORAL_TICKETS) {
       expect(t.taskIds.length).toBeGreaterThanOrEqual(2);

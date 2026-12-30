@@ -87,7 +87,7 @@ await mobile.waitForSelector('.welcome-setup');
 const cleanText = await mobile.locator('body').innerText();
 check(cleanText.includes('Начать диагностику'), 'clean landing should show start button');
 check(!cleanText.includes('Продолжим с того же места'), 'setup card should not show resume after reset');
-check(/версия 0\.6/.test(cleanText), 'app version should be shown in footer');
+check(/версия 0\.7/.test(cleanText), 'app version should be shown in footer');
 await mobile.screenshot({ path: path.join(outDir, '01c-clean-landing-mobile.png'), fullPage: true });
 
 // Основной сценарий: имя и старт диагностики с нуля
@@ -498,10 +498,11 @@ check(
   mText.includes('Пробник № 1 · сборный') &&
     mText.includes('Пробник · вариант 2023 года') &&
     mText.includes('Пробник № 2 · по задачам 2019–2021') &&
+    mText.includes('Пробник № 3 · по задачам 2017–2020') &&
     mText.includes('Физический пробник'),
   'mocks list cards missing',
 );
-check((await hub.locator('.mock-card').count()) === 4, 'mocks list should contain 4 cards');
+check((await hub.locator('.mock-card').count()) === 5, 'mocks list should contain 5 cards');
 await hub.screenshot({ path: path.join(outDir, '33-mocks-mobile.png'), fullPage: true });
 
 await hub.locator('.mock-card', { hasText: 'Пробник № 1' }).getByRole('button', { name: /Начать пробник/ }).click();
@@ -599,10 +600,40 @@ await hub.waitForSelector('.mock-list');
 mText = await hub.locator('body').innerText();
 check(mText.includes('Лучший результат: 6 из 6'), 'mock list should show physics best result 6 из 6');
 
+// ── Пробник № 3 (2017–2020): 8 задач, автопроверка ──
+await hub.locator('.mock-card', { hasText: 'Пробник № 3' }).getByRole('button', { name: /Начать пробник/ }).click();
+await hub.waitForSelector('.mock-chips');
+const mock3 = [
+  ['numeric', '2'], // m3-dist
+  ['numeric', '12'], // m3-girls
+  ['choice', 0], // m3-digits: да, возможно
+  ['numeric', '550'], // m3-cake
+  ['numeric', '334'], // m3-digitsum
+  ['numeric', '159580'], // m3-calc
+  ['numeric', '30'], // m3-dog
+  ['numeric', '258'], // m3-sparrows
+];
+for (const [kind, val] of mock3) {
+  if (kind === 'numeric') {
+    await hub.locator('#mock-answer').fill(val);
+  } else {
+    await hub.locator('.option').nth(Number(val)).click();
+  }
+  await hub.getByRole('button', { name: /^Ответить и далее|^Завершить пробник/ }).click();
+}
+await hub.waitForSelector('.mock-result-card');
+const resMock3 = await hub.locator('body').innerText();
+check(/8\s*из\s*8/.test(resMock3.replace(/\s+/g, ' ')), 'mock 3 result should show 8 из 8');
+check(resMock3.includes('Отличный результат!'), 'mock 3 level should be high');
+await hub.screenshot({ path: path.join(outDir, '48-mock-3-result-mobile.png'), fullPage: true });
+await hub.getByRole('button', { name: /^К пробникам/ }).first().click();
+await hub.waitForSelector('.mock-list');
+
 const afterMocks = await hub.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:v1')));
 check(afterMocks.mocks.attempts['mock-1']?.phase === 'done', 'mock-1 attempt not saved');
 check(afterMocks.mocks.attempts['mock-2023']?.phase === 'done', 'mock-2023 attempt not saved');
 check(afterMocks.mocks.attempts['mock-phys']?.phase === 'done', 'mock-phys attempt not saved');
+check(afterMocks.mocks.attempts['mock-3']?.phase === 'done', 'mock-3 attempt not saved');
 check(afterMocks.journal.entries['mk-2023-6']?.context === 'mock', 'partial open mock task should be in journal');
 
 // ── Устный экзамен с записью (fake media) ──
@@ -625,10 +656,14 @@ await oral.getByRole('button', { name: 'Устный экзамен с запи�
 await oral.waitForSelector('.oral-tickets');
 let oText = await oral.locator('body').innerText();
 check(
-  oText.includes('Билет 1') && oText.includes('Билет 2') && oText.includes('Билет 3') && oText.includes('Билет 7'),
+  oText.includes('Билет 1') &&
+    oText.includes('Билет 2') &&
+    oText.includes('Билет 3') &&
+    oText.includes('Билет 7') &&
+    oText.includes('Билет 8'),
   'oral tickets missing',
 );
-check((await oral.locator('.oral-ticket').count()) === 7, 'oral should have 7 tickets');
+check((await oral.locator('.oral-ticket').count()) === 8, 'oral should have 8 tickets');
 await oral.screenshot({ path: path.join(outDir, '38-oral-tickets-mobile.png'), fullPage: true });
 
 await oral.locator('.oral-ticket').first().getByRole('button', { name: /Взять билет/ }).click();
