@@ -50,10 +50,12 @@ export function Mentor({
   state,
   backLabel,
   onBack,
+  onOpenSettings,
 }: {
   state: AppState;
   backLabel: string;
   onBack: () => void;
+  onOpenSettings: () => void;
 }) {
   const mastery = useMemo(() => computeMastery(state), [state]);
   const activeEntries = useMemo(
@@ -757,11 +759,17 @@ export function Mentor({
           <section className="card card-pad mentor-panel">
             <h2 className="card-title">AI-диалог (необязательно)</h2>
             <p className="field-hint">
-              Подключи любой OpenAI-совместимый API (например, OpenAI или
-              совместимый сервис). Ключ хранится только на этом устройстве и
-              отправляется напрямую в выбранный сервис. Без ключа пользуйся
-              локальным разбором — он работает офлайн.
+              Подключи любой OpenAI-совместимый API. Ключ хранится только на
+              этом устройстве и отправляется напрямую в выбранный сервис. Без
+              ключа пользуйся локальным разбором — он работает офлайн. Где
+              бесплатно взять ключ (OpenRouter, Groq, Gemini, Ollama) — в
+              настройках.
             </p>
+            <div className="btn-row">
+              <button className="btn btn-secondary btn-sm" onClick={onOpenSettings}>
+                Настройки AI: где взять бесплатный ключ
+              </button>
+            </div>
 
             {!isAiConfigured(cfg) && (
               <div className="mentor-ai-setup">

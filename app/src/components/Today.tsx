@@ -54,6 +54,7 @@ export function Today({
   onOpenPractice,
   onOpenMentor,
   onOpenReport,
+  onOpenSettings,
   onImportState,
   onResetAll,
 }: {
@@ -67,6 +68,7 @@ export function Today({
   onOpenPractice: () => void;
   onOpenMentor: () => void;
   onOpenReport: () => void;
+  onOpenSettings: () => void;
   onImportState: (next: AppState) => void;
   onResetAll: () => void;
 }) {
@@ -467,6 +469,9 @@ export function Today({
                   <button className="btn btn-secondary btn-sm" onClick={onOpenReport}>
                     Недельный отчёт родителю
                   </button>
+                  <button className="btn btn-ghost btn-sm" onClick={onOpenSettings}>
+                    Ключи AI и токены
+                  </button>
                 </div>
               </div>
             </section>
@@ -482,6 +487,11 @@ export function Today({
                   Прогресс можно сохранить в приватный GitHub Gist и загрузить на
                   другом устройстве. Токен и id гиста хранятся только здесь.
                 </p>
+                <div className="btn-row">
+                  <button className="btn btn-secondary btn-sm" onClick={onOpenSettings}>
+                    Настройки и где взять токен бесплатно
+                  </button>
+                </div>
               </div>
             </section>
           </div>

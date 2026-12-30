@@ -69,6 +69,7 @@ export function Welcome({
   onOpenMastery,
   onOpenMentor,
   onOpenReport,
+  onOpenSettings,
   onResetDiagnostic,
   onProfileChange,
 }: {
@@ -89,6 +90,7 @@ export function Welcome({
   onOpenMastery: () => void;
   onOpenMentor: () => void;
   onOpenReport: () => void;
+  onOpenSettings: () => void;
   onResetDiagnostic: () => void;
   onProfileChange: (patch: Partial<AppState['profile']>) => void;
 }) {
@@ -146,16 +148,21 @@ export function Welcome({
     <div className="screen">
       <header className="topbar">
         <Brand />
-        {completed && (
-          <div className="topbar-actions">
-            <button className="btn btn-ghost btn-sm" onClick={onOpenReview}>
-              Разбор
-            </button>
-            <button className="btn btn-ghost btn-sm" onClick={onOpenResults}>
-              Результаты
-            </button>
-          </div>
-        )}
+        <div className="topbar-actions">
+          {completed && (
+            <>
+              <button className="btn btn-ghost btn-sm" onClick={onOpenReview}>
+                Разбор
+              </button>
+              <button className="btn btn-ghost btn-sm" onClick={onOpenResults}>
+                Результаты
+              </button>
+            </>
+          )}
+          <button className="btn btn-ghost btn-sm" onClick={onOpenSettings}>
+            Настройки
+          </button>
+        </div>
       </header>
 
       <main className="container">
@@ -493,6 +500,12 @@ export function Welcome({
                   onClick={onOpenReport}
                 >
                   Недельный отчёт родителю
+                </button>
+                <button
+                  className="btn btn-ghost btn-sm btn-block"
+                  onClick={onOpenSettings}
+                >
+                  Настройки: ключи AI и токен GitHub
                 </button>
                 <button
                   className="btn btn-secondary btn-lg btn-block"

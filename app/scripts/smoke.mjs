@@ -87,7 +87,7 @@ await mobile.waitForSelector('.welcome-setup');
 const cleanText = await mobile.locator('body').innerText();
 check(cleanText.includes('Начать диагностику'), 'clean landing should show start button');
 check(!cleanText.includes('Продолжим с того же места'), 'setup card should not show resume after reset');
-check(/версия 1\.0/.test(cleanText), 'app version should be shown in footer');
+check(/версия 1\.1/.test(cleanText), 'app version should be shown in footer');
 await mobile.screenshot({ path: path.join(outDir, '01c-clean-landing-mobile.png'), fullPage: true });
 
 // Основной сценарий: имя и старт диагностики с нуля
@@ -1144,7 +1144,96 @@ check((await v6.locator('body').innerText()).includes('Из облака'), 'clo
 const cloudPulled = await v6.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:v1') || '{}'));
 check(cloudPulled.profile?.name === 'Из облака' && cloudPulled.activity?.streak === 11, 'cloud pull did not apply state');
 await v6.screenshot({ path: path.join(outDir, '57-today-cloud-mobile.png'), fullPage: true });
+
+// ── v1.1: единые настройки ключей и токенов + инструкции, где взять бесплатно ──
+await v6.getByRole('button', { name: 'Настройки и где взять токен бесплатно' }).click();
+await v6.waitForSelector('.settings');
+let setText = await v6.locator('body').innerText();
+check(/ключи и токены/i.test(setText), 'settings hero missing');
+check(setText.includes('Где взять ключ бесплатно'), 'AI free-key instructions missing');
+for (const p of ['OpenRouter', 'Groq Cloud', 'Google Gemini', 'Ollama', 'OpenAI']) {
+  check(setText.includes(p), `AI provider missing: ${p}`);
+}
+check(setText.includes('Как получить токен GitHub бесплатно'), 'GitHub token instructions missing');
+const gistTokenLink = await v6
+  .locator('a[href*="github.com/settings/tokens/new"]')
+  .first()
+  .getAttribute('href');
+check(
+  Boolean(gistTokenLink) && gistTokenLink.includes('scopes=gist'),
+  'GitHub token creation link with gist scope missing',
+);
+check((await v6.locator('a[href="https://openrouter.ai/keys"]').count()) >= 1, 'OpenRouter key link missing');
+check((await v6.locator('a[href="https://console.groq.com/keys"]').count()) >= 1, 'Groq key link missing');
+check((await v6.locator('a[href="https://aistudio.google.com/apikey"]').count()) >= 1, 'Gemini key link missing');
+check((await v6.locator('a[href="https://ollama.com/download"]').count()) >= 1, 'Ollama download link missing');
+// настройки синхронизации подтянулись из прошлого шага (токен и id гиста)
+const settingsCard = v6.locator('.settings-section');
+check(
+  (await settingsCard.nth(1).locator('input[placeholder^="ghp_"]').inputValue()) === 'ghp_smoke_token',
+  'settings should preload saved GitHub token',
+);
+check(
+  (await settingsCard.nth(1).locator('input[placeholder^="например"]').inputValue()) === 'gist-smoke-123456',
+  'settings should preload saved gist id',
+);
+// подставляем бесплатный пресет Groq и сохраняем свой ключ
+await v6.locator('.provider-card', { hasText: 'Groq Cloud' }).getByRole('button', { name: /Подставить адрес и модель/ }).click();
+check(
+  (await v6.locator('.settings-form input').nth(0).inputValue()) === 'https://api.groq.com/openai/v1/chat/completions',
+  'Groq preset should fill API URL',
+);
+check(
+  (await v6.locator('.settings-form input').nth(1).inputValue()) === 'llama-3.3-70b-versatile',
+  'Groq preset should fill model',
+);
+await v6.locator('.settings-form input').nth(2).fill('gsk_smoke_key');
+await v6.getByRole('button', { name: 'Сохранить настройки AI' }).click();
+await v6.waitForSelector('.settings-msg.ok:has-text("Настройки AI сохранены")');
+const aiSaved = await v6.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:ai') || '{}'));
+check(
+  aiSaved.apiKey === 'gsk_smoke_key' &&
+    aiSaved.apiUrl === 'https://api.groq.com/openai/v1/chat/completions' &&
+    aiSaved.model === 'llama-3.3-70b-versatile',
+  'AI settings not saved from settings screen',
+);
+// проверка токена GitHub (замоканный /user) и сохранение настроек облака
+await v6.route('https://api.github.com/user', async (route) => {
+  await route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ login: 'smoke-user' }),
+  });
+});
+await settingsCard.nth(1).getByRole('button', { name: 'Проверить токен' }).click();
+await v6.waitForSelector('.settings-msg.ok:has-text("smoke-user")');
+check(/подключено \(smoke-user\)/i.test(await v6.locator('body').innerText()), 'settings status should show GitHub login');
+await settingsCard.nth(1).getByRole('button', { name: 'Сохранить настройки облака' }).click();
+await v6.waitForSelector('.settings-msg.ok:has-text("сохранены")');
+const syncSaved2 = await v6.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:sync') || '{}'));
+check(syncSaved2.login === 'smoke-user' && syncSaved2.gistId === 'gist-smoke-123456', 'sync settings not saved from settings screen');
+await v6.screenshot({ path: path.join(outDir, '58-settings-mobile.png'), fullPage: true });
+// возврат на главную: настройки доступны и из шапки
+await v6.getByRole('button', { name: /К сегодня/ }).first().click();
+await v6.waitForSelector('.today-steps');
+await v6.getByRole('button', { name: /На главную/ }).first().click();
+await v6.waitForSelector('.dash-grid');
+await v6.locator('.topbar').getByRole('button', { name: 'Настройки' }).click();
+await v6.waitForSelector('.settings');
+await v6.getByRole('button', { name: /На главную/ }).first().click();
+await v6.waitForSelector('.dash-grid');
+// у нового пользователя (без ключей) настройки открываются с чистой главной
+await v6.evaluate(() => {
+  localStorage.removeItem('gym1543-start:ai');
+  localStorage.removeItem('gym1543-start:sync');
+});
+await v6.reload({ waitUntil: 'networkidle' });
+await v6.getByRole('button', { name: 'Настройки' }).first().click();
+await v6.waitForSelector('.settings');
+setText = await v6.locator('body').innerText();
+check(setText.includes('AI-диалог: не подключён') && setText.includes('Облако GitHub: не подключено'), 'fresh settings should show not connected status');
 log('v1.0 checks done: mentor local + proof + AI mock + generator, weekly report HTML, cloud gist sync');
+log('v1.1 checks done: unified settings, free key/token guides, presets, token test, persistence');
 
 await browser.close();
 

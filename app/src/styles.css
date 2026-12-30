@@ -5630,3 +5630,131 @@ p {
     grid-template-columns: 1fr;
   }
 }
+
+/* ───────────────────────────── Настройки (v1.1) ───────────────────────────── */
+
+.settings .hero.compact {
+  margin-bottom: 14px;
+}
+.settings .note {
+  margin-bottom: 14px;
+}
+.settings-section {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.settings-head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.settings-head .card-title {
+  margin: 2px 0 6px;
+}
+.settings-providers {
+  display: grid;
+  gap: 10px;
+}
+.settings-providers h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.provider-card {
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 7px;
+}
+.provider-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.provider-head b {
+  font-size: 15px;
+}
+.provider-link {
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.provider-link:hover {
+  text-decoration: underline;
+}
+.provider-head .btn {
+  margin-left: auto;
+}
+.provider-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.provider-steps summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--navy);
+}
+.provider-steps ol,
+.settings-steps {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.settings-form {
+  display: grid;
+  gap: 10px;
+}
+.settings-key-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.settings-key-row .input {
+  flex: 1;
+  min-width: 0;
+}
+.settings-actions {
+  flex-wrap: wrap;
+}
+.settings-msg {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0;
+  border-radius: 12px;
+  padding: 9px 12px;
+  font-size: 14px;
+}
+.settings-msg svg {
+  flex: none;
+  margin-top: 2px;
+}
+.settings-msg.ok {
+  background: var(--green-soft);
+  color: #155c3d;
+}
+.settings-msg.error {
+  background: var(--red-soft);
+  color: var(--red);
+}
+.settings-foot {
+  margin-top: 4px;
+}
+@media (max-width: 720px) {
+  .settings-head {
+    flex-direction: column;
+  }
+  .provider-head .btn {
+    margin-left: 0;
+  }
+}

@@ -15,6 +15,7 @@ import { PrintPlan } from './components/PrintPlan';
 import { Report } from './components/Report';
 import { Results } from './components/Results';
 import { Review } from './components/Review';
+import { Settings } from './components/Settings';
 import { ReviewQueue } from './components/ReviewQueue';
 import { Runner } from './components/Runner';
 import { SelfCheck } from './components/SelfCheck';
@@ -70,7 +71,8 @@ type Screen =
   | 'today'
   | 'mastery'
   | 'mentor'
-  | 'report';
+  | 'report'
+  | 'settings';
 
 type PracticeListBack = 'welcome' | 'results' | 'review' | 'plan' | 'today' | 'mastery';
 type PracticeReturn = 'practice' | 'module' | 'review' | 'journal' | 'today';
@@ -119,6 +121,7 @@ export default function App() {
   const [masteryOrigin, setMasteryOrigin] = useState<'today' | 'welcome'>('today');
   const [mentorOrigin, setMentorOrigin] = useState<HubOrigin>('today');
   const [reportOrigin, setReportOrigin] = useState<HubOrigin>('today');
+  const [settingsOrigin, setSettingsOrigin] = useState<HubOrigin>('welcome');
 
   useEffect(() => {
     saveState(state);
@@ -627,6 +630,11 @@ export default function App() {
     setScreen('report');
   }, []);
 
+  const openSettings = useCallback((origin: HubOrigin = 'welcome') => {
+    setSettingsOrigin(origin);
+    setScreen('settings');
+  }, []);
+
   const importState = useCallback((next: AppState) => {
     setState(next);
   }, []);
@@ -700,8 +708,18 @@ export default function App() {
         onOpenPractice={() => openPractice(null, 'today')}
         onOpenMentor={() => openMentor('today')}
         onOpenReport={() => openReport('today')}
+        onOpenSettings={() => openSettings('today')}
         onImportState={importState}
         onResetAll={resetAll}
+      />
+    );
+  }
+
+  if (screen === 'settings') {
+    return (
+      <Settings
+        backLabel={HUB_LABEL[settingsOrigin]}
+        onBack={() => setScreen(settingsOrigin)}
       />
     );
   }
@@ -712,6 +730,7 @@ export default function App() {
         state={state}
         backLabel={HUB_LABEL[mentorOrigin]}
         onBack={() => setScreen(mentorOrigin)}
+        onOpenSettings={() => openSettings(mentorOrigin)}
       />
     );
   }
@@ -1053,6 +1072,7 @@ export default function App() {
       onOpenMastery={() => openMastery('welcome')}
       onOpenMentor={() => openMentor('welcome')}
       onOpenReport={() => openReport('welcome')}
+      onOpenSettings={() => openSettings('welcome')}
       onResetDiagnostic={resetDiagnostic}
       onProfileChange={updateProfile}
     />
