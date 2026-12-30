@@ -5758,3 +5758,570 @@ p {
     margin-left: 0;
   }
 }
+
+/* ───────────────────────────── v1.2–1.3: P0/P1 ───────────────────────────── */
+
+.update-banner {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 2000;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  background: var(--navy);
+  color: #fff;
+  padding: 10px 14px;
+  border-radius: 14px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+  font-size: 14px;
+  max-width: calc(100vw - 24px);
+}
+.update-banner .btn-primary {
+  background: #fff;
+  color: var(--navy);
+}
+.update-banner .btn-ghost {
+  color: #fff;
+}
+
+.a11y-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 3000;
+  background: var(--navy);
+  color: #fff;
+  padding: 8px 12px;
+  border-radius: 10px;
+  text-decoration: none;
+}
+.a11y-skip-link:focus {
+  left: 8px;
+}
+
+.pill-verified {
+  background: var(--green-soft);
+  color: #155c3d;
+  font-size: 12px;
+}
+.pill-warn {
+  background: var(--amber-soft);
+  color: var(--amber);
+  font-size: 12px;
+  margin-left: 6px;
+}
+.practice-timer {
+  font-variant-numeric: tabular-nums;
+}
+.practice-timer.warn {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.adaptive-card {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  border-left: 4px solid var(--blue);
+}
+.adaptive-card .card-title {
+  margin: 4px 0;
+}
+
+/* Русский язык */
+.russian-tabs {
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.ru-rules {
+  display: grid;
+  gap: 12px;
+}
+.ru-rule p {
+  margin: 6px 0;
+}
+.ru-examples {
+  margin: 6px 0;
+  padding-left: 20px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.ru-trap {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  background: var(--amber-soft);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 14px;
+}
+.ru-gap-sentence {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 12px 0;
+  line-height: 1.5;
+}
+.ru-feedback {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 10px 0 0;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+.ru-feedback.ok {
+  background: var(--green-soft);
+  color: #155c3d;
+}
+.ru-feedback.error {
+  background: var(--red-soft);
+  color: var(--red);
+}
+.ru-dict {
+  display: grid;
+  gap: 14px;
+}
+.ru-dict-pick {
+  margin-bottom: 10px;
+}
+.ru-dict-ref {
+  background: var(--surface-2);
+  border-radius: 12px;
+  padding: 10px 12px;
+  line-height: 1.6;
+}
+.ru-dict-result {
+  margin-top: 12px;
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 8px;
+}
+.ru-dict-result.ok {
+  background: var(--green-soft);
+}
+.ru-dict-result.partial {
+  background: var(--amber-soft);
+}
+.ru-dict-score {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ru-dict-score b {
+  font-size: 28px;
+}
+.ru-dict-missed {
+  color: var(--red);
+  font-size: 14px;
+  margin: 0;
+}
+.ru-dict-extra {
+  color: var(--amber);
+  font-size: 14px;
+  margin: 0;
+}
+
+/* Устная теория */
+.theory-filters {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.theory-only-due {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.theory-card {
+  display: grid;
+  gap: 12px;
+}
+.theory-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.theory-question {
+  margin: 0;
+  font-size: 21px;
+  line-height: 1.45;
+}
+.theory-answer {
+  background: var(--surface-2);
+  border-radius: 14px;
+  padding: 12px 14px;
+  line-height: 1.6;
+}
+.theory-rate {
+  flex-wrap: wrap;
+}
+
+/* План до экзамена */
+.exam-countdown-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 20px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.exam-countdown {
+  display: grid;
+  justify-items: center;
+  background: var(--navy);
+  color: #fff;
+  border-radius: 18px;
+  padding: 16px 22px;
+  min-width: 140px;
+}
+.exam-countdown b {
+  font-size: 46px;
+  line-height: 1;
+}
+.exam-countdown span {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-top: 4px;
+}
+.exam-date-edit {
+  display: grid;
+  gap: 8px;
+}
+.exam-weeks-card,
+.exam-planb-card {
+  margin-bottom: 14px;
+}
+.exam-weeks {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+}
+.exam-week {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+}
+.exam-week-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.exam-week-goal {
+  margin: 4px 0;
+  font-size: 14px;
+}
+.exam-week-milestone {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--green);
+  font-weight: 600;
+}
+
+/* Родительский режим */
+.parent-pin-card {
+  max-width: 420px;
+  display: grid;
+  gap: 10px;
+}
+.parent-today-card {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.parent-today-card.ok {
+  border-left: 4px solid var(--green);
+}
+.parent-today-card.warn {
+  border-left: 4px solid var(--amber);
+}
+.parent-today-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  flex: none;
+}
+.parent-actions {
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.parent-notes,
+.parent-profiles {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.parent-notes li,
+.parent-profiles li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 10px;
+  background: var(--surface-2);
+  font-size: 14px;
+}
+.parent-notes p {
+  margin: 2px 0 0;
+}
+.parent-profiles li > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.parent-new-child {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.parent-new-child .input {
+  flex: 1 1 200px;
+}
+
+/* Мотивация и достижения */
+.motivation-card {
+  margin-top: 14px;
+}
+.daily-goals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+.goal-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 13px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+}
+.goal-chip.done {
+  background: var(--green-soft);
+  border-color: #b9dfca;
+  color: #155c3d;
+}
+.achievements-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.achievement {
+  display: grid;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 10px;
+  background: var(--surface-2);
+  font-size: 12px;
+}
+.achievement.unlocked {
+  border-color: #b9dfca;
+  background: var(--green-soft);
+}
+.achievement.locked {
+  opacity: 0.72;
+}
+.achievement-icon {
+  font-size: 20px;
+}
+.achievement b {
+  font-size: 13px;
+}
+.achievement-progress {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+/* Поиск */
+.search-box {
+  margin-bottom: 14px;
+}
+.search-results {
+  display: grid;
+  gap: 10px;
+}
+.search-result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  width: 100%;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  color: inherit;
+}
+.search-result:hover {
+  border-color: var(--line-strong);
+}
+.search-result-icon {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--blue-soft);
+  color: var(--navy);
+  display: grid;
+  place-items: center;
+}
+.search-result-body {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.search-result-prompt {
+  font-size: 13px;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+/* Настройки: чекбоксы */
+.settings-check {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+/* Онбординг */
+.onboarding-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2500;
+  background: rgba(12, 20, 34, 0.62);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.onboarding-card {
+  position: relative;
+  max-width: 480px;
+  width: 100%;
+  display: grid;
+  gap: 10px;
+}
+.onboarding-close {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+}
+.onboarding-icon {
+  font-size: 40px;
+}
+.onboarding-card h2 {
+  margin: 0;
+}
+.onboarding-dots {
+  display: flex;
+  gap: 6px;
+  margin: 4px 0;
+}
+.onboarding-dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+.onboarding-dots span.active {
+  background: var(--blue);
+  width: 20px;
+  border-radius: 999px;
+}
+.onboarding-actions {
+  justify-content: flex-end;
+}
+
+@media (max-width: 720px) {
+  .exam-countdown-card {
+    grid-template-columns: 1fr;
+  }
+  .exam-countdown {
+    justify-items: start;
+  }
+}
+
+/* Тёмная тема и крупный шрифт */
+html[data-font="large"] {
+  zoom: 1.12;
+}
+html[data-theme="dark"] {
+  --bg: #0f1726;
+  --surface: #182235;
+  --surface-2: #1e2a40;
+  --ink: #e8edf7;
+  --ink-2: #b9c4d6;
+  --muted: #8d9bb0;
+  --line: #2a3852;
+  --line-strong: #3a4a66;
+  --navy: #2b4f94;
+  --navy-2: #365fae;
+  --blue: #6ea0ff;
+  --blue-soft: #1e3357;
+  --orange: #f09a55;
+  --orange-ink: #ffb37a;
+  --orange-soft: #3a2a1c;
+  --green: #4cc38a;
+  --green-soft: #17382b;
+  --amber: #e0a43a;
+  --amber-soft: #3a3120;
+  --red: #f07664;
+  --red-soft: #3c2320;
+  --purple: #a58be8;
+  --purple-soft: #2c2645;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 14px 34px -18px rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+html[data-theme="dark"] body {
+  background-image: radial-gradient(900px 420px at 88% -80px, rgba(110, 160, 255, 0.12), transparent 65%),
+    radial-gradient(700px 420px at -10% 110%, rgba(240, 154, 85, 0.08), transparent 60%);
+}
+html[data-theme="dark"] .option,
+html[data-theme="dark"] .input,
+html[data-theme="dark"] .textarea,
+html[data-theme="dark"] select.input {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+html[data-theme="dark"] .pill-verified {
+  color: #7fe0b0;
+}
+html[data-theme="dark"] .ru-feedback.ok,
+html[data-theme="dark"] .settings-msg.ok,
+html[data-theme="dark"] .goal-chip.done {
+  color: #8fe6bd;
+}
+html[data-theme="dark"] .search-result-icon {
+  color: #cfe0ff;
+}

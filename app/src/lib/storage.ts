@@ -7,8 +7,9 @@ import type {
   ReviewItem,
   SelfScore,
 } from '../data/types';
+import { getActiveProfileId, profileStorageKey, STORAGE_KEY } from './profiles';
 
-export const STORAGE_KEY = 'gym1543-start:v1';
+export { STORAGE_KEY };
 
 export function createInitialState(): AppState {
   return {
@@ -16,6 +17,7 @@ export function createInitialState(): AppState {
     profile: {
       name: '',
       track: 'both',
+      examDate: '2026-04-08',
     },
     diagnostic: {
       startedAt: null,
@@ -222,6 +224,10 @@ export function normalizeState(raw: unknown): AppState | null {
         profile.track === 'both'
           ? profile.track
           : 'both',
+      examDate:
+        typeof profile.examDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(profile.examDate)
+          ? profile.examDate
+          : '2026-04-08',
     },
     diagnostic: {
       startedAt: typeof diagIn.startedAt === 'number' ? diagIn.startedAt : null,
@@ -252,10 +258,10 @@ export function normalizeState(raw: unknown): AppState | null {
   };
 }
 
-/** Аккуратно загружаем состояние из localStorage; при повреждении — начинаем заново. */
-export function loadState(): AppState {
+/** Аккуратно загружаем состояние профиля из localStorage; при повреждении — начинаем заново. */
+export function loadStateForProfile(id: string): AppState {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(profileStorageKey(id));
     if (!raw) return createInitialState();
     return normalizeState(JSON.parse(raw)) ?? createInitialState();
   } catch {
@@ -263,9 +269,14 @@ export function loadState(): AppState {
   }
 }
 
-export function saveState(state: AppState): void {
+/** Загружает состояние активного профиля. */
+export function loadState(): AppState {
+  return loadStateForProfile(getActiveProfileId());
+}
+
+export function saveState(state: AppState, profileId?: string): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(profileStorageKey(profileId ?? getActiveProfileId()), JSON.stringify(state));
   } catch {
     // Хранилище может быть недоступно (приватный режим) — приложение продолжит работать в памяти
   }

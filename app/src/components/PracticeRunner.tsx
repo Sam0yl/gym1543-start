@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BLOCKS, SKILLS } from '../data/skills';
 import type { ErrorReason, Task } from '../data/types';
+import { clearDraft, loadDraft, saveDraft } from '../lib/drafts';
 import { ERROR_REASONS } from '../lib/journal';
 import { checkNumeric, parseNumeric } from '../lib/numeric';
+import { formatSec, recordTiming } from '../lib/timing';
 import { DifficultyDots } from './Bits';
 import {
   IconArrowLeft,
@@ -23,6 +25,7 @@ export function PracticeRunner({
   position,
   nextTaskId,
   exitLabel = 'К тренажёру',
+  timeLimitSec,
   onCheck,
   onReveal,
   onNext,
@@ -33,22 +36,67 @@ export function PracticeRunner({
   position: { index: number; total: number };
   nextTaskId: string | null;
   exitLabel?: string;
+  timeLimitSec?: number | null;
   onCheck: (correct: boolean, hintsUsed: number) => void;
   onReveal: (hintsUsed: number) => void;
   onNext: () => void;
   onExit: () => void;
   onReason?: (reason: ErrorReason) => void;
 }) {
-  const [raw, setRaw] = useState('');
-  const [choice, setChoice] = useState<number | null>(null);
+  const draftKey = `practice:${task.id}`;
+  const initialDraft = (() => {
+    try {
+      const d = JSON.parse(loadDraft(draftKey) || '{}') as { raw?: string; choice?: number | null };
+      return d;
+    } catch {
+      return {} as { raw?: string; choice?: number | null };
+    }
+  })();
+  const [raw, setRaw] = useState(initialDraft.raw ?? '');
+  const [choice, setChoice] = useState<number | null>(initialDraft.choice ?? null);
   const [hintsShown, setHintsShown] = useState(0);
   const [result, setResult] = useState<Result>('idle');
   const [error, setError] = useState<string | null>(null);
   const [reason, setReason] = useState<ErrorReason | undefined>(undefined);
+  const startedAtRef = useRef(Date.now());
+  const [elapsed, setElapsed] = useState(0);
 
   const hints = task.hints ?? [];
   const resolved = result === 'correct' || result === 'revealed';
   const skill = SKILLS[task.skill];
+  const remaining = timeLimitSec ? Math.max(0, timeLimitSec - elapsed) : null;
+
+  // Черновик ввода переживает перезагрузку страницы
+  useEffect(() => {
+    if (resolved) {
+      clearDraft(draftKey);
+      return;
+    }
+    saveDraft(draftKey, JSON.stringify({ raw, choice }));
+  }, [draftKey, raw, choice, resolved]);
+
+  // Таймер задачи
+  useEffect(() => {
+    if (resolved) return;
+    const id = window.setInterval(() => {
+      setElapsed(Math.floor((Date.now() - startedAtRef.current) / 1000));
+    }, 500);
+    return () => window.clearInterval(id);
+  }, [resolved]);
+
+  const timeUp = Boolean(remaining !== null && remaining === 0 && !resolved && result === 'idle');
+  useEffect(() => {
+    if (!timeUp) return;
+    setError(null);
+    recordTiming(task.id, task.skill, Math.round((Date.now() - startedAtRef.current) / 1000));
+    onReveal(hintsShown);
+    setResult('revealed');
+  }, [timeUp, onReveal, hintsShown, task.id, task.skill]);
+
+  function finishTiming() {
+    const sec = Math.max(1, Math.round((Date.now() - startedAtRef.current) / 1000));
+    recordTiming(task.id, task.skill, sec);
+  }
 
   function check() {
     if (task.kind === 'numeric') {
@@ -65,6 +113,7 @@ export function PracticeRunner({
         task.numeric !== undefined &&
         checkNumeric(value, task.numeric.value, task.numeric.tolerance);
       setError(null);
+      finishTiming();
       onCheck(ok, hintsShown);
       setResult(ok ? 'correct' : 'wrong');
       return;
@@ -76,6 +125,7 @@ export function PracticeRunner({
       }
       setError(null);
       const ok = choice === task.correctIndex;
+      finishTiming();
       onCheck(ok, hintsShown);
       setResult(ok ? 'correct' : 'wrong');
       return;
@@ -84,6 +134,7 @@ export function PracticeRunner({
 
   function reveal() {
     setError(null);
+    finishTiming();
     onReveal(hintsShown);
     setResult('revealed');
   }
@@ -103,6 +154,14 @@ export function PracticeRunner({
           <span className="muted small">
             {position.index + 1} из {position.total}
           </span>
+          {!resolved && (
+            <span
+              className={`pill pill-soft practice-timer ${remaining !== null && remaining <= 30 ? 'warn' : ''}`}
+              title={remaining !== null ? 'Осталось времени на задачу' : 'Время решения задачи'}
+            >
+              ⏱ {remaining !== null ? formatSec(remaining) : formatSec(elapsed)}
+            </span>
+          )}
         </div>
       </header>
 
@@ -126,6 +185,11 @@ export function PracticeRunner({
           <div className="task-meta">
             <span className="pill pill-analog">Аналог</span>
             <span className="pill pill-soft">{task.source}</span>
+            {task.verified !== false && (
+              <span className="pill pill-verified" title="Условие и решение проверены">
+                ✓ проверено
+              </span>
+            )}
             <DifficultyDots n={task.difficulty} />
           </div>
 

@@ -111,10 +111,10 @@ describe('банк задач', () => {
     }
   });
 
-  it('банк физики корректен: 9 задач, у всех навыки F1–F4, у развёрнутых есть критерии', () => {
+  it('банк физики корректен: 30 задач, у всех навыки F1–F4, у развёрнутых есть критерии', () => {
     const list = Object.values(PHYSICS_TASKS);
-    expect(list).toHaveLength(9);
-    expect(new Set(list.map((t) => t.id)).size).toBe(9);
+    expect(list).toHaveLength(30);
+    expect(new Set(list.map((t) => t.id)).size).toBe(30);
     for (const t of list) {
       expect(t.subject, t.id).toBe('physics');
       expect(['F1', 'F2', 'F3', 'F4']).toContain(t.skill);

@@ -5,6 +5,7 @@ import { activeJournalEntries, resolvedJournalEntries } from './journal';
 import { computeMastery } from './mastery';
 import { scoreMock } from './mock';
 import { dueReviewItems } from './review';
+import { loadTiming } from './timing';
 
 export interface WeeklyReport {
   from: number;
@@ -24,6 +25,9 @@ export interface WeeklyReport {
   mocks: { id: string; title: string; score: number; max: number; pct: number; date: number }[];
   oralPassed: number;
   oralTotal: number;
+  timeTotalSec: number;
+  timeCount: number;
+  avgTimeSec: number;
   masteryAvg: number;
   weak: { skillId: string; title: string; mastery: number }[];
   strong: { skillId: string; title: string; mastery: number }[];
@@ -111,6 +115,8 @@ export function buildWeeklyReport(state: AppState, now: number = Date.now()): We
     .map((s) => ({ skillId: s.skillId, title: s.title, mastery: s.mastery }));
 
   const dueReviews = dueReviewItems(state.review.items, now).length;
+  const timing = loadTiming();
+  const avgTimeSec = timing.count > 0 ? Math.round(timing.totalSec / timing.count) : 0;
 
   const recommendations: string[] = [];
   if (weak.length > 0) {
@@ -165,6 +171,9 @@ export function buildWeeklyReport(state: AppState, now: number = Date.now()): We
     mocks,
     oralPassed,
     oralTotal: oralInWindow.length,
+    timeTotalSec: timing.totalSec,
+    timeCount: timing.count,
+    avgTimeSec,
     masteryAvg: mastery.average,
     weak,
     strong,
@@ -258,6 +267,8 @@ export function buildReportHtml(r: WeeklyReport): string {
     <tr><td>Осталось в работе</td><td><b>${r.activeErrors}</b></td></tr>
     <tr><td>Устных билетов сдано</td><td><b>${r.oralPassed} из ${r.oralTotal}</b></td></tr>
     <tr><td>Повторений на сегодня</td><td><b>${r.dueReviews}</b></td></tr>
+    <tr><td>Среднее время решения задачи</td><td><b>${r.avgTimeSec > 0 ? `${Math.floor(r.avgTimeSec / 60)} мин ${r.avgTimeSec % 60} с` : '—'}</b></td></tr>
+    <tr><td>Всего времени в тренажёре</td><td><b>${r.timeTotalSec > 0 ? `${Math.round(r.timeTotalSec / 60)} мин` : '—'}</b></td></tr>
   </tbody></table>
   <h2>Слабые темы</h2>
   <table><thead><tr><th>Навык</th><th>Мастерство</th></tr></thead><tbody>${weakRows}</tbody></table>

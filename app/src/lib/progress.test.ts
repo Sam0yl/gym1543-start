@@ -93,8 +93,8 @@ describe('практика → повторение → журнал ошибо�
 });
 
 describe('пробники и устные билеты', () => {
-  it('восемь пробников: пять письменных (8 задач, 120 минут) и три физических', () => {
-    expect(MOCKS).toHaveLength(8);
+  it('девять пробников: пять письменных (8 задач, 120 минут) и четыре физических', () => {
+    expect(MOCKS).toHaveLength(9);
     for (const id of ['mock-1', 'mock-2023', 'mock-2', 'mock-3', 'mock-4', 'mock-5']) {
       const m = getMock(id)!;
       expect(m.taskIds, id).toHaveLength(8);
@@ -115,14 +115,20 @@ describe('пробники и устные билеты', () => {
     expect(getMockTasks(mphys2).every((t) => t.subject === 'physics')).toBe(true);
     expect(getMockTasks(mphys2).filter((t) => t.kind === 'open')).toHaveLength(2);
 
+    const mphys3 = getMock('mock-phys3')!;
+    expect(mphys3.taskIds).toHaveLength(8);
+    expect(mphys3.durationMin).toBe(45);
+    expect(getMockTasks(mphys3)).toHaveLength(8);
+    expect(getMockTasks(mphys3).every((t) => t.subject === 'physics' && t.kind === 'numeric')).toBe(true);
+
     const m2023 = getMock('mock-2023')!;
     expect(getMockTasks(m2023).filter((t) => t.kind === 'open')).toHaveLength(2);
     const m4 = getMock('mock-4')!;
     expect(getMockTasks(m4).filter((t) => t.kind === 'open')).toHaveLength(1);
   });
 
-  it('новые пробники (№ 2–№ 5 и оба физических) решаются на полный балл', () => {
-    for (const id of ['mock-2', 'mock-3', 'mock-4', 'mock-5', 'mock-phys', 'mock-phys2']) {
+  it('новые пробники (№ 2–№ 5 и физические) решаются на полный балл', () => {
+    for (const id of ['mock-2', 'mock-3', 'mock-4', 'mock-5', 'mock-phys', 'mock-phys2', 'mock-phys3']) {
       const mock = getMock(id)!;
       const answers: Record<string, Answer> = {};
       const selfChecks: Record<string, SelfScore> = {};

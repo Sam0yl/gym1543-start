@@ -31,6 +31,16 @@ async function newPage(viewport) {
     acceptDownloads: true,
   });
   const page = await ctx.newPage();
+  // Онбординг проверяется отдельно в конце; в остальных сценариях считаем его пройденным
+  await page.addInitScript(() => {
+    try {
+      if (!localStorage.getItem('gym1543-start:onboarded-cleared')) {
+        localStorage.setItem('gym1543-start:onboarded', '1');
+      }
+    } catch {
+      // ignore
+    }
+  });
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(`console: ${m.text()}`);
   });
@@ -87,7 +97,7 @@ await mobile.waitForSelector('.welcome-setup');
 const cleanText = await mobile.locator('body').innerText();
 check(cleanText.includes('Начать диагностику'), 'clean landing should show start button');
 check(!cleanText.includes('Продолжим с того же места'), 'setup card should not show resume after reset');
-check(/версия 1\.1/.test(cleanText), 'app version should be shown in footer');
+check(/версия 1\.2/.test(cleanText), 'app version should be shown in footer');
 await mobile.screenshot({ path: path.join(outDir, '01c-clean-landing-mobile.png'), fullPage: true });
 
 // Основной сценарий: имя и старт диагностики с нуля
@@ -507,10 +517,11 @@ check(
     mText.includes('Пробник № 4 · по задачам 2021–2022') &&
     mText.includes('Пробник № 5 · по задачам 2020–2021') &&
     mText.includes('Физический пробник') &&
-    mText.includes('Физический пробник № 2 · демо и расчётные'),
+    mText.includes('Физический пробник № 2 · демо и расчётные') &&
+    mText.includes('Физический пробник № 3 · расчётный'),
   'mocks list cards missing',
 );
-check((await hub.locator('.mock-card').count()) === 8, 'mocks list should contain 8 cards');
+check((await hub.locator('.mock-card').count()) === 9, 'mocks list should contain 9 cards');
 await hub.screenshot({ path: path.join(outDir, '33-mocks-mobile.png'), fullPage: true });
 
 await hub.locator('.mock-card', { hasText: 'Пробник № 1' }).getByRole('button', { name: /Начать пробник/ }).click();
@@ -584,7 +595,7 @@ await hub.getByRole('button', { name: /^К пробникам/ }).first().click(
 await hub.waitForSelector('.mock-list');
 
 // ── Физический пробник (6 задач, 45 минут) ──
-await hub.locator('.mock-card', { hasText: /Физический пробник(?! № 2)/ }).getByRole('button', { name: /Начать пробник/ }).click();
+await hub.locator('.mock-card', { hasText: /Физический пробник(?! № [23])/ }).getByRole('button', { name: /Начать пробник/ }).click();
 await hub.waitForSelector('.mock-chips');
 const physMock = [
   ['3,6'], // p2
@@ -609,7 +620,7 @@ mText = await hub.locator('body').innerText();
 check(mText.includes('Лучший результат: 6 из 6'), 'mock list should show physics best result 6 из 6');
 
 // ── Пробник № 3 (2017–2020): 8 задач, автопроверка ──
-await hub.locator('.mock-card', { hasText: 'Пробник № 3' }).getByRole('button', { name: /Начать пробник/ }).click();
+await hub.locator('.mock-card', { hasText: 'Пробник № 3 · по задачам' }).getByRole('button', { name: /Начать пробник/ }).click();
 await hub.waitForSelector('.mock-chips');
 const mock3 = [
   ['numeric', '2'], // m3-dist
@@ -738,6 +749,21 @@ await hub.screenshot({ path: path.join(outDir, '51-mock-physics2-result-mobile.p
 await hub.getByRole('button', { name: /^К пробникам/ }).first().click();
 await hub.waitForSelector('.mock-list');
 
+// ── Физический пробник № 3 (8 расчётных задач, 45 минут) ──
+await hub.locator('.mock-card', { hasText: 'Физический пробник № 3' }).getByRole('button', { name: /Начать пробник/ }).click();
+await hub.waitForSelector('.mock-chips');
+const physMock3 = ['50', '20', '80', '1000', '800', '8,1', '40', '600'];
+for (const val of physMock3) {
+  await hub.locator('#mock-answer').fill(val);
+  await hub.getByRole('button', { name: /^Ответить и далее|^Завершить пробник/ }).click();
+}
+await hub.waitForSelector('.mock-result-card');
+const resPhys3 = await hub.locator('body').innerText();
+check(/8\s*из\s*8/.test(resPhys3.replace(/\s+/g, ' ')), 'physics mock 3 result should show 8 из 8');
+check(resPhys3.includes('Отличный результат!'), 'physics mock 3 level should be high');
+await hub.getByRole('button', { name: /^К пробникам/ }).first().click();
+await hub.waitForSelector('.mock-list');
+
 const afterMocks = await hub.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:v1')));
 check(afterMocks.mocks.attempts['mock-1']?.phase === 'done', 'mock-1 attempt not saved');
 check(afterMocks.mocks.attempts['mock-2023']?.phase === 'done', 'mock-2023 attempt not saved');
@@ -746,6 +772,7 @@ check(afterMocks.mocks.attempts['mock-3']?.phase === 'done', 'mock-3 attempt not
 check(afterMocks.mocks.attempts['mock-4']?.phase === 'done', 'mock-4 attempt not saved');
 check(afterMocks.mocks.attempts['mock-5']?.phase === 'done', 'mock-5 attempt not saved');
 check(afterMocks.mocks.attempts['mock-phys2']?.phase === 'done', 'mock-phys2 attempt not saved');
+check(afterMocks.mocks.attempts['mock-phys3']?.phase === 'done', 'mock-phys3 attempt not saved');
 check(afterMocks.journal.entries['mk-2023-6']?.context === 'mock', 'partial open mock task should be in journal');
 
 // ── Устный экзамен с записью (fake media) ──
@@ -757,6 +784,13 @@ const oralBrowser = await chromium.launch({
 const oralCtx = await oralBrowser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ru-RU' });
 await oralCtx.grantPermissions(['microphone']).catch(() => {});
 const oral = await oralCtx.newPage();
+await oral.addInitScript(() => {
+  try {
+    localStorage.setItem('gym1543-start:onboarded', '1');
+  } catch {
+    // ignore
+  }
+});
 const oralErrors = [];
 oral.on('pageerror', (e) => oralErrors.push(e.message));
 await oral.goto(base, { waitUntil: 'networkidle' });
@@ -1052,7 +1086,7 @@ await v6.screenshot({ path: path.join(outDir, '54-mentor-ai-mobile.png'), fullPa
 
 // генератор аналогов
 await v6.getByRole('tab', { name: 'Генератор аналогов' }).click();
-await v6.locator('.mentor-gen-controls select').selectOption('B1');
+await v6.locator('.mentor-gen-controls select').first().selectOption('B1');
 await v6.getByRole('button', { name: /Сгенерировать задачу/ }).click();
 await v6.waitForSelector('.mentor-gen-task');
 check(/скидк/i.test(await v6.locator('.mentor-gen-task').innerText()), 'generator task prompt missing');
@@ -1234,6 +1268,156 @@ setText = await v6.locator('body').innerText();
 check(setText.includes('AI-диалог: не подключён') && setText.includes('Облако GitHub: не подключено'), 'fresh settings should show not connected status');
 log('v1.0 checks done: mentor local + proof + AI mock + generator, weekly report HTML, cloud gist sync');
 log('v1.1 checks done: unified settings, free key/token guides, presets, token test, persistence');
+
+// ───────────────────────────── v1.2–1.3: P0 и P1 ─────────────────────────────
+const v7 = await newPage({ width: 390, height: 844 });
+await v7.goto(base, { waitUntil: 'networkidle' });
+await v7.evaluate((s) => localStorage.setItem('gym1543-start:v1', s), hubState2);
+await v7.reload({ waitUntil: 'networkidle' });
+await v7.waitForSelector('.dash-grid');
+
+// Онбординг первого запуска
+await v7.evaluate(() => {
+  localStorage.setItem('gym1543-start:onboarded-cleared', '1');
+  localStorage.removeItem('gym1543-start:onboarded');
+});
+await v7.reload({ waitUntil: 'networkidle' });
+await v7.waitForSelector('.onboarding-card');
+check((await v7.locator('.onboarding-card').innerText()).includes('Диагностика без оценок'), 'onboarding first slide missing');
+await v7.screenshot({ path: path.join(outDir, '59-onboarding-mobile.png'), fullPage: true });
+for (let i = 0; i < 3; i++) {
+  await v7.getByRole('button', { name: /Далее/ }).click();
+}
+await v7.getByRole('button', { name: /Понятно, начать/ }).click();
+await v7.waitForSelector('.onboarding-card', { state: 'detached' });
+check((await v7.evaluate(() => localStorage.getItem('gym1543-start:onboarded'))) === '1', 'onboarding flag not saved');
+
+// Русский язык: правила, пропуски, аудио-диктант
+await v7.getByRole('button', { name: 'Русский язык: правила и диктант' }).click();
+await v7.waitForSelector('.russian');
+let ruText = await v7.locator('body').innerText();
+check(ruText.includes('-ТСЯ и -ТЬСЯ'), 'russian rules missing');
+check((await v7.locator('.ru-rule').count()) >= 10, 'russian rules count too small');
+await v7.getByRole('tab', { name: /Пропуски/ }).click();
+await v7.waitForSelector('.ru-gap');
+await v7.locator('.ru-gap .option').first().click();
+await v7.getByRole('button', { name: 'Проверить' }).click();
+await v7.waitForSelector('.ru-feedback.ok');
+await v7.getByRole('button', { name: /Следующее задание/ }).click();
+await v7.getByRole('tab', { name: /Аудио-диктант/ }).click();
+await v7.waitForSelector('.ru-dict');
+await v7.getByRole('button', { name: 'Показать эталон' }).click();
+await v7.waitForSelector('.ru-dict-ref');
+await v7.locator('.ru-dict textarea').fill('Утром мы отправились в зимний лес. Солнце освещало верхушки сосен.');
+await v7.getByRole('button', { name: 'Проверить диктант' }).click();
+await v7.waitForSelector('.ru-dict-result');
+const ruProgress = await v7.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:russian') || '{}'));
+check(ruProgress.solved?.['gap-1'] === true && ruProgress.dictations?.['dict-winter']?.accuracy >= 0, 'russian progress not saved');
+await v7.screenshot({ path: path.join(outDir, '60-russian-mobile.png'), fullPage: true });
+await v7.getByRole('button', { name: /На главную/ }).first().click();
+await v7.waitForSelector('.dash-grid');
+
+// Устная теория: карточки
+await v7.getByRole('button', { name: 'Устная теория: карточки' }).click();
+await v7.waitForSelector('.theory-card');
+await v7.getByRole('button', { name: 'Показать ответ' }).click();
+await v7.waitForSelector('.theory-answer');
+await v7.getByRole('button', { name: /Знаю — дальше/ }).click();
+await v7.waitForTimeout(150);
+const theorySaved = await v7.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:theory') || '{}'));
+check(Object.keys(theorySaved).length >= 1, 'theory progress not saved');
+await v7.screenshot({ path: path.join(outDir, '61-theory-mobile.png'), fullPage: true });
+await v7.getByRole('button', { name: /На главную/ }).first().click();
+await v7.waitForSelector('.dash-grid');
+
+// План до экзамена
+await v7.getByRole('button', { name: 'План до экзамена' }).click();
+await v7.waitForSelector('.exam-plan');
+let examText = await v7.locator('body').innerText();
+check(examText.includes('План по неделям') && examText.includes('План Б'), 'exam plan sections missing');
+check((await v7.locator('.exam-week').count()) >= 1, 'exam weeks missing');
+await v7.locator('.exam-date-edit input[type=date]').fill('2026-05-01');
+await v7.waitForTimeout(150);
+check((await v7.locator('.exam-date-edit input[type=date]').inputValue()) === '2026-05-01', 'exam date not editable');
+await v7.screenshot({ path: path.join(outDir, '62-exam-plan-mobile.png'), fullPage: true });
+await v7.getByRole('button', { name: /На главную/ }).first().click();
+await v7.waitForSelector('.dash-grid');
+
+// Поиск + deep link + черновик + кнопка «Назад» браузера
+await v7.locator('.topbar').getByRole('button', { name: 'Поиск' }).click();
+await v7.waitForSelector('.search-page');
+await v7.locator('.search-box input').fill('Порядок действий');
+await v7.waitForSelector('.search-result');
+check((await v7.locator('.search-result').count()) >= 1, 'search results missing');
+await v7.locator('.search-result', { hasText: 'Порядок действий с дробями' }).first().click();
+await v7.waitForSelector('.practice-runner');
+const taskPromptBefore = await v7.locator('.practice-runner .prompt').innerText();
+check(v7.url().includes('#/task/'), 'deep link hash missing: ' + v7.url());
+await v7.reload({ waitUntil: 'networkidle' });
+await v7.waitForSelector('.practice-runner');
+check((await v7.locator('.practice-runner .prompt').innerText()) === taskPromptBefore, 'deep link did not restore task after reload');
+check((await v7.locator('.pill-verified').count()) >= 1, 'verified badge missing');
+await v7.locator('#practice-answer').fill('черновик 42');
+await v7.reload({ waitUntil: 'networkidle' });
+await v7.waitForSelector('.practice-runner');
+check((await v7.locator('#practice-answer').inputValue()) === 'черновик 42', 'draft answer did not survive reload');
+await v7.screenshot({ path: path.join(outDir, '63-search-task-deeplink-mobile.png'), fullPage: true });
+await v7.getByRole('button', { name: /К тренажёру/ }).first().click();
+await v7.waitForSelector('.practice-groups');
+check((await v7.locator('.adaptive-card').count()) === 1, 'adaptive pick card missing in practice list');
+await v7.goBack();
+await v7.waitForSelector('.practice-runner');
+check(v7.url().includes('#/task/'), 'browser back should return to task deep link: ' + v7.url());
+await v7.getByRole('button', { name: /К тренажёру/ }).first().click();
+await v7.waitForSelector('.practice-groups');
+await v7.getByRole('button', { name: /На главную/ }).first().click();
+await v7.waitForSelector('.dash-grid');
+
+// Родительский режим: PIN, цель, заметка, профили детей
+await v7.getByRole('button', { name: 'Родительский режим' }).click();
+await v7.waitForSelector('.parent');
+await v7.locator('.parent-pin-card input').fill('1234');
+await v7.getByRole('button', { name: /Сохранить PIN и войти/ }).click();
+await v7.waitForSelector('.parent-today-card');
+let parentText = await v7.locator('body').innerText();
+check(parentText.includes('Как идут занятия') && parentText.includes('Профили детей'), 'parent dashboard missing');
+await v7.locator('textarea[placeholder^="Например: разобрать"]').fill('Написать пробник № 2 на 70%+');
+await v7.getByRole('button', { name: 'Сохранить цель' }).click();
+await v7.locator('textarea[placeholder^="Например: в среду"]').fill('Занимались 40 минут');
+await v7.getByRole('button', { name: 'Добавить заметку' }).click();
+await v7.waitForSelector('.parent-notes li');
+await v7.locator('.parent-new-child input').fill('Второй');
+await v7.getByRole('button', { name: 'Создать профиль' }).click();
+await v7.waitForTimeout(300);
+parentText = await v7.locator('body').innerText();
+check(parentText.includes('Второй'), 'new child profile should become active');
+const activeAfterCreate = await v7.evaluate(() => localStorage.getItem('gym1543-start:active-profile'));
+check(activeAfterCreate && activeAfterCreate !== 'default', 'active profile id not switched');
+const childState = await v7.evaluate((id) => JSON.parse(localStorage.getItem(`gym1543-start:v1:profile:${id}`) || '{}'), activeAfterCreate);
+check(childState.profile?.name === 'Второй', 'child profile state not created');
+await v7.locator('.parent-profiles li', { hasText: 'Основной профиль' }).getByRole('button', { name: /Переключиться/ }).click();
+await v7.waitForTimeout(300);
+check((await v7.evaluate(() => localStorage.getItem('gym1543-start:active-profile'))) === 'default', 'should switch back to default profile');
+await v7.screenshot({ path: path.join(outDir, '64-parent-mobile.png'), fullPage: true });
+await v7.getByRole('button', { name: /На главную/ }).first().click();
+await v7.waitForSelector('.dash-grid');
+
+// Настройки: тема, шрифт, установка, обучение
+await v7.locator('.topbar').getByRole('button', { name: 'Настройки' }).click();
+await v7.waitForSelector('.settings');
+const setBody = await v7.locator('body').innerText();
+check(setBody.includes('iPhone / iPad') && setBody.includes('Тёмная'), 'appearance/install settings missing');
+await v7.getByRole('button', { name: 'Тёмная' }).click();
+check((await v7.evaluate(() => document.documentElement.dataset.theme)) === 'dark', 'dark theme not applied');
+await v7.getByRole('button', { name: 'Светлая' }).click();
+await v7.getByRole('button', { name: 'Крупный' }).click();
+check((await v7.evaluate(() => document.documentElement.dataset.font)) === 'large', 'large font not applied');
+await v7.getByRole('button', { name: 'Обычный' }).click();
+await v7.getByRole('button', { name: /Показать обучение по приложению/ }).click();
+await v7.waitForSelector('.onboarding-card');
+await v7.locator('.onboarding-close').click();
+await v7.waitForSelector('.onboarding-card', { state: 'detached' });
+log('v1.2–1.3 checks done: onboarding, russian dictation, theory cards, exam plan, search, deep links, drafts, adaptive pick, parent mode with PIN and profiles, theme/font/install');
 
 await browser.close();
 

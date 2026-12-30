@@ -1,6 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { applyUpdate, UPDATE_AVAILABLE_EVENT } from './lib/pwa';
+import type { Route } from './lib/router';
+import { buildHash, parseHash } from './lib/router';
 import { BreakScreen } from './components/BreakScreen';
+import { ExamPlan } from './components/ExamPlan';
 import { Journal } from './components/Journal';
+import { Parent } from './components/Parent';
 import { MasteryMap } from './components/MasteryMap';
 import { Mentor } from './components/Mentor';
 import { Mocks } from './components/Mocks';
@@ -15,7 +20,10 @@ import { PrintPlan } from './components/PrintPlan';
 import { Report } from './components/Report';
 import { Results } from './components/Results';
 import { Review } from './components/Review';
+import { Russian } from './components/Russian';
+import { Search } from './components/Search';
 import { Settings } from './components/Settings';
+import { Theory } from './components/Theory';
 import { ReviewQueue } from './components/ReviewQueue';
 import { Runner } from './components/Runner';
 import { SelfCheck } from './components/SelfCheck';
@@ -35,6 +43,7 @@ import type {
   Task,
 } from './data/types';
 import { touchActivity } from './lib/activity';
+import { pickNextTask } from './lib/adaptive';
 import { setJournalReason, toggleJournalResolved } from './lib/journal';
 import { computeMastery } from './lib/mastery';
 import { getOpenMockTasks, scoreMock } from './lib/mock';
@@ -44,8 +53,15 @@ import {
   applyMockJournal,
   applyPracticeResult,
 } from './lib/progress';
+import {
+  createProfileMeta,
+  getActiveProfileId,
+  listProfiles,
+  removeProfileMeta,
+  setActiveProfileId,
+} from './lib/profiles';
 import { computeResult } from './lib/score';
-import { createInitialState, loadState, saveState } from './lib/storage';
+import { createInitialState, loadState, loadStateForProfile, saveState } from './lib/storage';
 import type { TodayAction } from './lib/today';
 import { buildTodayPlan } from './lib/today';
 import { buildTutorPlan } from './lib/tutor';
@@ -72,7 +88,12 @@ type Screen =
   | 'mastery'
   | 'mentor'
   | 'report'
-  | 'settings';
+  | 'settings'
+  | 'russian'
+  | 'theory'
+  | 'exam'
+  | 'parent'
+  | 'search';
 
 type PracticeListBack = 'welcome' | 'results' | 'review' | 'plan' | 'today' | 'mastery';
 type PracticeReturn = 'practice' | 'module' | 'review' | 'journal' | 'today';
@@ -120,16 +141,177 @@ export default function App() {
   const [activeMockId, setActiveMockId] = useState<string | null>(null);
   const [masteryOrigin, setMasteryOrigin] = useState<'today' | 'welcome'>('today');
   const [mentorOrigin, setMentorOrigin] = useState<HubOrigin>('today');
+  const [mentorTaskId, setMentorTaskId] = useState<string | null>(null);
   const [reportOrigin, setReportOrigin] = useState<HubOrigin>('today');
   const [settingsOrigin, setSettingsOrigin] = useState<HubOrigin>('welcome');
+  const [russianOrigin, setRussianOrigin] = useState<HubOrigin>('welcome');
+  const [theoryOrigin, setTheoryOrigin] = useState<HubOrigin>('welcome');
+  const [examOrigin, setExamOrigin] = useState<HubOrigin>('welcome');
+  const [parentOrigin, setParentOrigin] = useState<HubOrigin>('welcome');
+  const [searchOrigin, setSearchOrigin] = useState<HubOrigin>('welcome');
+  const [activeProfileId, setActiveProfileIdState] = useState(() => getActiveProfileId());
+  const [, setProfilesTick] = useState(0);
+  const [timedMode, setTimedMode] = useState(() => {
+    try {
+      return localStorage.getItem('gym1543-start:timing-mode') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggleTimedMode = useCallback(() => {
+    setTimedMode((v) => {
+      const next = !v;
+      try {
+        localStorage.setItem('gym1543-start:timing-mode', next ? '1' : '0');
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
+  const [updateReady, setUpdateReady] = useState(false);
+  const suppressPushRef = useRef(false);
+  const diagCompletedRef = useRef(state.diagnostic.completed);
+  diagCompletedRef.current = state.diagnostic.completed;
+
+  // ── Плашка «Доступна новая версия» (безопасное обновление PWA) ──
+  useEffect(() => {
+    const onUpdate = () => setUpdateReady(true);
+    window.addEventListener(UPDATE_AVAILABLE_EVENT, onUpdate);
+    return () => window.removeEventListener(UPDATE_AVAILABLE_EVENT, onUpdate);
+  }, []);
 
   useEffect(() => {
-    saveState(state);
-  }, [state]);
+    if (!updateReady) return;
+    const el = document.createElement('div');
+    el.className = 'update-banner';
+    el.setAttribute('role', 'status');
+    const text = document.createElement('span');
+    text.textContent = 'Доступна новая версия приложения';
+    const btn = document.createElement('button');
+    btn.className = 'btn btn-primary btn-sm';
+    btn.textContent = 'Обновить';
+    btn.addEventListener('click', () => applyUpdate());
+    const later = document.createElement('button');
+    later.className = 'btn btn-ghost btn-sm';
+    later.textContent = 'Позже';
+    later.addEventListener('click', () => el.remove());
+    el.append(text, btn, later);
+    document.body.appendChild(el);
+    return () => el.remove();
+  }, [updateReady]);
+
+  // ── Hash-роутинг: deep links, «Назад» браузера, восстановление экрана ──
+  const applyRoute = useCallback((r: Route) => {
+    switch (r.screen) {
+      case 'practice-run': {
+        if (r.param && getAnalog(r.param)) {
+          setReviewSessionIds(null);
+          setPracticeReturn('practice');
+          setPracticeTaskId(r.param);
+          setPracticeListBack('welcome');
+          setScreen('practice-run');
+        }
+        break;
+      }
+      case 'module': {
+        if (r.param) {
+          setActiveModuleSkill(r.param);
+          setScreen('module');
+        }
+        break;
+      }
+      case 'mock': {
+        if (r.param) {
+          setActiveMockId(r.param);
+          setScreen('mock');
+        }
+        break;
+      }
+      case 'mentor': {
+        setMentorTaskId(r.param ?? null);
+        setMentorOrigin('welcome');
+        setScreen('mentor');
+        break;
+      }
+      case 'results':
+      case 'review':
+      case 'plan': {
+        if (diagCompletedRef.current) setScreen(r.screen);
+        else setScreen('welcome');
+        break;
+      }
+      default:
+        setScreen(r.screen as Screen);
+    }
+  }, []);
+
+  useEffect(() => {
+    const onPop = () => {
+      const r = parseHash(window.location.hash);
+      if (!r) return;
+      suppressPushRef.current = true;
+      applyRoute(r);
+    };
+    window.addEventListener('popstate', onPop);
+    window.addEventListener('hashchange', onPop);
+    const initial = parseHash(window.location.hash);
+    if (initial) {
+      suppressPushRef.current = true;
+      applyRoute(initial);
+    }
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      window.removeEventListener('hashchange', onPop);
+    };
+  }, [applyRoute]);
+
+  useEffect(() => {
+    const next = buildHash({
+      screen,
+      taskId: practiceTaskId,
+      moduleSkill: activeModuleSkill,
+      mockId: activeMockId,
+      mentorTaskId,
+    });
+    if (window.location.hash !== next) {
+      if (suppressPushRef.current) {
+        window.history.replaceState(null, '', next);
+      } else {
+        window.history.pushState(null, '', next);
+      }
+    }
+    suppressPushRef.current = false;
+  }, [screen, practiceTaskId, activeModuleSkill, activeMockId, mentorTaskId]);
+
+  useEffect(() => {
+    saveState(state, activeProfileId);
+  }, [state, activeProfileId]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [screen, practiceTaskId, activeModuleSkill, activeMockId, reviewFocusTaskId]);
+    // Доступность: анонс смены экрана обновляем сразу, фокус и skip-link — после отрисовки
+    const announcer = document.getElementById('route-announcer');
+    if (announcer) announcer.textContent = document.querySelector('h1')?.textContent ?? '';
+    const raf = window.requestAnimationFrame(() => {
+      const main = document.querySelector('main');
+      if (main) {
+        if (!main.id) main.id = 'main';
+        main.setAttribute('tabindex', '-1');
+        if (document.activeElement === document.body) main.focus({ preventScroll: true });
+      }
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [
+    screen,
+    practiceTaskId,
+    activeModuleSkill,
+    activeMockId,
+    reviewFocusTaskId,
+    state.diagnostic.completed,
+    state.diagnostic.startedAt,
+    state.profile.name,
+  ]);
 
   const result = useMemo(
     () => computeResult(state.diagnostic),
@@ -143,6 +325,7 @@ export default function App() {
 
   const todayPlan = useMemo(() => buildTodayPlan(state), [state]);
   const mastery = useMemo(() => computeMastery(state), [state]);
+  const adaptivePick = useMemo(() => pickNextTask(state), [state]);
 
   // ───────────────────────────── Диагностика ─────────────────────────────
 
@@ -620,8 +803,9 @@ export default function App() {
     setScreen('mastery');
   }, []);
 
-  const openMentor = useCallback((origin: HubOrigin = 'today') => {
+  const openMentor = useCallback((origin: HubOrigin = 'today', taskId: string | null = null) => {
     setMentorOrigin(origin);
+    setMentorTaskId(taskId);
     setScreen('mentor');
   }, []);
 
@@ -634,6 +818,109 @@ export default function App() {
     setSettingsOrigin(origin);
     setScreen('settings');
   }, []);
+
+  const openRussian = useCallback((origin: HubOrigin = 'welcome') => {
+    setRussianOrigin(origin);
+    setScreen('russian');
+  }, []);
+
+  const openTheory = useCallback((origin: HubOrigin = 'welcome') => {
+    setTheoryOrigin(origin);
+    setScreen('theory');
+  }, []);
+
+  const openExam = useCallback((origin: HubOrigin = 'welcome') => {
+    setExamOrigin(origin);
+    setScreen('exam');
+  }, []);
+
+  const openParent = useCallback((origin: HubOrigin = 'welcome') => {
+    setParentOrigin(origin);
+    setScreen('parent');
+  }, []);
+
+  const openSearch = useCallback((origin: HubOrigin = 'welcome') => {
+    setSearchOrigin(origin);
+    setScreen('search');
+  }, []);
+
+  const openSearchTask = useCallback((taskId: string) => {
+    if (getAnalog(taskId)) {
+      setReviewSessionIds([taskId]);
+      setPracticeReturn('practice');
+      setPracticeTaskId(taskId);
+      setPracticeListBack('welcome');
+      setScreen('practice-run');
+    } else {
+      openMentor('welcome', taskId);
+    }
+  }, [openMentor]);
+
+  const openSearchLesson = useCallback(
+    (skillId: string) => {
+      if (tutorPlan.modules.some((m) => m.skillId === skillId)) {
+        setTutorOrigin('welcome');
+        openTutorModule(skillId);
+      } else {
+        openPractice(skillId, 'welcome');
+      }
+    },
+    [tutorPlan.modules, openTutorModule, openPractice],
+  );
+
+  const resetTransient = useCallback(() => {
+    setPracticeTaskId(null);
+    setActiveModuleSkill(null);
+    setActiveMockId(null);
+    setMentorTaskId(null);
+    setReviewSessionIds(null);
+    setPracticeReturn('practice');
+  }, []);
+
+  const switchProfile = useCallback(
+    (id: string) => {
+      saveState(state, activeProfileId);
+      setActiveProfileId(id);
+      setActiveProfileIdState(id);
+      const next = loadStateForProfile(id);
+      setState(next);
+      resetTransient();
+      setScreen('parent');
+    },
+    [state, activeProfileId, resetTransient],
+  );
+
+  const createProfile = useCallback(
+    (name: string) => {
+      const meta = createProfileMeta(name);
+      const initial = createInitialState();
+      initial.profile.name = name.trim();
+      saveState(initial, meta.id);
+      saveState(state, activeProfileId);
+      setActiveProfileId(meta.id);
+      setActiveProfileIdState(meta.id);
+      setState(initial);
+      resetTransient();
+      setProfilesTick((t) => t + 1);
+      setScreen('parent');
+    },
+    [state, activeProfileId, resetTransient],
+  );
+
+  const deleteProfile = useCallback(
+    (id: string) => {
+      removeProfileMeta(id);
+      if (id === activeProfileId) {
+        setActiveProfileId('default');
+        setActiveProfileIdState('default');
+        setState(loadStateForProfile('default'));
+        resetTransient();
+      }
+      setProfilesTick((t) => t + 1);
+      setScreen('parent');
+    },
+    [activeProfileId, resetTransient],
+  );
 
   const importState = useCallback((next: AppState) => {
     setState(next);
@@ -709,8 +996,63 @@ export default function App() {
         onOpenMentor={() => openMentor('today')}
         onOpenReport={() => openReport('today')}
         onOpenSettings={() => openSettings('today')}
+        onOpenRussian={() => openRussian('today')}
+        onOpenTheory={() => openTheory('today')}
+        onOpenExam={() => openExam('today')}
+        onOpenParent={() => openParent('today')}
+        onOpenSearch={() => openSearch('today')}
         onImportState={importState}
         onResetAll={resetAll}
+      />
+    );
+  }
+
+  if (screen === 'exam') {
+    return (
+      <ExamPlan
+        state={state}
+        onUpdateProfile={updateProfile}
+        onOpenMocks={() => openMocks('today')}
+        onOpenOral={() => openOral('today')}
+        onOpenToday={openToday}
+        backLabel={HUB_LABEL[examOrigin]}
+        onBack={() => setScreen(examOrigin)}
+      />
+    );
+  }
+
+  if (screen === 'parent') {
+    return (
+      <Parent
+        state={state}
+        profiles={listProfiles()}
+        activeProfileId={activeProfileId}
+        onSwitchProfile={switchProfile}
+        onCreateProfile={createProfile}
+        onDeleteProfile={deleteProfile}
+        onOpenReport={() => openReport('today')}
+        onOpenSettings={() => openSettings('today')}
+        onOpenToday={openToday}
+        backLabel={HUB_LABEL[parentOrigin]}
+        onBack={() => setScreen(parentOrigin)}
+      />
+    );
+  }
+
+  if (screen === 'russian') {
+    return (
+      <Russian
+        backLabel={HUB_LABEL[russianOrigin]}
+        onBack={() => setScreen(russianOrigin)}
+      />
+    );
+  }
+
+  if (screen === 'theory') {
+    return (
+      <Theory
+        backLabel={HUB_LABEL[theoryOrigin]}
+        onBack={() => setScreen(theoryOrigin)}
       />
     );
   }
@@ -724,6 +1066,19 @@ export default function App() {
     );
   }
 
+  if (screen === 'search') {
+    return (
+      <Search
+        onOpenTask={openSearchTask}
+        onOpenLesson={openSearchLesson}
+        onOpenTheory={() => openTheory('welcome')}
+        onOpenRussian={() => openRussian('welcome')}
+        backLabel={HUB_LABEL[searchOrigin]}
+        onBack={() => setScreen(searchOrigin)}
+      />
+    );
+  }
+
   if (screen === 'mentor') {
     return (
       <Mentor
@@ -731,6 +1086,7 @@ export default function App() {
         backLabel={HUB_LABEL[mentorOrigin]}
         onBack={() => setScreen(mentorOrigin)}
         onOpenSettings={() => openSettings(mentorOrigin)}
+        initialTaskId={mentorTaskId}
       />
     );
   }
@@ -763,6 +1119,9 @@ export default function App() {
       <Practice
         attempts={state.practice.attempts}
         filter={practiceFilter}
+        nextPick={adaptivePick}
+        timedMode={timedMode}
+        onToggleTimed={toggleTimedMode}
         onFilterChange={changePracticeFilter}
         onOpenTask={openPracticeTask}
         onBack={goPracticeListBack}
@@ -798,6 +1157,7 @@ export default function App() {
           position={{ index: Math.max(0, idx), total: list.length }}
           nextTaskId={next?.id ?? null}
           exitLabel={exitLabel}
+          timeLimitSec={timedMode ? 300 : null}
           onCheck={(correct, hintsUsed) =>
             recordPractice(task.id, correct, hintsUsed)
           }
@@ -1073,6 +1433,11 @@ export default function App() {
       onOpenMentor={() => openMentor('welcome')}
       onOpenReport={() => openReport('welcome')}
       onOpenSettings={() => openSettings('welcome')}
+      onOpenRussian={() => openRussian('welcome')}
+      onOpenTheory={() => openTheory('welcome')}
+      onOpenExam={() => openExam('welcome')}
+      onOpenParent={() => openParent('welcome')}
+      onOpenSearch={() => openSearch('welcome')}
       onResetDiagnostic={resetDiagnostic}
       onProfileChange={updateProfile}
     />

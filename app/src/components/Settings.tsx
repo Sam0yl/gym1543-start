@@ -1,6 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { canInstall, INSTALL_AVAILABLE_EVENT, promptInstall } from '../lib/install';
 import type { MentorConfig } from '../lib/mentor';
-import { askAi, isAiConfigured, loadMentorConfig, saveMentorConfig } from '../lib/mentor';
+import type { Prefs } from '../lib/preferences';
+import { loadPrefs, savePrefs } from '../lib/preferences';
+import {
+  askAi,
+  isAiConfigured,
+  isSessionOnlyAi,
+  isValidApiUrl,
+  loadMentorConfig,
+  saveMentorConfig,
+} from '../lib/mentor';
 import {
   AI_PROVIDERS,
   GITHUB_FINE_GRAINED_TOKEN_URL,
@@ -11,6 +21,7 @@ import {
 import type { SyncConfig } from '../lib/sync';
 import {
   clearSyncConfig,
+  isSessionOnlySync,
   loadSyncConfig,
   saveSyncConfig,
   verifyToken,
@@ -41,6 +52,7 @@ export function Settings({
   const [aiModel, setAiModel] = useState(ai.model);
   const [aiKey, setAiKey] = useState(ai.apiKey);
   const [showAiKey, setShowAiKey] = useState(false);
+  const [sessionAi, setSessionAi] = useState(() => isSessionOnlyAi());
   const [aiMsg, setAiMsg] = useState<Msg>(null);
   const [aiTesting, setAiTesting] = useState(false);
 
@@ -49,8 +61,36 @@ export function Settings({
   const [ghToken, setGhToken] = useState(sync.token);
   const [ghGistId, setGhGistId] = useState(sync.gistId);
   const [showGhToken, setShowGhToken] = useState(false);
+  const [sessionSync, setSessionSync] = useState(() => isSessionOnlySync());
   const [ghMsg, setGhMsg] = useState<Msg>(null);
   const [ghTesting, setGhTesting] = useState(false);
+
+  // ── Внешний вид и установка ──
+  const [prefs, setPrefs] = useState<Prefs>(() => loadPrefs());
+  const [installAvail, setInstallAvail] = useState(() => canInstall());
+  const [installMsg, setInstallMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onAvail = () => setInstallAvail(true);
+    window.addEventListener(INSTALL_AVAILABLE_EVENT, onAvail);
+    return () => window.removeEventListener(INSTALL_AVAILABLE_EVENT, onAvail);
+  }, []);
+
+  function changePrefs(patch: Partial<Prefs>) {
+    const next = { ...prefs, ...patch };
+    setPrefs(next);
+    savePrefs(next);
+  }
+
+  async function handleInstall() {
+    const ok = await promptInstall();
+    setInstallAvail(canInstall());
+    setInstallMsg(
+      ok
+        ? 'Приложение установлено — открывай его с рабочего стола.'
+        : 'Установка отложена. Можно установить позже из меню браузера.',
+    );
+  }
 
   function draftAi(): MentorConfig {
     return {
@@ -76,14 +116,23 @@ export function Settings({
 
   function saveAi() {
     const next = draftAi();
+    if (!isValidApiUrl(next.apiUrl)) {
+      setAiMsg({
+        text: 'Недопустимый адрес API: нужен https:// (или http://localhost / http://127.0.0.1 для Ollama).',
+        error: true,
+      });
+      return;
+    }
     setAi(next);
     setAiUrl(next.apiUrl);
     setAiModel(next.model);
     setAiKey(next.apiKey);
-    saveMentorConfig(next);
+    saveMentorConfig(next, sessionAi);
     setAiMsg({
       text: isAiConfigured(next)
-        ? `Настройки AI сохранены: модель ${next.model}. Открой «Наставник» → «AI-диалог».`
+        ? `Настройки AI сохранены: модель ${next.model}${
+            sessionAi ? ' (ключ — только до закрытия вкладки)' : ''
+          }. Открой «Наставник» → «AI-диалог».`
         : 'Адрес и модель сохранены, но API-ключ пустой — AI-диалог пока не подключён.',
       error: !isAiConfigured(next),
     });
@@ -93,6 +142,13 @@ export function Settings({
     const cfg = draftAi();
     if (!isAiConfigured(cfg)) {
       setAiMsg({ text: 'Сначала вставь API-ключ и адрес с моделью.', error: true });
+      return;
+    }
+    if (!isValidApiUrl(cfg.apiUrl)) {
+      setAiMsg({
+        text: 'Недопустимый адрес API: нужен https:// (или http://localhost / http://127.0.0.1 для Ollama).',
+        error: true,
+      });
       return;
     }
     setAiTesting(true);
@@ -116,7 +172,7 @@ export function Settings({
     const next: MentorConfig = { ...draftAi(), apiKey: '' };
     setAi(next);
     setAiKey('');
-    saveMentorConfig(next);
+    saveMentorConfig(next, false);
     setAiMsg({ text: 'API-ключ удалён с устройства. Локальный наставник продолжает работать офлайн.' });
   }
 
@@ -129,7 +185,7 @@ export function Settings({
     setSync(next);
     setGhToken(next.token);
     setGhGistId(next.gistId);
-    saveSyncConfig(next);
+    saveSyncConfig(next, sessionSync);
     setGhMsg({
       text: next.token
         ? next.gistId
@@ -156,7 +212,7 @@ export function Settings({
         login,
       };
       setSync(next);
-      saveSyncConfig(next);
+      saveSyncConfig(next, sessionSync);
       setGhMsg({ text: `Токен принят: пользователь GitHub ${login}. Настройки сохранены.` });
     } catch (e) {
       setGhMsg({
@@ -315,6 +371,14 @@ export function Settings({
                 </button>
               </div>
             </label>
+            <label className="settings-check">
+              <input
+                type="checkbox"
+                checked={sessionAi}
+                onChange={(e) => setSessionAi(e.target.checked)}
+              />{' '}
+              Хранить ключ только до закрытия вкладки (sessionStorage) — безопаснее на общем устройстве
+            </label>
           </div>
 
           <div className="btn-row settings-actions">
@@ -427,6 +491,14 @@ export function Settings({
                 autoComplete="off"
               />
             </label>
+            <label className="settings-check">
+              <input
+                type="checkbox"
+                checked={sessionSync}
+                onChange={(e) => setSessionSync(e.target.checked)}
+              />{' '}
+              Хранить токен только до закрытия вкладки (sessionStorage)
+            </label>
           </div>
 
           <div className="btn-row settings-actions">
@@ -457,6 +529,101 @@ export function Settings({
               {ghMsg.error ? <IconInfo size={16} /> : <IconCheck size={16} />} {ghMsg.text}
             </p>
           )}
+        </section>
+
+        <section className="card card-pad settings-section">
+          <div className="settings-head">
+            <div className="today-side-icon">
+              <IconTarget size={20} />
+            </div>
+            <div>
+              <span className="eyebrow">Раздел 3 · Внешний вид и установка</span>
+              <h2 className="card-title">Тема, размер шрифта, приложение на устройстве</h2>
+              <p className="field-hint">
+                Настройки применяются сразу и сохраняются на этом устройстве.
+              </p>
+            </div>
+          </div>
+          <div className="settings-form">
+            <div className="field">
+              <span className="field-label">Тема оформления</span>
+              <div className="segmented" role="group" aria-label="Тема оформления">
+                <button
+                  type="button"
+                  className={`seg-btn ${prefs.theme === 'light' ? 'active' : ''}`}
+                  onClick={() => changePrefs({ theme: 'light' })}
+                >
+                  Светлая
+                </button>
+                <button
+                  type="button"
+                  className={`seg-btn ${prefs.theme === 'dark' ? 'active' : ''}`}
+                  onClick={() => changePrefs({ theme: 'dark' })}
+                >
+                  Тёмная
+                </button>
+              </div>
+            </div>
+            <div className="field">
+              <span className="field-label">Размер шрифта</span>
+              <div className="segmented" role="group" aria-label="Размер шрифта">
+                <button
+                  type="button"
+                  className={`seg-btn ${prefs.font === 'normal' ? 'active' : ''}`}
+                  onClick={() => changePrefs({ font: 'normal' })}
+                >
+                  Обычный
+                </button>
+                <button
+                  type="button"
+                  className={`seg-btn ${prefs.font === 'large' ? 'active' : ''}`}
+                  onClick={() => changePrefs({ font: 'large' })}
+                >
+                  Крупный
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="settings-providers">
+            <h3>Установить как приложение</h3>
+            <p className="provider-note">
+              Приложение работает офлайн и устанавливается бесплатно — без
+              магазинов приложений.
+            </p>
+            <ul className="settings-steps">
+              <li>
+                <b>Android / Chrome:</b> меню браузера (⋮) → «Установить приложение» или «Добавить на главный экран».{' '}
+                {installAvail && (
+                  <button className="btn btn-primary btn-sm" onClick={() => void handleInstall()}>
+                    Установить приложение
+                  </button>
+                )}
+              </li>
+              <li>
+                <b>iPhone / iPad (Safari):</b> кнопка «Поделиться» (квадрат со стрелкой) → «На экран „Домой“» → «Добавить».
+              </li>
+              <li>
+                <b>Компьютер (Chrome / Edge):</b> значок установки в адресной строке или меню → «Установить 1543 Старт».
+              </li>
+            </ul>
+            {installMsg && <p className="settings-msg ok">{installMsg}</p>}
+            <div className="btn-row">
+              <button
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  try {
+                    localStorage.removeItem('gym1543-start:onboarded');
+                  } catch {
+                    // ignore
+                  }
+                  onBack();
+                }}
+              >
+                Показать обучение по приложению
+              </button>
+            </div>
+          </div>
         </section>
 
         <p className="micro center settings-foot">

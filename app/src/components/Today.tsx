@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { AppState } from '../data/types';
 import {
   backupFileName,
@@ -7,6 +7,9 @@ import {
   serializeBackup,
 } from '../lib/backup';
 import { formatDate, formatDuration } from '../lib/storage';
+import { dayKey } from '../lib/activity';
+import { computeAchievements } from '../lib/achievements';
+import { daysUntilExam } from '../lib/examPlan';
 import { buildReminderIcs } from '../lib/ics';
 import type { SyncConfig } from '../lib/sync';
 import { loadSyncConfig, pullFromCloud, pushToCloud, saveSyncConfig } from '../lib/sync';
@@ -55,6 +58,11 @@ export function Today({
   onOpenMentor,
   onOpenReport,
   onOpenSettings,
+  onOpenRussian,
+  onOpenTheory,
+  onOpenExam,
+  onOpenParent,
+  onOpenSearch,
   onImportState,
   onResetAll,
 }: {
@@ -69,6 +77,11 @@ export function Today({
   onOpenMentor: () => void;
   onOpenReport: () => void;
   onOpenSettings: () => void;
+  onOpenRussian: () => void;
+  onOpenTheory: () => void;
+  onOpenExam: () => void;
+  onOpenParent: () => void;
+  onOpenSearch: () => void;
   onImportState: (next: AppState) => void;
   onResetAll: () => void;
 }) {
@@ -92,6 +105,21 @@ export function Today({
   });
   const pct = plan.total ? (plan.doneCount / plan.total) * 100 : 0;
   const completed = state.diagnostic.completed;
+  const examDays = daysUntilExam(state.profile.examDate);
+  const achievements = computeAchievements(state);
+  const unlockedAch = achievements.filter((a) => a.unlocked).length;
+  const todayKey = dayKey();
+  const todaySolved = Object.values(state.practice.attempts).filter(
+    (a) => a.solved && dayKey(a.updatedAt) === todayKey,
+  ).length;
+  const todayResolved = Object.values(state.journal.entries).filter(
+    (e) => e.resolvedAt && dayKey(e.resolvedAt) === todayKey,
+  ).length;
+  const dailyGoals = [
+    { label: 'Решить 2 задачи тренажёра', done: todaySolved >= 2, progress: `${Math.min(todaySolved, 2)}/2` },
+    { label: 'Разобрать ошибку или повторить', done: todayResolved >= 1 || state.review.items && Object.values(state.review.items).some((r) => r.lastResult === 'correct' && dayKey(r.updatedAt) === todayKey), progress: todayResolved >= 1 ? '1/1' : '0/1' },
+    { label: 'Позаниматься 15+ минут', done: plan.doneCount >= 1, progress: `${Math.min(plan.doneCount, 1)}/1` },
+  ];
 
   function handleExport() {
     downloadTextFile(
@@ -137,8 +165,33 @@ export function Today({
     });
   }
 
+  const pushRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    const onOnline = () => {
+      try {
+        if (localStorage.getItem('gym1543-start:sync-pending') === '1') pushRef.current();
+      } catch {
+        // ignore
+      }
+    };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, []);
+
   async function handleCloudPush() {
     if (syncBusy) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      try {
+        localStorage.setItem('gym1543-start:sync-pending', '1');
+      } catch {
+        // ignore
+      }
+      setSyncMsg({
+        text: 'Нет сети: прогресс поставлен в очередь — отправим в облако, когда появится интернет.',
+        error: true,
+      });
+      return;
+    }
     setSyncBusy(true);
     setSyncMsg(null);
     try {
@@ -157,6 +210,11 @@ export function Today({
       saveSyncConfig(next);
       setSync(next);
       setSyncGistId(res.gistId);
+      try {
+        localStorage.removeItem('gym1543-start:sync-pending');
+      } catch {
+        // ignore
+      }
       setSyncMsg({
         text: `Прогресс сохранён в облако (приватный гист ${res.gistId.slice(0, 8)}…). На другом устройстве вставь токен и этот id гиста и нажми «Загрузить из облака».`,
       });
@@ -169,6 +227,8 @@ export function Today({
       setSyncBusy(false);
     }
   }
+
+  pushRef.current = () => void handleCloudPush();
 
   async function handleCloudPull() {
     if (syncBusy) return;
@@ -234,6 +294,10 @@ export function Today({
                 </span>
                 <span className="meta-chip">
                   <IconFlag size={16} /> ошибок в работе: {plan.activeErrors}
+                </span>
+                <span className="meta-chip">
+                  <IconClock size={16} /> до экзамена: {examDays}{' '}
+                  {plural(examDays, 'день', 'дня', 'дней')}
                 </span>
               </>
             )}
@@ -338,6 +402,48 @@ export function Today({
               </div>
             </section>
           </div>
+        )}
+
+        {completed && (
+          <section className="card card-pad today-data-card motivation-card">
+            <div className="today-data-head">
+              <div className="today-side-icon">
+                <IconSpark size={20} />
+              </div>
+              <div>
+                <span className="eyebrow">Мотивация</span>
+                <h2>
+                  Достижения {unlockedAch} из {achievements.length}
+                </h2>
+                <p>
+                  Маленькие победы каждый день: задачи, серия, пробники, устные
+                  билеты, теория и разобранные ошибки.
+                </p>
+              </div>
+            </div>
+            <div className="daily-goals">
+              {dailyGoals.map((g) => (
+                <span key={g.label} className={`goal-chip ${g.done ? 'done' : ''}`}>
+                  {g.done ? <IconCheck size={15} /> : <IconTarget size={15} />} {g.label} · {g.progress}
+                </span>
+              ))}
+            </div>
+            <div className="achievements-grid">
+              {achievements.map((a) => (
+                <div
+                  key={a.id}
+                  className={`achievement ${a.unlocked ? 'unlocked' : 'locked'}`}
+                  title={a.description}
+                >
+                  <span className="achievement-icon" aria-hidden="true">
+                    {a.unlocked ? a.icon : '🔒'}
+                  </span>
+                  <b>{a.title}</b>
+                  <span className="achievement-progress">{a.unlocked ? 'получено' : a.progress}</span>
+                </div>
+              ))}
+            </div>
+          </section>
         )}
 
         <section className="card card-pad today-data-card">
@@ -471,6 +577,21 @@ export function Today({
                   </button>
                   <button className="btn btn-ghost btn-sm" onClick={onOpenSettings}>
                     Ключи AI и токены
+                  </button>
+                  <button className="btn btn-secondary btn-sm" onClick={onOpenRussian}>
+                    Русский язык: диктант
+                  </button>
+                  <button className="btn btn-secondary btn-sm" onClick={onOpenTheory}>
+                    Устная теория
+                  </button>
+                  <button className="btn btn-secondary btn-sm" onClick={onOpenExam}>
+                    План до экзамена
+                  </button>
+                  <button className="btn btn-secondary btn-sm" onClick={onOpenParent}>
+                    Родительский режим
+                  </button>
+                  <button className="btn btn-ghost btn-sm" onClick={onOpenSearch}>
+                    Поиск по задачам
                   </button>
                 </div>
               </div>

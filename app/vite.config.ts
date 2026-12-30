@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: '1543 · Старт — диагностика и разбор',
@@ -30,6 +30,29 @@ export default defineConfig({
             type: 'image/png',
             purpose: 'maskable',
           },
+        ],
+        categories: ['education', 'productivity'],
+        screenshots: [
+          {
+            src: 'screenshots/home-mobile.png',
+            sizes: '390x844',
+            type: 'image/png',
+            form_factor: 'narrow',
+            label: 'Главная страница «1543 · Старт»',
+          },
+          {
+            src: 'screenshots/home-desktop.png',
+            sizes: '1280x800',
+            type: 'image/png',
+            form_factor: 'wide',
+            label: 'Главная страница на компьютере',
+          },
+        ],
+        shortcuts: [
+          { name: 'План на сегодня', short_name: 'Сегодня', url: './#/today', icons: [{ src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'Тренажёр аналогов', short_name: 'Тренажёр', url: './#/practice', icons: [{ src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'Русский язык: диктант', short_name: 'Русский', url: './#/russian', icons: [{ src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'Настройки', short_name: 'Настройки', url: './#/settings', icons: [{ src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' }] },
         ],
       },
       workbox: {

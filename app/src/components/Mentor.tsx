@@ -3,17 +3,26 @@ import { ANALOG_TASKS } from '../data/analogs';
 import { SKILLS } from '../data/skills';
 import { TASKS } from '../data/tasks';
 import type { AppState, Task } from '../data/types';
+import { loadDraft, saveDraft } from '../lib/drafts';
+import type { GenLevel } from '../lib/generator';
 import { GENERATED_SKILLS, GENERATED_SKILL_LABELS, generateTask } from '../lib/generator';
 import { activeJournalEntries } from '../lib/journal';
 import { computeMastery } from '../lib/mastery';
 import type { ChatMessage, MentorConfig, ProofCheck } from '../lib/mentor';
 import {
+  AI_DAILY_LIMIT,
   analyzeProof,
   askAi,
+  askAiStream,
   buildSystemPrompt,
+  canUseAi,
   isAiConfigured,
+  loadAiChat,
+  loadAiUsage,
   loadMentorConfig,
   mentorOpening,
+  recordAiUse,
+  saveAiChat,
   saveMentorConfig,
   solutionStepText,
   stepQuestion,
@@ -51,11 +60,13 @@ export function Mentor({
   backLabel,
   onBack,
   onOpenSettings,
+  initialTaskId = null,
 }: {
   state: AppState;
   backLabel: string;
   onBack: () => void;
   onOpenSettings: () => void;
+  initialTaskId?: string | null;
 }) {
   const mastery = useMemo(() => computeMastery(state), [state]);
   const activeEntries = useMemo(
@@ -64,6 +75,10 @@ export function Mentor({
   );
 
   const defaultTask = useMemo<Task>(() => {
+    if (initialTaskId) {
+      const preset = findAnyTask(initialTaskId);
+      if (preset) return preset;
+    }
     for (const e of activeEntries) {
       const t = findAnyTask(e.taskId);
       if (t) return t;
@@ -71,7 +86,7 @@ export function Mentor({
     const weakest = [...mastery.skills].sort((a, b) => a.mastery - b.mastery)[0];
     const analog = weakest ? ANALOG_TASKS.find((t) => t.skill === weakest.skillId) : undefined;
     return analog ?? ANALOG_TASKS[0];
-  }, [activeEntries, mastery]);
+  }, [initialTaskId, activeEntries, mastery]);
 
   const defaultSkill = useMemo(() => {
     const weakest = [...mastery.skills]
@@ -97,7 +112,7 @@ export function Mentor({
   const fileRef = useRef<HTMLInputElement>(null);
 
   // ── Проверка доказательства ──
-  const [proof, setProof] = useState('');
+  const [proof, setProof] = useState(() => loadDraft(`proof:${defaultTask.id}`));
   const [proofCheck, setProofCheck] = useState<ProofCheck | null>(null);
   const [proofSolution, setProofSolution] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
@@ -109,14 +124,19 @@ export function Mentor({
   // ── AI-диалог ──
   const [cfg, setCfg] = useState<MentorConfig>(() => loadMentorConfig());
   const [cfgDraft, setCfgDraft] = useState<MentorConfig>(cfg);
-  const [aiMessages, setAiMessages] = useState<ChatMessage[]>([]);
+  const [aiMessages, setAiMessages] = useState<ChatMessage[]>(() => loadAiChat(defaultTask.id));
   const [aiInput, setAiInput] = useState('');
   const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [aiPhoto, setAiPhoto] = useState<string | null>(null);
+  const [aiPhotoError, setAiPhotoError] = useState<string | null>(null);
+  const [aiUsage, setAiUsage] = useState(() => loadAiUsage());
   const [cfgSaved, setCfgSaved] = useState(false);
+  const aiFileRef = useRef<HTMLInputElement>(null);
 
   // ── Генератор ──
   const [genSkill, setGenSkill] = useState(defaultSkill);
+  const [genLevel, setGenLevel] = useState<GenLevel>(2);
   const [genTask, setGenTask] = useState<Task | null>(null);
   const [genRaw, setGenRaw] = useState('');
   const [genResult, setGenResult] = useState<'idle' | 'correct' | 'wrong' | 'revealed'>('idle');
@@ -139,15 +159,17 @@ export function Mentor({
     setResult('idle');
     setError(null);
     setShowSolution(false);
-    setProof('');
+    setProof(loadDraft(`proof:${next.id}`));
     setProofCheck(null);
     setProofSolution(false);
     setPhoto(null);
     setPhotoError(null);
     setSpeechMsg(null);
-    setAiMessages([]);
+    setAiMessages(loadAiChat(next.id));
     setAiInput('');
     setAiError(null);
+    setAiPhoto(null);
+    setAiPhotoError(null);
   }
 
   useEffect(() => {
@@ -160,6 +182,16 @@ export function Mentor({
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ block: 'nearest' });
   }, [bubbles.length, aiMessages.length]);
+
+  // Черновик доказательства переживает перезагрузку
+  useEffect(() => {
+    saveDraft(`proof:${task.id}`, proof);
+  }, [task.id, proof]);
+
+  // История AI-диалога по задаче сохраняется между сессиями
+  useEffect(() => {
+    if (aiMessages.length > 0) saveAiChat(task.id, aiMessages);
+  }, [task.id, aiMessages]);
 
   function pushBubble(b: Bubble) {
     setBubbles((prev) => [...prev, b]);
@@ -343,28 +375,81 @@ export function Mentor({
       setAiError('AI-наставник не подключён: укажи API-ключ и модель в настройках.');
       return;
     }
+    if (!canUseAi()) {
+      setAiError(
+        `Лимит AI-запросов на сегодня (${AI_DAILY_LIMIT}) исчерпан. Продолжай в локальном режиме — он работает без ограничений.`,
+      );
+      return;
+    }
     setAiError(null);
     setAiBusy(true);
     const userMsg: ChatMessage = { role: 'user', content };
     const history = [...aiMessages, userMsg];
     setAiMessages(history);
     setAiInput('');
+    const photoForRequest = aiPhoto;
+    setAiPhoto(null);
+
+    const weak = [...mastery.skills]
+      .sort((a, b) => a.mastery - b.mastery)
+      .slice(0, 3)
+      .map((s) => `${s.title} (${s.mastery}%)`)
+      .join(', ');
+    const context = `среднее мастерство ${mastery.average}%, слабые темы: ${weak}; ошибок в работе: ${activeEntries.length}.`;
+    const system: ChatMessage = { role: 'system', content: buildSystemPrompt(task, context) };
+    const apiHistory: ChatMessage[] = history.map((m, i) => {
+      if (photoForRequest && i === history.length - 1 && typeof m.content === 'string') {
+        return {
+          role: m.role,
+          content: [
+            { type: 'text', text: m.content },
+            { type: 'image_url', image_url: { url: photoForRequest } },
+          ],
+        };
+      }
+      return m;
+    });
+
+    const streamingMsg: ChatMessage = { role: 'assistant', content: '' };
+    setAiMessages([...history, streamingMsg]);
+    let received = '';
     try {
-      const reply = await askAi(cfg, [
-        { role: 'system', content: buildSystemPrompt(task) },
-        ...history,
-      ]);
+      const reply = await askAiStream(cfg, [system, ...apiHistory], (delta) => {
+        received += delta;
+        setAiMessages([...history, { role: 'assistant', content: received }]);
+      });
       setAiMessages([...history, { role: 'assistant', content: reply }]);
-    } catch (e) {
-      setAiError(e instanceof Error ? e.message : 'Не удалось получить ответ AI.');
+      recordAiUse();
+      setAiUsage(loadAiUsage());
+    } catch (e1) {
+      try {
+        const reply = await askAi(cfg, [system, ...apiHistory]);
+        setAiMessages([...history, { role: 'assistant', content: reply }]);
+        recordAiUse();
+        setAiUsage(loadAiUsage());
+      } catch (e2) {
+        setAiMessages(history);
+        const msg = e2 instanceof Error ? e2.message : e1 instanceof Error ? e1.message : 'Не удалось получить ответ AI.';
+        setAiError(msg);
+      }
     } finally {
       setAiBusy(false);
     }
   }
 
+  async function handleAiPhoto(file: File | undefined) {
+    if (!file) return;
+    setAiPhotoError(null);
+    try {
+      setAiPhoto(await compressImage(file, 1000));
+    } catch {
+      setAiPhotoError('Не удалось открыть фото. Попробуй другой файл.');
+    }
+  }
+
   // ── Генератор ──
   function handleGenerate() {
-    const t = generateTask(genSkill);
+    const t = generateTask(genSkill, Math.random, genLevel);
     if (!t) return;
     setGenTask(t);
     setGenRaw('');
@@ -470,6 +555,11 @@ export function Mentor({
             <div className="mentor-task-head">
               <span className="pill">{SKILLS[task.skill]?.title ?? task.skill}</span>
               <span className="pill pill-soft">{task.source}</span>
+              {task.verified !== false && (
+                <span className="pill pill-verified" title="Условие и решение проверены">
+                  ✓ проверено
+                </span>
+              )}
               {isSpeechSynthesisSupported() && (
                 <button className="btn btn-ghost btn-sm" onClick={handleSpeak}>
                   Озвучить условие
@@ -818,6 +908,9 @@ export function Mentor({
                   <span className="pill pill-soft">
                     AI подключён: {cfg.model}
                   </span>
+                  <span className="pill pill-soft" title="Дневной лимит запросов">
+                    сегодня: {aiUsage.count}/{AI_DAILY_LIMIT}
+                  </span>
                   <button className="btn btn-ghost btn-sm" onClick={clearCfg}>
                     Отключить / изменить ключ
                   </button>
@@ -841,11 +934,19 @@ export function Mentor({
                         {m.role === 'assistant' ? 'AI-наставник' : 'Ты'}
                       </span>
                       <div className="mentor-bubble-text">
-                        <MathText text={m.content} />
+                        <MathText
+                          text={
+                            typeof m.content === 'string'
+                              ? m.content
+                              : m.content
+                                  .map((p) => (p.type === 'text' ? p.text : '[фото]'))
+                                  .join(' ')
+                          }
+                        />
                       </div>
                     </div>
                   ))}
-                  {aiBusy && (
+                  {aiBusy && aiMessages[aiMessages.length - 1]?.content === '' && (
                     <div className="mentor-bubble mentor">
                       <span className="mentor-bubble-who">AI-наставник</span>
                       <div className="mentor-bubble-text">Думает…</div>
@@ -854,16 +955,42 @@ export function Mentor({
                   <div ref={chatEndRef} />
                 </div>
                 {aiError && <p className="mentor-error">{aiError}</p>}
+                {aiPhotoError && <p className="mentor-error">{aiPhotoError}</p>}
                 {speechMsg && <p className="field-hint">{speechMsg}</p>}
                 <div className="mentor-ai-input">
+                  {aiPhoto && (
+                    <div className="mentor-photo">
+                      <img src={aiPhoto} alt="Фото решения для AI" />
+                      <button className="btn btn-ghost btn-sm" onClick={() => setAiPhoto(null)}>
+                        Убрать фото
+                      </button>
+                    </div>
+                  )}
                   <textarea
                     className="input textarea"
                     rows={2}
                     value={aiInput}
                     onChange={(e) => setAiInput(e.target.value)}
-                    placeholder="Напиши, что уже пробовал(а), или задай вопрос…"
+                    placeholder="Напиши, что уже пробовал(а), или задай вопрос… Можно приложить фото решения."
                   />
                   <div className="btn-row">
+                    <button
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => aiFileRef.current?.click()}
+                    >
+                      <IconCamera size={16} /> Приложить фото
+                    </button>
+                    <input
+                      ref={aiFileRef}
+                      type="file"
+                      accept="image/*"
+                      className="visually-hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        e.target.value = '';
+                        void handleAiPhoto(f);
+                      }}
+                    />
                     {aiMessages.length === 0 ? (
                       <button
                         className="btn btn-primary"
@@ -919,6 +1046,18 @@ export function Mentor({
                       {GENERATED_SKILL_LABELS[s]} ({s})
                     </option>
                   ))}
+                </select>
+              </label>
+              <label className="field">
+                <span className="field-label">Сложность</span>
+                <select
+                  className="input"
+                  value={genLevel}
+                  onChange={(e) => setGenLevel(Number(e.target.value) as GenLevel)}
+                >
+                  <option value={1}>Лёгкая</option>
+                  <option value={2}>Средняя</option>
+                  <option value={3}>Сложная</option>
                 </select>
               </label>
               <button className="btn btn-primary" onClick={handleGenerate}>

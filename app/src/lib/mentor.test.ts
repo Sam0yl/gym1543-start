@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ANALOG_TASKS } from '../data/analogs';
 import { MOCKS, getMock } from '../data/mocks';
+import { SKILLS } from '../data/skills';
 import type { Answer, AppState, MockAttempt, SelfScore } from '../data/types';
 import { generateTask, GENERATED_SKILLS, GENERATED_SKILL_LABELS } from './generator';
 import {
@@ -26,22 +27,34 @@ import {
 import type { SyncConfig } from './sync';
 
 describe('генератор аналогов', () => {
-  it('генерирует корректную задачу по каждому навыку из списка', () => {
+  it('генерирует корректную задачу по каждому из 23 навыков и трём уровням сложности', () => {
+    const skillIds = Object.keys(SKILLS);
+    expect(GENERATED_SKILLS.length).toBe(skillIds.length);
     for (const skill of GENERATED_SKILLS) {
-      const t = generateTask(skill, () => 0.37);
-      expect(t, skill).not.toBeNull();
-      expect(t!.skill, skill).toBe(skill);
-      expect(t!.kind, skill).toBe('numeric');
-      expect(t!.hints?.length, skill).toBe(3);
-      expect(t!.solution.length, skill).toBeGreaterThanOrEqual(2);
-      expect(t!.takeaway.length, skill).toBeGreaterThan(10);
-      expect(t!.numeric, skill).toBeDefined();
-      expect(Number.isFinite(t!.numeric!.value), skill).toBe(true);
-      expect(
-        checkNumeric(String(t!.numeric!.value).replace('.', ','), t!.numeric!.value, t!.numeric!.tolerance),
-        skill,
-      ).toBe(true);
-      expect(GENERATED_SKILL_LABELS[skill], skill).toBeTruthy();
+      expect(skillIds, skill).toContain(skill);
+      for (const level of [1, 2, 3] as const) {
+        const t = generateTask(skill, () => 0.37, level);
+        expect(t, `${skill}/${level}`).not.toBeNull();
+        expect(t!.skill, skill).toBe(skill);
+        expect(t!.difficulty, `${skill}/${level}`).toBe(level);
+        expect(t!.hints?.length, skill).toBe(3);
+        expect(t!.solution.length, skill).toBeGreaterThanOrEqual(2);
+        expect(t!.takeaway.length, skill).toBeGreaterThan(10);
+        if (t!.kind === 'numeric') {
+          expect(t!.numeric, skill).toBeDefined();
+          expect(Number.isFinite(t!.numeric!.value), skill).toBe(true);
+          expect(
+            checkNumeric(String(t!.numeric!.value).replace('.', ','), t!.numeric!.value, t!.numeric!.tolerance),
+            skill,
+          ).toBe(true);
+        } else {
+          expect(t!.kind, skill).toBe('choice');
+          expect(t!.options && t!.options.length, skill).toBeGreaterThanOrEqual(2);
+          expect(t!.correctIndex, skill).toBeGreaterThanOrEqual(0);
+          expect(t!.correctIndex!, skill).toBeLessThan(t!.options!.length);
+        }
+        expect(GENERATED_SKILL_LABELS[skill], skill).toBeTruthy();
+      }
     }
   });
 

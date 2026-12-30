@@ -8,6 +8,7 @@ import { parseBackup, serializeBackup } from './backup';
  */
 
 const SYNC_KEY = 'gym1543-start:sync';
+const SYNC_SESSION_KEY = 'gym1543-start:sync-session';
 const API = 'https://api.github.com';
 export const GIST_FILENAME = 'gym1543-progress.json';
 
@@ -24,10 +25,9 @@ export const DEFAULT_SYNC_CONFIG: SyncConfig = {
   lastSyncAt: null,
 };
 
-export function loadSyncConfig(): SyncConfig {
+function parseSync(raw: string | null): SyncConfig | null {
+  if (!raw) return null;
   try {
-    const raw = localStorage.getItem(SYNC_KEY);
-    if (!raw) return { ...DEFAULT_SYNC_CONFIG };
     const obj = JSON.parse(raw) as Partial<SyncConfig>;
     return {
       token: typeof obj.token === 'string' ? obj.token : '',
@@ -36,13 +36,39 @@ export function loadSyncConfig(): SyncConfig {
       login: typeof obj.login === 'string' ? obj.login : undefined,
     };
   } catch {
+    return null;
+  }
+}
+
+export function isSessionOnlySync(): boolean {
+  try {
+    const c = parseSync(sessionStorage.getItem(SYNC_SESSION_KEY));
+    return Boolean(c && c.token);
+  } catch {
+    return false;
+  }
+}
+
+export function loadSyncConfig(): SyncConfig {
+  try {
+    const session = parseSync(sessionStorage.getItem(SYNC_SESSION_KEY));
+    if (session && session.token) return session;
+    return parseSync(localStorage.getItem(SYNC_KEY)) ?? { ...DEFAULT_SYNC_CONFIG };
+  } catch {
     return { ...DEFAULT_SYNC_CONFIG };
   }
 }
 
-export function saveSyncConfig(cfg: SyncConfig): void {
+/** sessionOnly=true — токен живёт только до закрытия вкладки (sessionStorage). */
+export function saveSyncConfig(cfg: SyncConfig, sessionOnly = false): void {
   try {
-    localStorage.setItem(SYNC_KEY, JSON.stringify(cfg));
+    if (sessionOnly) {
+      sessionStorage.setItem(SYNC_SESSION_KEY, JSON.stringify(cfg));
+      localStorage.setItem(SYNC_KEY, JSON.stringify({ ...cfg, token: '' }));
+    } else {
+      localStorage.setItem(SYNC_KEY, JSON.stringify(cfg));
+      sessionStorage.removeItem(SYNC_SESSION_KEY);
+    }
   } catch {
     // приватный режим — настройки не сохранятся
   }
@@ -51,6 +77,7 @@ export function saveSyncConfig(cfg: SyncConfig): void {
 export function clearSyncConfig(): void {
   try {
     localStorage.removeItem(SYNC_KEY);
+    sessionStorage.removeItem(SYNC_SESSION_KEY);
   } catch {
     // ignore
   }

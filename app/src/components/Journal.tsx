@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ANALOG_TASKS } from '../data/analogs';
 import { SKILLS } from '../data/skills';
 import type { ErrorReason, JournalEntry } from '../data/types';
 import { formatDate } from '../lib/storage';
@@ -170,6 +171,9 @@ export function Journal({
                     {isResolved && e.resolvedAt
                       ? ` · исправлено: ${formatDate(e.resolvedAt)}`
                       : ''}
+                    {isResolved && e.resolvedAt && Date.now() - e.resolvedAt > 3 * 24 * 3600 * 1000 && (
+                      <span className="pill pill-warn journal-recheck-pill">пора перепроверить</span>
+                    )}
                   </div>
 
                   <div className="journal-reasons">
@@ -198,6 +202,18 @@ export function Journal({
                         Решить ещё раз <IconArrowRight size={16} />
                       </button>
                     )}
+                    {isResolved && e.context !== 'practice' && (() => {
+                      const analog = ANALOG_TASKS.find((a) => a.skill === task.skill);
+                      if (!analog) return null;
+                      return (
+                        <button
+                          className="btn btn-primary btn-sm"
+                          onClick={() => onOpenAnalogTask(analog.id)}
+                        >
+                          Перепроверить: решить аналог <IconArrowRight size={16} />
+                        </button>
+                      );
+                    })()}
                     {e.context === 'diagnostic' && (
                       <button
                         className="btn btn-primary btn-sm"

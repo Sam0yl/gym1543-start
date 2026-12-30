@@ -61,6 +61,8 @@ export interface Task {
   takeaway: string;
   /** Лестница подсказок для тренажёра (у аналогов) */
   hints?: string[];
+  /** Условие и решение проверены (по умолчанию true; false — черновик) */
+  verified?: boolean;
 }
 
 export interface Answer {
@@ -173,6 +175,8 @@ export interface AppState {
   profile: {
     name: string;
     track: TrackId;
+    /** Дата экзамена (YYYY-MM-DD), до которой считаем обратный отсчёт */
+    examDate?: string;
   };
   diagnostic: DiagnosticState;
   practice: PracticeState;

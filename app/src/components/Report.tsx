@@ -155,6 +155,18 @@ export function Report({
               <span>Повторений на сегодня</span>
               <b>{report.dueReviews}</b>
             </li>
+            <li>
+              <span>Среднее время решения задачи</span>
+              <b>
+                {report.avgTimeSec > 0
+                  ? `${Math.floor(report.avgTimeSec / 60)} мин ${report.avgTimeSec % 60} с`
+                  : '—'}
+              </b>
+            </li>
+            <li>
+              <span>Всего времени в тренажёре</span>
+              <b>{report.timeTotalSec > 0 ? `${Math.round(report.timeTotalSec / 60)} мин` : '—'}</b>
+            </li>
           </ul>
         </section>
 
