@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "deploy": "npm run build && gh-pages -d dist -b gh-pages",
-    "test": "vitest run"
+    "test": "vitest run",
+    "smoke:webkit": "node scripts/smoke-webkit.mjs"
   },
   "dependencies": {
     "idb-keyval": "^6.3.0",

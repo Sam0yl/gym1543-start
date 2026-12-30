@@ -21,6 +21,61 @@ function check(cond, msg) {
   if (!cond) errors.push(msg);
 }
 
+// Базовая проверка доступности экрана: язык, skip-link, h1, имена интерактивных элементов, alt у картинок
+async function checkA11y(page, label) {
+  const issues = await page.evaluate(() => {
+    const out = [];
+    if (document.documentElement.lang !== 'ru') out.push('html lang != ru');
+    if (!document.querySelector('.a11y-skip-link')) out.push('skip-link missing');
+    if (!document.querySelector('h1')) out.push('h1 missing');
+    const textOf = (el) => (el.textContent || '').replace(/\s+/g, ' ').trim();
+    const nameOf = (el) => {
+      const aria = el.getAttribute('aria-label');
+      if (aria && aria.trim()) return aria.trim();
+      const labelledby = el.getAttribute('aria-labelledby');
+      if (labelledby) {
+        const t = labelledby
+          .split(/\s+/)
+          .map((id) => document.getElementById(id)?.textContent || '')
+          .join(' ')
+          .trim();
+        if (t) return t;
+      }
+      if (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA') {
+        const id = el.getAttribute('id');
+        if (id) {
+          const lab = document.querySelector(`label[for="${id}"]`);
+          if (lab && textOf(lab)) return textOf(lab);
+        }
+        const wrap = el.closest('label');
+        if (wrap && textOf(wrap)) return textOf(wrap);
+        const ph = el.getAttribute('placeholder') || el.getAttribute('title') || '';
+        if (ph.trim()) return ph.trim();
+        return '';
+      }
+      const t = textOf(el) || el.getAttribute('title') || '';
+      return t.trim();
+    };
+    const nodes = document.querySelectorAll('button, a[href], input, select, textarea');
+    for (const el of nodes) {
+      const style = window.getComputedStyle(el);
+      if (style.display === 'none' || style.visibility === 'hidden') continue;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 && r.height === 0 && !el.classList.contains('visually-hidden')) continue;
+      if (!nameOf(el)) {
+        out.push(`${el.tagName.toLowerCase()} без имени: ${el.outerHTML.slice(0, 80)}`);
+      }
+    }
+    for (const img of document.querySelectorAll('img')) {
+      if (!img.getAttribute('alt')) out.push('img без alt');
+    }
+    return out;
+  });
+  for (const issue of issues.slice(0, 6)) {
+    check(false, `a11y [${label}]: ${issue}`);
+  }
+}
+
 async function newPage(viewport) {
   const ctx = await browser.newContext({
     viewport,
@@ -97,7 +152,7 @@ await mobile.waitForSelector('.welcome-setup');
 const cleanText = await mobile.locator('body').innerText();
 check(cleanText.includes('Начать диагностику'), 'clean landing should show start button');
 check(!cleanText.includes('Продолжим с того же места'), 'setup card should not show resume after reset');
-check(/версия 1\.2/.test(cleanText), 'app version should be shown in footer');
+check(/версия 1\.2\.1/.test(cleanText), 'app version should be shown in footer');
 await mobile.screenshot({ path: path.join(outDir, '01c-clean-landing-mobile.png'), fullPage: true });
 
 // Основной сценарий: имя и старт диагностики с нуля
@@ -956,6 +1011,7 @@ check(/^1543-progress-\d{4}-\d{2}-\d{2}\.json$/.test(dlJson.suggestedFilename())
 const backupObj = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
 check(backupObj.app === 'gym1543-start' && backupObj.state?.diagnostic?.completed === true, 'backup JSON invalid');
 check(backupObj.state.review?.items && backupObj.state.journal?.entries && backupObj.state.activity, 'backup misses sections');
+check(Boolean(backupObj.extras?.profiles?.list?.length) && Boolean(backupObj.extras?.profiles?.states?.default), 'backup extras (profiles) missing');
 const exportedState = backupObj.state;
 check(exportedState.activity.streak >= 1, 'exported activity streak missing');
 check(Boolean(exportedState.tutor.lessonDone['C1']), 'exported state misses C1 lesson done');
@@ -977,6 +1033,8 @@ const modified = JSON.parse(JSON.stringify(backupObj));
 modified.state.profile.name = 'Импорт';
 modified.state.activity.streak = 7;
 modified.state.activity.bestStreak = 9;
+modified.extras = modified.extras || {};
+modified.extras.russian = JSON.stringify({ solved: { 'gap-2': true }, dictations: {} });
 const modPath = path.join(os.tmpdir(), '1543-backup-import-test.json');
 fs.writeFileSync(modPath, JSON.stringify(modified));
 await v5.locator('input[type=file]').setInputFiles(modPath);
@@ -988,6 +1046,8 @@ check(statMsg.includes('Прогресс восстановлен'), 'import suc
 const importedState = await v5.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:v1')));
 check(importedState.profile.name === 'Импорт' && importedState.activity.streak === 7 && importedState.activity.bestStreak === 9, 'import did not replace state');
 check((await v5.locator('h1').first().innerText()).includes('Импорт'), 'imported name should update UI');
+const importedRussian = await v5.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:russian') || '{}'));
+check(importedRussian.solved?.['gap-2'] === true, 'backup extras (russian) did not restore');
 // повреждённый файл отклоняется
 const badPath = path.join(os.tmpdir(), '1543-bad-backup.json');
 fs.writeFileSync(badPath, '{"state":{"version":99}}');
@@ -1015,6 +1075,7 @@ await v6.reload({ waitUntil: 'networkidle' });
 await v6.waitForSelector('.dash-grid');
 await v6.getByRole('button', { name: 'Наставник: разбор по шагам' }).click();
 await v6.waitForSelector('.mentor');
+await checkA11y(v6, 'mentor');
 let mentorText = await v6.locator('body').innerText();
 check(/сократический разбор/i.test(mentorText), 'mentor hero missing');
 check((await v6.locator('.mentor-bubble.mentor').count()) >= 1, 'mentor opening bubble missing');
@@ -1093,6 +1154,24 @@ check(/скидк/i.test(await v6.locator('.mentor-gen-task').innerText()), 'gen
 await v6.getByRole('button', { name: 'Показать разбор' }).click();
 await v6.waitForSelector('.mentor-gen-task .mentor-solution');
 check((await v6.locator('.mentor-gen-task .mentor-solution').innerText()).includes('Разбор'), 'generator solution missing');
+// генератор: задача с выбором варианта (C7) должна проверяться кликом по варианту
+await v6.locator('.mentor-gen-controls select').first().selectOption('C7');
+await v6.getByRole('button', { name: /Сгенерировать задачу|Ещё задача/ }).click();
+await v6.waitForSelector('.mentor-gen-task .options .option');
+const genOpts = v6.locator('.mentor-gen-task .options .option');
+const genOptCount = await genOpts.count();
+check(genOptCount >= 2, 'generator choice task should render options');
+let genChoiceOk = false;
+for (let i = 0; i < genOptCount; i++) {
+  await genOpts.nth(i).click();
+  await v6.getByRole('button', { name: 'Проверить ответ' }).click();
+  await v6.waitForTimeout(100);
+  if ((await v6.locator('.mentor-gen-task .mentor-verdict.ok').count()) > 0) {
+    genChoiceOk = true;
+    break;
+  }
+}
+check(genChoiceOk, 'generator choice task should be checkable');
 await v6.screenshot({ path: path.join(outDir, '55-mentor-generator-mobile.png'), fullPage: true });
 
 // назад на главную → недельный отчёт родителю
@@ -1275,6 +1354,7 @@ await v7.goto(base, { waitUntil: 'networkidle' });
 await v7.evaluate((s) => localStorage.setItem('gym1543-start:v1', s), hubState2);
 await v7.reload({ waitUntil: 'networkidle' });
 await v7.waitForSelector('.dash-grid');
+await checkA11y(v7, 'welcome');
 
 // Онбординг первого запуска
 await v7.evaluate(() => {
@@ -1295,6 +1375,7 @@ check((await v7.evaluate(() => localStorage.getItem('gym1543-start:onboarded')))
 // Русский язык: правила, пропуски, аудио-диктант
 await v7.getByRole('button', { name: 'Русский язык: правила и диктант' }).click();
 await v7.waitForSelector('.russian');
+await checkA11y(v7, 'russian');
 let ruText = await v7.locator('body').innerText();
 check(ruText.includes('-ТСЯ и -ТЬСЯ'), 'russian rules missing');
 check((await v7.locator('.ru-rule').count()) >= 10, 'russian rules count too small');
@@ -1320,6 +1401,7 @@ await v7.waitForSelector('.dash-grid');
 // Устная теория: карточки
 await v7.getByRole('button', { name: 'Устная теория: карточки' }).click();
 await v7.waitForSelector('.theory-card');
+await checkA11y(v7, 'theory');
 await v7.getByRole('button', { name: 'Показать ответ' }).click();
 await v7.waitForSelector('.theory-answer');
 await v7.getByRole('button', { name: /Знаю — дальше/ }).click();
@@ -1333,6 +1415,7 @@ await v7.waitForSelector('.dash-grid');
 // План до экзамена
 await v7.getByRole('button', { name: 'План до экзамена' }).click();
 await v7.waitForSelector('.exam-plan');
+await checkA11y(v7, 'exam-plan');
 let examText = await v7.locator('body').innerText();
 check(examText.includes('План по неделям') && examText.includes('План Б'), 'exam plan sections missing');
 check((await v7.locator('.exam-week').count()) >= 1, 'exam weeks missing');
@@ -1379,6 +1462,7 @@ await v7.waitForSelector('.parent');
 await v7.locator('.parent-pin-card input').fill('1234');
 await v7.getByRole('button', { name: /Сохранить PIN и войти/ }).click();
 await v7.waitForSelector('.parent-today-card');
+await checkA11y(v7, 'parent');
 let parentText = await v7.locator('body').innerText();
 check(parentText.includes('Как идут занятия') && parentText.includes('Профили детей'), 'parent dashboard missing');
 await v7.locator('textarea[placeholder^="Например: разобрать"]').fill('Написать пробник № 2 на 70%+');
@@ -1405,6 +1489,7 @@ await v7.waitForSelector('.dash-grid');
 // Настройки: тема, шрифт, установка, обучение
 await v7.locator('.topbar').getByRole('button', { name: 'Настройки' }).click();
 await v7.waitForSelector('.settings');
+await checkA11y(v7, 'settings');
 const setBody = await v7.locator('body').innerText();
 check(setBody.includes('iPhone / iPad') && setBody.includes('Тёмная'), 'appearance/install settings missing');
 await v7.getByRole('button', { name: 'Тёмная' }).click();
@@ -1417,7 +1502,38 @@ await v7.getByRole('button', { name: /Показать обучение по п�
 await v7.waitForSelector('.onboarding-card');
 await v7.locator('.onboarding-close').click();
 await v7.waitForSelector('.onboarding-card', { state: 'detached' });
-log('v1.2–1.3 checks done: onboarding, russian dictation, theory cards, exam plan, search, deep links, drafts, adaptive pick, parent mode with PIN and profiles, theme/font/install');
+
+// Session-only токен GitHub: настройка не должна теряться при сохранении в облако с экрана «Сегодня»
+await v7.locator('.topbar').getByRole('button', { name: 'Настройки' }).click();
+await v7.waitForSelector('.settings');
+const ghSection = v7.locator('.settings-section').nth(1);
+await ghSection.locator('input[placeholder^="ghp_"]').fill('ghp_session_only_token');
+await ghSection.locator('.settings-check input').check();
+await ghSection.getByRole('button', { name: 'Сохранить настройки облака' }).click();
+await v7.waitForSelector('.settings-msg.ok:has-text("Токен сохранён")');
+const syncLocalAfterSave = await v7.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:sync') || '{}'));
+const syncSessionAfterSave = await v7.evaluate(() => JSON.parse(sessionStorage.getItem('gym1543-start:sync-session') || '{}'));
+check(syncLocalAfterSave.token === '' && syncSessionAfterSave.token === 'ghp_session_only_token', 'session-only sync token should be stored only in sessionStorage');
+await v7.getByRole('button', { name: /На главную/ }).first().click();
+await v7.waitForSelector('.dash-grid');
+await v7.getByRole('button', { name: /План на сегодня/ }).click();
+await v7.waitForSelector('.today-cloud-card');
+await v7.route(/^https:\/\/api\.github\.com\/gists$/, async (route) => {
+  await route.fulfill({
+    status: 201,
+    contentType: 'application/json',
+    body: JSON.stringify({ id: 'gist-session-123', updated_at: '2026-12-31T10:00:00Z' }),
+  });
+});
+const cloudCard7 = v7.locator('.today-cloud-card');
+await cloudCard7.getByRole('button', { name: 'Сохранить в облако' }).click();
+await cloudCard7.locator('.today-data-msg:has-text("Прогресс сохранён в облако")').waitFor();
+const syncLocalAfterPush = await v7.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:sync') || '{}'));
+const syncSessionAfterPush = await v7.evaluate(() => JSON.parse(sessionStorage.getItem('gym1543-start:sync-session') || '{}'));
+check(syncLocalAfterPush.token === '', 'Today cloud push must not persist session-only token to localStorage');
+check(syncSessionAfterPush.token === 'ghp_session_only_token' && syncSessionAfterPush.gistId === 'gist-session-123', 'session-only sync config lost after cloud push');
+await v7.unroute(/^https:\/\/api\.github\.com\/gists$/);
+log('v1.2–1.3 checks done: onboarding, russian dictation, theory cards, exam plan, search, deep links, drafts, adaptive pick, parent mode with PIN and profiles, theme/font/install, a11y basics, generator choice, backup extras, session-only sync');
 
 await browser.close();
 

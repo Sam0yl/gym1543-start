@@ -139,6 +139,7 @@ export function Mentor({
   const [genLevel, setGenLevel] = useState<GenLevel>(2);
   const [genTask, setGenTask] = useState<Task | null>(null);
   const [genRaw, setGenRaw] = useState('');
+  const [genChoice, setGenChoice] = useState<number | null>(null);
   const [genResult, setGenResult] = useState<'idle' | 'correct' | 'wrong' | 'revealed'>('idle');
   const [genHints, setGenHints] = useState(0);
   const [genSolution, setGenSolution] = useState(false);
@@ -453,6 +454,7 @@ export function Mentor({
     if (!t) return;
     setGenTask(t);
     setGenRaw('');
+    setGenChoice(null);
     setGenResult('idle');
     setGenHints(0);
     setGenSolution(false);
@@ -460,7 +462,18 @@ export function Mentor({
   }
 
   function checkGen() {
-    if (!genTask?.numeric) return;
+    if (!genTask) return;
+    if (genTask.kind === 'choice') {
+      if (genChoice === null) {
+        setGenError('Выбери один из вариантов.');
+        return;
+      }
+      setGenError(null);
+      const ok = genChoice === genTask.correctIndex;
+      setGenResult(ok ? 'correct' : 'wrong');
+      return;
+    }
+    if (!genTask.numeric) return;
     const v = genRaw.trim();
     if (!v) {
       setGenError('Введи ответ.');
@@ -780,6 +793,7 @@ export function Mentor({
                 ref={fileRef}
                 type="file"
                 accept="image/*"
+                aria-label="Приложить фото решения"
                 className="visually-hidden"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
@@ -984,6 +998,7 @@ export function Mentor({
                       ref={aiFileRef}
                       type="file"
                       accept="image/*"
+                      aria-label="Приложить фото для AI"
                       className="visually-hidden"
                       onChange={(e) => {
                         const f = e.target.files?.[0];
@@ -1074,21 +1089,43 @@ export function Mentor({
                 <div className="mentor-prompt">
                   <MathText text={genTask.prompt} />
                 </div>
-                <label className="field">
-                  <span className="field-label">Твой ответ</span>
-                  <input
-                    className="input"
-                    value={genRaw}
-                    onChange={(e) => setGenRaw(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') checkGen();
-                    }}
-                    placeholder="Число или дробь"
-                    inputMode="text"
-                    autoComplete="off"
-                    disabled={genResult === 'correct'}
-                  />
-                </label>
+                {genTask.kind === 'choice' ? (
+                  <div className="options">
+                    {(genTask.options ?? []).map((opt, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        className={`option ${genChoice === i ? 'selected' : ''}`}
+                        onClick={() => {
+                          setGenChoice(i);
+                          if (genResult !== 'correct') setGenResult('idle');
+                        }}
+                        disabled={genResult === 'correct'}
+                      >
+                        <span className="option-letter">{['А', 'Б', 'В', 'Г', 'Д'][i] ?? i + 1}</span>
+                        <span className="option-text">
+                          <MathText text={opt} />
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <label className="field">
+                    <span className="field-label">Твой ответ</span>
+                    <input
+                      className="input"
+                      value={genRaw}
+                      onChange={(e) => setGenRaw(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') checkGen();
+                      }}
+                      placeholder="Число или дробь"
+                      inputMode="text"
+                      autoComplete="off"
+                      disabled={genResult === 'correct'}
+                    />
+                  </label>
+                )}
                 {genError && <p className="mentor-error">{genError}</p>}
                 {genResult === 'correct' ? (
                   <p className="mentor-verdict ok">

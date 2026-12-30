@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AppState } from '../data/types';
+import type { BackupExtras, ParsedBackup } from '../lib/backup';
 import {
+  applyBackupExtras,
   backupFileName,
   downloadTextFile,
-  parseBackup,
+  parseBackupFull,
   serializeBackup,
 } from '../lib/backup';
 import { formatDate, formatDuration } from '../lib/storage';
@@ -12,7 +14,13 @@ import { computeAchievements } from '../lib/achievements';
 import { daysUntilExam } from '../lib/examPlan';
 import { buildReminderIcs } from '../lib/ics';
 import type { SyncConfig } from '../lib/sync';
-import { loadSyncConfig, pullFromCloud, pushToCloud, saveSyncConfig } from '../lib/sync';
+import {
+  isSessionOnlySync,
+  loadSyncConfig,
+  pullFromCloud,
+  pushToCloud,
+  saveSyncConfig,
+} from '../lib/sync';
 import type { TodayAction, TodayPlan, TodayStep } from '../lib/today';
 import { Brand } from './Brand';
 import {
@@ -89,14 +97,17 @@ export function Today({
   const fileRef = useRef<HTMLInputElement>(null);
   const [dataMsg, setDataMsg] = useState<{ text: string; error?: boolean } | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
-  const [confirmImport, setConfirmImport] = useState<AppState | null>(null);
+  const [confirmImport, setConfirmImport] = useState<ParsedBackup | null>(null);
 
   const [sync, setSync] = useState<SyncConfig>(() => loadSyncConfig());
   const [syncToken, setSyncToken] = useState(sync.token);
   const [syncGistId, setSyncGistId] = useState(sync.gistId);
   const [syncBusy, setSyncBusy] = useState(false);
   const [syncMsg, setSyncMsg] = useState<{ text: string; error?: boolean } | null>(null);
-  const [pullCandidate, setPullCandidate] = useState<AppState | null>(null);
+  const [pullCandidate, setPullCandidate] = useState<{
+    state: AppState;
+    extras: BackupExtras | null;
+  } | null>(null);
 
   const todayLabel = new Date().toLocaleDateString('ru-RU', {
     weekday: 'long',
@@ -136,15 +147,15 @@ export function Today({
     if (!file) return;
     try {
       const text = await file.text();
-      const next = parseBackup(text);
-      if (!next) {
+      const parsed = parseBackupFull(text);
+      if (!parsed) {
         setDataMsg({
           text: 'Не удалось прочитать файл: это не резервная копия приложения «1543 · Старт».',
           error: true,
         });
         return;
       }
-      setConfirmImport(next);
+      setConfirmImport(parsed);
       setDataMsg(null);
     } catch {
       setDataMsg({
@@ -207,7 +218,7 @@ export function Today({
         gistId: res.gistId,
         lastSyncAt: Date.now(),
       };
-      saveSyncConfig(next);
+      saveSyncConfig(next, isSessionOnlySync());
       setSync(next);
       setSyncGistId(res.gistId);
       try {
@@ -242,7 +253,7 @@ export function Today({
         login: sync.login,
       };
       const res = await pullFromCloud(cfg);
-      setPullCandidate(res.state);
+      setPullCandidate({ state: res.state, extras: res.extras });
       setSyncMsg({
         text: `В облаке найден прогресс от ${formatDate(res.updatedAt)}. Подтверди загрузку ниже.`,
       });
@@ -457,7 +468,9 @@ export function Today({
               <p>
                 Прогресс хранится на этом устройстве. Экспортируй его в файл,
                 чтобы перенести на другое устройство или не потерять при очистке
-                браузера. Фото решений в файл не входят.
+                браузера. В копию входят диагностика, тренажёр, пробники, устные,
+                русский язык, теория, время, цели и заметки родителя, настройки и
+                все профили детей. Не входят: фото решений, ключи AI и токены.
               </p>
             </div>
           </div>
@@ -484,6 +497,7 @@ export function Today({
               ref={fileRef}
               type="file"
               accept="application/json,.json"
+              aria-label="Импортировать резервную копию"
               className="visually-hidden"
               onChange={(e) => {
                 const f = e.target.files?.[0];
@@ -510,7 +524,8 @@ export function Today({
                 <button
                   className="btn btn-danger btn-sm"
                   onClick={() => {
-                    onImportState(confirmImport);
+                    applyBackupExtras(confirmImport.extras);
+                    onImportState(confirmImport.state);
                     setConfirmImport(null);
                     setDataMsg({ text: 'Прогресс восстановлен из резервной копии.' });
                   }}
@@ -699,10 +714,11 @@ export function Today({
                   <button
                     className="btn btn-danger btn-sm"
                     onClick={() => {
-                      onImportState(pullCandidate);
+                      applyBackupExtras(pullCandidate.extras);
+                      onImportState(pullCandidate.state);
                       setPullCandidate(null);
                       const next = { ...sync, token: syncToken, gistId: syncGistId.trim(), lastSyncAt: Date.now() };
-                      saveSyncConfig(next);
+                      saveSyncConfig(next, isSessionOnlySync());
                       setSync(next);
                       setSyncMsg({ text: 'Прогресс загружен из облака.' });
                     }}

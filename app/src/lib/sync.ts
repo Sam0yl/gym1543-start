@@ -1,5 +1,6 @@
 import type { AppState } from '../data/types';
-import { parseBackup, serializeBackup } from './backup';
+import type { BackupExtras } from './backup';
+import { parseBackupFull, serializeBackup } from './backup';
 
 /**
  * Облачная синхронизация через приватный GitHub Gist.
@@ -169,6 +170,7 @@ export async function pushToCloud(
 
 export interface PullResult {
   state: AppState;
+  extras: BackupExtras | null;
   updatedAt: number;
 }
 
@@ -203,10 +205,10 @@ export async function pullFromCloud(
     if (!rawRes.ok) throw new Error('Не удалось скачать полный файл прогресса из гиста.');
     content = await rawRes.text();
   }
-  const state = parseBackup(content);
-  if (!state) {
+  const parsed = parseBackupFull(content);
+  if (!parsed) {
     throw new Error('Файл в гисте повреждён или это не резервная копия «1543 · Старт».');
   }
   const updatedAt = data.updated_at ? Date.parse(data.updated_at) || Date.now() : Date.now();
-  return { state, updatedAt };
+  return { state: parsed.state, extras: parsed.extras, updatedAt };
 }

@@ -1,34 +1,36 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { applyUpdate, UPDATE_AVAILABLE_EVENT } from './lib/pwa';
 import type { Route } from './lib/router';
 import { buildHash, parseHash } from './lib/router';
 import { BreakScreen } from './components/BreakScreen';
-import { ExamPlan } from './components/ExamPlan';
-import { Journal } from './components/Journal';
-import { Parent } from './components/Parent';
-import { MasteryMap } from './components/MasteryMap';
-import { Mentor } from './components/Mentor';
-import { Mocks } from './components/Mocks';
-import { MockScreen } from './components/MockScreen';
-import { ModuleScreen } from './components/ModuleScreen';
-import { Today } from './components/Today';
-import { Oral } from './components/Oral';
-import { Plan } from './components/Plan';
-import { Practice } from './components/Practice';
-import { PracticeRunner } from './components/PracticeRunner';
-import { PrintPlan } from './components/PrintPlan';
-import { Report } from './components/Report';
-import { Results } from './components/Results';
-import { Review } from './components/Review';
-import { Russian } from './components/Russian';
-import { Search } from './components/Search';
-import { Settings } from './components/Settings';
-import { Theory } from './components/Theory';
-import { ReviewQueue } from './components/ReviewQueue';
 import { Runner } from './components/Runner';
 import { SelfCheck } from './components/SelfCheck';
-import { Tutor } from './components/Tutor';
 import { Welcome } from './components/Welcome';
+
+// Тяжёлые экраны загружаются по требованию (code splitting), чтобы старт был быстрым
+const ExamPlan = lazy(() => import('./components/ExamPlan').then((m) => ({ default: m.ExamPlan })));
+const Journal = lazy(() => import('./components/Journal').then((m) => ({ default: m.Journal })));
+const Parent = lazy(() => import('./components/Parent').then((m) => ({ default: m.Parent })));
+const MasteryMap = lazy(() => import('./components/MasteryMap').then((m) => ({ default: m.MasteryMap })));
+const Mentor = lazy(() => import('./components/Mentor').then((m) => ({ default: m.Mentor })));
+const Mocks = lazy(() => import('./components/Mocks').then((m) => ({ default: m.Mocks })));
+const MockScreen = lazy(() => import('./components/MockScreen').then((m) => ({ default: m.MockScreen })));
+const ModuleScreen = lazy(() => import('./components/ModuleScreen').then((m) => ({ default: m.ModuleScreen })));
+const Today = lazy(() => import('./components/Today').then((m) => ({ default: m.Today })));
+const Oral = lazy(() => import('./components/Oral').then((m) => ({ default: m.Oral })));
+const Plan = lazy(() => import('./components/Plan').then((m) => ({ default: m.Plan })));
+const Practice = lazy(() => import('./components/Practice').then((m) => ({ default: m.Practice })));
+const PracticeRunner = lazy(() => import('./components/PracticeRunner').then((m) => ({ default: m.PracticeRunner })));
+const PrintPlan = lazy(() => import('./components/PrintPlan').then((m) => ({ default: m.PrintPlan })));
+const Report = lazy(() => import('./components/Report').then((m) => ({ default: m.Report })));
+const Results = lazy(() => import('./components/Results').then((m) => ({ default: m.Results })));
+const Review = lazy(() => import('./components/Review').then((m) => ({ default: m.Review })));
+const Russian = lazy(() => import('./components/Russian').then((m) => ({ default: m.Russian })));
+const Search = lazy(() => import('./components/Search').then((m) => ({ default: m.Search })));
+const Settings = lazy(() => import('./components/Settings').then((m) => ({ default: m.Settings })));
+const Theory = lazy(() => import('./components/Theory').then((m) => ({ default: m.Theory })));
+const ReviewQueue = lazy(() => import('./components/ReviewQueue').then((m) => ({ default: m.ReviewQueue })));
+const Tutor = lazy(() => import('./components/Tutor').then((m) => ({ default: m.Tutor })));
 import { ANALOG_TASKS, filterAnalogs, getAnalog } from './data/analogs';
 import type { PracticeFilter } from './data/analogs';
 import { getMock } from './data/mocks';
@@ -115,7 +117,7 @@ const HUB_LABEL: Record<HubOrigin, string> = {
   today: 'К сегодня',
 };
 
-export default function App() {
+function AppInner() {
   const [state, setState] = useState<AppState>(() => loadState());
   const [screen, setScreen] = useState<Screen>('welcome');
 
@@ -922,9 +924,16 @@ export default function App() {
     [activeProfileId, resetTransient],
   );
 
-  const importState = useCallback((next: AppState) => {
-    setState(next);
-  }, []);
+  const importState = useCallback(
+    (next: AppState) => {
+      // Дополнительные данные (профили, настройки) уже применены из резервной копии
+      setActiveProfileIdState(getActiveProfileId());
+      setState(next);
+      resetTransient();
+      setProfilesTick((t) => t + 1);
+    },
+    [resetTransient],
+  );
 
   const resetAll = useCallback(() => {
     void clearPhotos(TASKS.map((t) => t.id));
@@ -1441,5 +1450,22 @@ export default function App() {
       onResetDiagnostic={resetDiagnostic}
       onProfileChange={updateProfile}
     />
+  );
+}
+
+/** Корневой Suspense: ленивые экраны показывают заглушку, пока грузится чанк. */
+export default function App() {
+  return (
+    <Suspense
+      fallback={
+        <div className="screen">
+          <main className="container narrow">
+            <p className="muted">Загрузка…</p>
+          </main>
+        </div>
+      }
+    >
+      <AppInner />
+    </Suspense>
   );
 }

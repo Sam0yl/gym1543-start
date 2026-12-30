@@ -291,6 +291,7 @@ export function Runner({
                       ref={fileRef}
                       type="file"
                       accept="image/*"
+                      aria-label="Приложить фото решения"
                       className="visually-hidden"
                       onChange={handleFile}
                     />
