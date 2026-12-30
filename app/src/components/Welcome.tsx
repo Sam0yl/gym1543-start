@@ -6,6 +6,7 @@ import type { AppState, TrackId } from '../data/types';
 import type { DiagnosticResult } from '../lib/score';
 import { formatDate, formatDuration } from '../lib/storage';
 import { buildTutorPlan } from '../lib/tutor';
+import { APP_VERSION } from '../version';
 import { Brand } from './Brand';
 import {
   IconArrowRight,
@@ -14,6 +15,7 @@ import {
   IconInfo,
   IconList,
   IconPen,
+  IconRefresh,
   IconSpark,
   IconTarget,
 } from './Icons';
@@ -38,10 +40,12 @@ const STEPS = [
   },
   {
     icon: <IconSpark size={20} />,
-    title: 'Получаешь разбор и маршрут',
-    text: 'По каждой задаче — пошаговое решение, ловушки и главная идея. По навыкам — что освоено и что подтянуть. А в тренажёре — похожие задачи для отработки.',
+    title: 'Получаешь разбор, план и уроки',
+    text: 'Режим репетитора строит персональный план: урок → практика → устный вопрос. А рабочую тетрадь можно распечатать и заниматься без компьютера.',
   },
 ];
+
+type ConfirmMode = 'restart' | 'reset' | null;
 
 export function Welcome({
   state,
@@ -53,6 +57,7 @@ export function Welcome({
   onOpenPlan,
   onOpenPractice,
   onOpenTutor,
+  onResetDiagnostic,
   onProfileChange,
 }: {
   state: AppState;
@@ -64,10 +69,11 @@ export function Welcome({
   onOpenPlan: () => void;
   onOpenPractice: () => void;
   onOpenTutor: () => void;
+  onResetDiagnostic: () => void;
   onProfileChange: (patch: Partial<AppState['profile']>) => void;
 }) {
   const diag = state.diagnostic;
-  const [confirm, setConfirm] = useState(false);
+  const [confirm, setConfirm] = useState<ConfirmMode>(null);
   const inProgress = Boolean(diag.startedAt) && !diag.completed;
   const completed = diag.completed;
   const name = state.profile.name.trim();
@@ -75,6 +81,42 @@ export function Welcome({
     (t) => state.practice.attempts[t.id]?.solved,
   ).length;
   const tutorPlan = completed ? buildTutorPlan(state) : null;
+
+  const landingInfo = (
+    <>
+      <section className="how">
+        <h2 className="section-title">Как устроена диагностика</h2>
+        <div className="steps3">
+          {STEPS.map((s, i) => (
+            <div className="step-card" key={s.title}>
+              <div className="step-num">{i + 1}</div>
+              <div className="step-icon">{s.icon}</div>
+              <h3>{s.title}</h3>
+              <p>{s.text}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <div className="notes-grid">
+        <div className="note note-info">
+          <IconInfo size={20} />
+          <div>
+            <b>Ошибки здесь полезны.</b> Это не экзамен и не оценка. Цель —
+            карта навыков: что уже получается, а что стоит подтянуть в первую
+            очередь.
+          </div>
+        </div>
+        <div className="note">
+          <div>
+            <b>Родителю.</b> Диагностика занимает 60–75 минут; при необходимости
+            можно сделать перерыв — ответы сохраняются. Результат — не приговор,
+            а персональный план и уроки для первого этапа занятий.
+          </div>
+        </div>
+      </div>
+    </>
+  );
 
   return (
     <div className="screen">
@@ -164,51 +206,21 @@ export function Welcome({
               </p>
             </section>
 
-            <section className="how">
-              <h2 className="section-title">Как устроена диагностика</h2>
-              <div className="steps3">
-                {STEPS.map((s, i) => (
-                  <div className="step-card" key={s.title}>
-                    <div className="step-num">{i + 1}</div>
-                    <div className="step-icon">{s.icon}</div>
-                    <h3>{s.title}</h3>
-                    <p>{s.text}</p>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            <div className="notes-grid">
-              <div className="note note-info">
-                <IconInfo size={20} />
-                <div>
-                  <b>Ошибки здесь полезны.</b> Это не экзамен и не оценка. Цель —
-                  карта навыков: что уже получается, а что стоит подтянуть в
-                  первую очередь.
-                </div>
-              </div>
-              <div className="note">
-                <div>
-                  <b>Родителю.</b> Диагностика занимает 60–75 минут; при
-                  необходимости можно сделать перерыв — ответы сохраняются.
-                  Результат — не приговор, а план на две недели и список тем для
-                  первого этапа занятий.
-                </div>
-              </div>
-            </div>
+            {landingInfo}
           </>
         )}
 
         {inProgress && (
           <>
             <section className="hero compact">
-              <span className="eyebrow">Диагностика в процессе</span>
+              <span className="eyebrow">Диагностика приостановлена</span>
               <h1 className="display h2">
                 {name ? `${name}, продолжим?` : 'Продолжим с того же места'}
               </h1>
               <p className="lead">
-                Ответы уже сохранены. Можно вернуться в любой момент — с телефона,
-                планшета или компьютера.
+                Ответы уже сохранены — это и есть главная страница приложения.
+                Можно продолжить с того же места, начать диагностику заново или
+                сбросить её прогресс и вернуться к чистому старту.
               </p>
             </section>
 
@@ -247,12 +259,21 @@ export function Welcome({
                 </button>
                 <button
                   className="btn btn-secondary btn-lg"
-                  onClick={() => setConfirm(true)}
+                  onClick={() => setConfirm('restart')}
                 >
                   Начать заново
                 </button>
               </div>
-              {confirm && (
+              <div className="resume-reset-row">
+                <button
+                  type="button"
+                  className="skip-link resume-reset"
+                  onClick={() => setConfirm('reset')}
+                >
+                  <IconRefresh size={15} /> Сбросить тест и вернуться на главную
+                </button>
+              </div>
+              {confirm === 'restart' && (
                 <div className="confirm-box">
                   <p>
                     Начать диагностику заново? Все ответы и время будут
@@ -262,7 +283,7 @@ export function Welcome({
                     <button
                       className="btn btn-danger btn-sm"
                       onClick={() => {
-                        setConfirm(false);
+                        setConfirm(null);
                         onStart();
                       }}
                     >
@@ -270,7 +291,33 @@ export function Welcome({
                     </button>
                     <button
                       className="btn btn-ghost btn-sm"
-                      onClick={() => setConfirm(false)}
+                      onClick={() => setConfirm(null)}
+                    >
+                      Отмена
+                    </button>
+                  </div>
+                </div>
+              )}
+              {confirm === 'reset' && (
+                <div className="confirm-box">
+                  <p>
+                    Сбросить прогресс диагностики и вернуться к главной
+                    странице? Ответы и время диагностики будут удалены;
+                    прогресс тренажёра и режима репетитора сохранится.
+                  </p>
+                  <div className="btn-row">
+                    <button
+                      className="btn btn-danger btn-sm"
+                      onClick={() => {
+                        setConfirm(null);
+                        onResetDiagnostic();
+                      }}
+                    >
+                      Да, сбросить и выйти на главную
+                    </button>
+                    <button
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => setConfirm(null)}
                     >
                       Отмена
                     </button>
@@ -278,6 +325,8 @@ export function Welcome({
                 </div>
               )}
             </section>
+
+            {landingInfo}
           </>
         )}
 
@@ -372,11 +421,11 @@ export function Welcome({
                 </button>
                 <button
                   className="btn btn-ghost btn-sm btn-block"
-                  onClick={() => setConfirm(true)}
+                  onClick={() => setConfirm('restart')}
                 >
                   Пройти диагностику заново
                 </button>
-                {confirm && (
+                {confirm === 'restart' && (
                   <div className="confirm-box">
                     <p>
                       Пройти заново? Ответы, оценки и разбор будут удалены.
@@ -385,7 +434,7 @@ export function Welcome({
                       <button
                         className="btn btn-danger btn-sm"
                         onClick={() => {
-                          setConfirm(false);
+                          setConfirm(null);
                           onStart();
                         }}
                       >
@@ -393,7 +442,7 @@ export function Welcome({
                       </button>
                       <button
                         className="btn btn-ghost btn-sm"
-                        onClick={() => setConfirm(false)}
+                        onClick={() => setConfirm(null)}
                       >
                         Отмена
                       </button>
@@ -407,8 +456,8 @@ export function Welcome({
       </main>
 
       <footer className="footer">
-        <span>1543 · Старт · версия 0.1</span>
-        <span>Первый этап: диагностика и разбор</span>
+        <span>1543 · Старт · версия {APP_VERSION}</span>
+        <span>Диагностика · разбор · режим репетитора · тренажёр</span>
       </footer>
     </div>
   );

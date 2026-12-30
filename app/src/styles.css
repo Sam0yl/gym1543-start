@@ -708,6 +708,26 @@ p {
   font-size: 14.5px;
 }
 
+.resume-reset-row {
+  margin-top: 12px;
+}
+
+.resume-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+  color: var(--ink-2);
+  font-size: 13.5px;
+  text-decoration: none;
+  border-bottom: 1px dashed var(--line-strong);
+}
+
+.resume-reset:hover {
+  color: var(--blue);
+  border-bottom-color: var(--blue);
+}
+
 /* Дашборд после диагностики */
 
 .dash-grid {

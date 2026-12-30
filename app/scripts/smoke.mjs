@@ -43,6 +43,54 @@ const mobile = await newPage({ width: 390, height: 844 });
 await mobile.goto(base, { waitUntil: 'networkidle' });
 await mobile.screenshot({ path: path.join(outDir, '01-welcome-mobile.png'), fullPage: true });
 
+// ── Проверка выхода на главную из начатого теста и сброса прогресса ─────────
+await mobile.getByRole('button', { name: /Начать диагностику/ }).click();
+await mobile.waitForSelector('.task-card');
+await mobile.locator('#answer-input').fill('0');
+await mobile.getByRole('button', { name: /^Ответить/ }).click();
+await mobile.waitForSelector('.task-card');
+check(
+  (await mobile.locator('.progress-title').innerText()).includes('Задача 2'),
+  'after first answer should be task 2',
+);
+
+// Выходим из теста: должна открыться главная страница с карточкой «приостановлена»
+await mobile.getByRole('button', { name: /Выйти/ }).click();
+await mobile.waitForSelector('.resume-next');
+let pausedText = await mobile.locator('body').innerText();
+check(/Диагностика приостановлена/i.test(pausedText), 'paused hero missing');
+check(/Как устроена диагностика/i.test(pausedText), 'landing info should be visible on paused main page');
+check(/Сбросить тест и вернуться на главную/i.test(pausedText), 'reset link missing');
+await mobile.screenshot({ path: path.join(outDir, '01b-paused-mobile.png'), fullPage: true });
+
+// Перезагрузка страницы: главная с карточкой «приостановлена» остаётся доступной
+await mobile.reload({ waitUntil: 'networkidle' });
+await mobile.waitForSelector('.resume-next');
+pausedText = await mobile.locator('body').innerText();
+check(/Диагностика приостановлена/i.test(pausedText), 'paused state lost after reload');
+check(/Как устроена диагностика/i.test(pausedText), 'landing info lost after reload');
+
+// «Продолжить» возвращает на ту же задачу (2 из 17)
+await mobile.getByRole('button', { name: /^Продолжить/ }).click();
+await mobile.waitForSelector('.task-card');
+check(
+  (await mobile.locator('.progress-title').innerText()).includes('Задача 2'),
+  'continue should resume at task 2',
+);
+
+// Выходим и сбрасываем тест: возвращается чистая главная страница
+await mobile.getByRole('button', { name: /Выйти/ }).click();
+await mobile.waitForSelector('.resume-reset');
+await mobile.getByRole('button', { name: /Сбросить тест и вернуться на главную/ }).click();
+await mobile.getByRole('button', { name: /Да, сбросить и выйти на главную/ }).click();
+await mobile.waitForSelector('.welcome-setup');
+const cleanText = await mobile.locator('body').innerText();
+check(cleanText.includes('Начать диагностику'), 'clean landing should show start button');
+check(!cleanText.includes('Продолжим с того же места'), 'setup card should not show resume after reset');
+check(/версия 0\.3/.test(cleanText), 'app version should be shown in footer');
+await mobile.screenshot({ path: path.join(outDir, '01c-clean-landing-mobile.png'), fullPage: true });
+
+// Основной сценарий: имя и старт диагностики с нуля
 await mobile.locator('input.input').fill('Миша');
 await mobile.getByRole('button', { name: /Начать диагностику/ }).click();
 await mobile.waitForSelector('.task-card');

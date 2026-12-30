@@ -93,6 +93,24 @@ export default function App() {
     setScreen('runner');
   }, []);
 
+  /** Сбросить только прогресс диагностики и вернуться к чистой главной странице */
+  const resetDiagnostic = useCallback(() => {
+    void clearPhotos(TASKS.map((t) => t.id));
+    setState((prev) => ({
+      ...prev,
+      diagnostic: {
+        startedAt: null,
+        finishedAt: null,
+        currentIndex: 0,
+        answers: {},
+        selfChecks: {},
+        timeSpentSec: 0,
+        completed: false,
+      },
+    }));
+    setScreen('welcome');
+  }, []);
+
   const updateProfile = useCallback(
     (patch: Partial<AppState['profile']>) => {
       setState((prev) => ({ ...prev, profile: { ...prev.profile, ...patch } }));
@@ -505,6 +523,7 @@ export default function App() {
       onOpenPlan={() => setScreen('plan')}
       onOpenPractice={() => openPractice(null, 'welcome')}
       onOpenTutor={() => openTutor('welcome')}
+      onResetDiagnostic={resetDiagnostic}
       onProfileChange={updateProfile}
     />
   );
