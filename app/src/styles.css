@@ -6325,3 +6325,55 @@ html[data-theme="dark"] .goal-chip.done {
 html[data-theme="dark"] .search-result-icon {
   color: #cfe0ff;
 }
+
+/* v1.3: русский язык — критерии и разбор ошибок по буквам */
+.ru-criteria {
+  margin: 8px 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.ru-criteria summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--navy);
+}
+.ru-criteria ul {
+  margin: 6px 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 3px;
+}
+.ru-dict-spelling {
+  font-size: 14px;
+}
+.ru-dict-spelling ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.ru-worddiff {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: baseline;
+}
+.ru-wrong {
+  color: var(--red);
+}
+.ru-right {
+  color: var(--green);
+}
+.ru-worddiff mark {
+  background: transparent;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  font-weight: 700;
+}
+.ru-wrong mark {
+  color: var(--red);
+}
+.ru-right mark {
+  color: var(--green);
+}

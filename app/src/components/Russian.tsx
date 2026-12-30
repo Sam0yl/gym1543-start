@@ -44,9 +44,15 @@ function normWords(text: string): string[] {
     .filter(Boolean);
 }
 
-function levenshtein(a: string[], b: string[]): number {
-  const n = a.length;
-  const m = b.length;
+type AlignOp =
+  | { type: 'match'; ref: string; got: string }
+  | { type: 'sub'; ref: string; got: string }
+  | { type: 'del'; ref: string }
+  | { type: 'ins'; got: string };
+
+function alignWords(ref: string[], got: string[]): AlignOp[] {
+  const n = ref.length;
+  const m = got.length;
   const dp = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
   for (let i = 0; i <= n; i++) dp[i][0] = i;
   for (let j = 0; j <= m; j++) dp[0][j] = j;
@@ -55,11 +61,72 @@ function levenshtein(a: string[], b: string[]): number {
       dp[i][j] = Math.min(
         dp[i - 1][j] + 1,
         dp[i][j - 1] + 1,
-        dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
+        dp[i - 1][j - 1] + (ref[i - 1] === got[j - 1] ? 0 : 1),
       );
     }
   }
-  return dp[n][m];
+  const ops: AlignOp[] = [];
+  let i = n;
+  let j = m;
+  while (i > 0 || j > 0) {
+    if (i > 0 && j > 0 && ref[i - 1] === got[j - 1] && dp[i][j] === dp[i - 1][j - 1]) {
+      ops.push({ type: 'match', ref: ref[i - 1], got: got[j - 1] });
+      i--;
+      j--;
+    } else if (i > 0 && j > 0 && dp[i][j] === dp[i - 1][j - 1] + 1) {
+      ops.push({ type: 'sub', ref: ref[i - 1], got: got[j - 1] });
+      i--;
+      j--;
+    } else if (i > 0 && dp[i][j] === dp[i - 1][j] + 1) {
+      ops.push({ type: 'del', ref: ref[i - 1] });
+      i--;
+    } else {
+      ops.push({ type: 'ins', got: got[j - 1] });
+      j--;
+    }
+  }
+  return ops.reverse();
+}
+
+interface DictResult {
+  accuracy: number;
+  missed: string[];
+  extra: string[];
+  spelling: { ref: string; got: string }[];
+}
+
+function WordDiff({ wrong, right }: { wrong: string; right: string }) {
+  let p = 0;
+  while (p < wrong.length && p < right.length && wrong[p] === right[p]) p++;
+  let s = 0;
+  while (
+    s < wrong.length - p &&
+    s < right.length - p &&
+    wrong[wrong.length - 1 - s] === right[right.length - 1 - s]
+  ) {
+    s++;
+  }
+  const wPre = wrong.slice(0, p);
+  const wMid = wrong.slice(p, wrong.length - s);
+  const wPost = wrong.slice(wrong.length - s);
+  const rPre = right.slice(0, p);
+  const rMid = right.slice(p, right.length - s);
+  const rPost = right.slice(right.length - s);
+  return (
+    <span className="ru-worddiff">
+      <span className="ru-wrong">
+        {wPre}
+        <mark>{wMid}</mark>
+        {wPost}
+      </span>{' '}
+      →{' '}
+      <span className="ru-right">
+        {rPre}
+        <mark>{rMid}</mark>
+        {rPost}
+      </span>
+    </span>
+  );
 }
 
 export function Russian({ backLabel, onBack }: { backLabel: string; onBack: () => void }) {
@@ -70,7 +137,7 @@ export function Russian({ backLabel, onBack }: { backLabel: string; onBack: () =
   const [gapResult, setGapResult] = useState<'idle' | 'correct' | 'wrong'>('idle');
   const [dictId, setDictId] = useState(AUDIO_DICTATIONS[0].id);
   const [dictText, setDictText] = useState('');
-  const [dictResult, setDictResult] = useState<{ accuracy: number; missed: string[]; extra: string[] } | null>(null);
+  const [dictResult, setDictResult] = useState<DictResult | null>(null);
   const [speechMsg, setSpeechMsg] = useState<string | null>(null);
   const [showText, setShowText] = useState(false);
   const startedAt = useRef(Date.now());
@@ -128,13 +195,15 @@ export function Russian({ backLabel, onBack }: { backLabel: string; onBack: () =
       setSpeechMsg('Сначала запиши текст диктанта в поле ниже.');
       return;
     }
-    const dist = levenshtein(ref, got);
-    const accuracy = Math.max(0, Math.round((1 - dist / Math.max(ref.length, got.length)) * 100));
-    const gotSet = new Set(got);
-    const refSet = new Set(ref);
-    const missed = ref.filter((w) => !gotSet.has(w));
-    const extra = got.filter((w) => !refSet.has(w));
-    setDictResult({ accuracy, missed, extra });
+    const ops = alignWords(ref, got);
+    const matches = ops.filter((o) => o.type === 'match').length;
+    const accuracy = Math.max(0, Math.round((matches / Math.max(ref.length, got.length)) * 100));
+    const missed = ops.filter((o): o is Extract<AlignOp, { type: 'del' }> => o.type === 'del').map((o) => o.ref);
+    const extra = ops.filter((o): o is Extract<AlignOp, { type: 'ins' }> => o.type === 'ins').map((o) => o.got);
+    const spelling = ops
+      .filter((o): o is Extract<AlignOp, { type: 'sub' }> => o.type === 'sub')
+      .map((o) => ({ ref: o.ref, got: o.got }));
+    setDictResult({ accuracy, missed, extra, spelling });
     setSpeechMsg(null);
     updateProgress({
       ...progress,
@@ -303,6 +372,20 @@ export function Russian({ backLabel, onBack }: { backLabel: string; onBack: () =
                 сравнивает слова без учёта регистра и знаков препинания; за
                 пунктуацию сверяйся с эталоном.
               </p>
+              <details className="ru-criteria">
+                <summary>Критерии оценивания диктанта (ориентировочно)</summary>
+                <ul>
+                  <li><b>«5»</b> — без ошибок (допускается одна негрубая);</li>
+                  <li><b>«4»</b> — 1–2 орфографические/пунктуационные ошибки;</li>
+                  <li><b>«3»</b> — 3–4 ошибки;</li>
+                  <li><b>«2»</b> — 5 и более ошибок.</li>
+                </ul>
+                <p className="field-hint">
+                  Точность в процентах — ориентир по словам; пунктуация и
+                  исправления проверяются по эталону. Точные критерии уточняйте
+                  у учителя русского языка.
+                </p>
+              </details>
               <div className="btn-row">
                 <button className="btn btn-primary" onClick={speakDictation}>
                   Озвучить диктант
@@ -314,10 +397,7 @@ export function Russian({ backLabel, onBack }: { backLabel: string; onBack: () =
                   {showText ? 'Скрыть эталон' : 'Показать эталон'}
                 </button>
                 {dictResult && (
-                  <button
-                    className="btn btn-ghost"
-                    onClick={() => resetDictation(dictId)}
-                  >
+                  <button className="btn btn-ghost" onClick={() => resetDictation(dictId)}>
                     <IconRefresh size={16} /> Заново
                   </button>
                 )}
@@ -329,7 +409,12 @@ export function Russian({ backLabel, onBack }: { backLabel: string; onBack: () =
             <section className="card card-pad">
               <label className="field">
                 <span className="field-label">
-                  Твой текст {!dictResult && <span className="muted">· ⏱ {Math.floor(elapsed / 60)}:{(elapsed % 60).toString().padStart(2, '0')}</span>}
+                  Твой текст{' '}
+                  {!dictResult && (
+                    <span className="muted">
+                      · ⏱ {Math.floor(elapsed / 60)}:{(elapsed % 60).toString().padStart(2, '0')}
+                    </span>
+                  )}
                 </span>
                 <textarea
                   className="input textarea"
@@ -355,7 +440,7 @@ export function Russian({ backLabel, onBack }: { backLabel: string; onBack: () =
                     <b>{dictResult.accuracy}%</b>
                     <span>
                       {dictResult.accuracy >= 95
-                        ? 'Отлично! Оценка «5»'
+                        ? 'Отлично! Уровень «5»'
                         : dictResult.accuracy >= 90
                           ? 'Хорошо, близко к «5»'
                           : dictResult.accuracy >= 75
@@ -363,9 +448,21 @@ export function Russian({ backLabel, onBack }: { backLabel: string; onBack: () =
                             : 'Нужно повторить правила и послушать ещё раз'}
                     </span>
                   </div>
+                  {dictResult.spelling.length > 0 && (
+                    <div className="ru-dict-spelling">
+                      <b>Орфографические ошибки ({dictResult.spelling.length}):</b>
+                      <ul>
+                        {dictResult.spelling.slice(0, 20).map((sp, i) => (
+                          <li key={i}>
+                            <WordDiff wrong={sp.got} right={sp.ref} />
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                   {dictResult.missed.length > 0 && (
                     <p className="ru-dict-missed">
-                      <b>Пропущено/искажено:</b> {dictResult.missed.slice(0, 25).join(', ')}
+                      <b>Пропущено слов:</b> {dictResult.missed.slice(0, 25).join(', ')}
                     </p>
                   )}
                   {dictResult.extra.length > 0 && (

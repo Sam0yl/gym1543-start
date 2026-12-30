@@ -93,8 +93,8 @@ describe('практика → повторение → журнал ошибо�
 });
 
 describe('пробники и устные билеты', () => {
-  it('девять пробников: пять письменных (8 задач, 120 минут) и четыре физических', () => {
-    expect(MOCKS).toHaveLength(9);
+  it('десять пробников: пять письменных (8 задач, 120 минут) и пять физических', () => {
+    expect(MOCKS).toHaveLength(10);
     for (const id of ['mock-1', 'mock-2023', 'mock-2', 'mock-3', 'mock-4', 'mock-5']) {
       const m = getMock(id)!;
       expect(m.taskIds, id).toHaveLength(8);
@@ -121,6 +121,12 @@ describe('пробники и устные билеты', () => {
     expect(getMockTasks(mphys3)).toHaveLength(8);
     expect(getMockTasks(mphys3).every((t) => t.subject === 'physics' && t.kind === 'numeric')).toBe(true);
 
+    const mphys4 = getMock('mock-phys4')!;
+    expect(mphys4.taskIds).toHaveLength(8);
+    expect(mphys4.durationMin).toBe(45);
+    expect(getMockTasks(mphys4)).toHaveLength(8);
+    expect(getMockTasks(mphys4).every((t) => t.subject === 'physics' && t.kind === 'numeric')).toBe(true);
+
     const m2023 = getMock('mock-2023')!;
     expect(getMockTasks(m2023).filter((t) => t.kind === 'open')).toHaveLength(2);
     const m4 = getMock('mock-4')!;
@@ -128,7 +134,7 @@ describe('пробники и устные билеты', () => {
   });
 
   it('новые пробники (№ 2–№ 5 и физические) решаются на полный балл', () => {
-    for (const id of ['mock-2', 'mock-3', 'mock-4', 'mock-5', 'mock-phys', 'mock-phys2', 'mock-phys3']) {
+    for (const id of ['mock-2', 'mock-3', 'mock-4', 'mock-5', 'mock-phys', 'mock-phys2', 'mock-phys3', 'mock-phys4']) {
       const mock = getMock(id)!;
       const answers: Record<string, Answer> = {};
       const selfChecks: Record<string, SelfScore> = {};
@@ -187,7 +193,7 @@ describe('пробники и устные билеты', () => {
   });
 
   it('все задачи устных билетов существуют', () => {
-    expect(ORAL_TICKETS.length).toBeGreaterThanOrEqual(11);
+    expect(ORAL_TICKETS.length).toBeGreaterThanOrEqual(12);
     expect(new Set(ORAL_TICKETS.map((t) => t.id)).size).toBe(ORAL_TICKETS.length);
     for (const t of ORAL_TICKETS) {
       expect(t.taskIds.length).toBeGreaterThanOrEqual(2);

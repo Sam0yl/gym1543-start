@@ -79,18 +79,18 @@ describe('мастерство навыков', () => {
   it('без диагностики все навыки «не начато»', () => {
     const m = computeMastery(createInitialState(), NOW);
     expect(m.average).toBe(0);
-    expect(m.notStartedCount).toBe(23);
+    expect(m.notStartedCount).toBe(25);
     expect(m.skills.every((s) => s.status === 'not-started')).toBe(true);
   });
 
   it('идеальная диагностика даёт 100% по 17 навыкам диагностики', () => {
     const m = computeMastery(withDiagnostic(createInitialState()), NOW);
     expect(m.masteredCount).toBe(17);
-    expect(m.notStartedCount).toBe(6);
+    expect(m.notStartedCount).toBe(8);
     const b1 = m.skills.find((s) => s.skillId === 'B1')!;
     expect(b1.mastery).toBe(100);
     expect(b1.status).toBe('mastered');
-    expect(m.average).toBe(Math.round((17 * 100) / 23));
+    expect(m.average).toBe(Math.round((17 * 100) / 25));
   });
 
   it('практика поднимает мастерство: пробел в B1 + три аналога (без подсказок, с двумя, без подсказок) → 75%', () => {

@@ -7,9 +7,9 @@ import { buildHash, parseHash } from './router';
 
 describe('русский язык: правила, пропуски и диктанты', () => {
   it('правила, задания с пропусками и аудио-диктанты заполнены корректно', () => {
-    expect(RUSSIAN_RULES.length).toBeGreaterThanOrEqual(10);
-    expect(GAP_TASKS.length).toBeGreaterThanOrEqual(12);
-    expect(AUDIO_DICTATIONS.length).toBeGreaterThanOrEqual(3);
+    expect(RUSSIAN_RULES.length).toBeGreaterThanOrEqual(15);
+    expect(GAP_TASKS.length).toBeGreaterThanOrEqual(25);
+    expect(AUDIO_DICTATIONS.length).toBeGreaterThanOrEqual(6);
     const ruleIds = new Set(RUSSIAN_RULES.map((r) => r.id));
     expect(ruleIds.size).toBe(RUSSIAN_RULES.length);
     for (const r of RUSSIAN_RULES) {
@@ -38,7 +38,7 @@ describe('русский язык: правила, пропуски и дикт�
 
 describe('устная теория', () => {
   it('карточки уникальны, привязаны к навыкам и содержат вопрос и ответ', () => {
-    expect(THEORY_CARDS.length).toBeGreaterThanOrEqual(24);
+    expect(THEORY_CARDS.length).toBeGreaterThanOrEqual(29);
     const ids = THEORY_CARDS.map((c) => c.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const c of THEORY_CARDS) {

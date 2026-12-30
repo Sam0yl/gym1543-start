@@ -141,6 +141,17 @@ export const ORAL_TICKETS: OralTicket[] = [
       LESSONS.F4.oralQuestions[0],
     ],
   },
+  {
+    id: 'oral-phys4',
+    title: 'Билет 12 · Физика: работа, мощность и теплота',
+    subtitle: 'Мощность при подъёме груза + нагревание воды',
+    minutes: 40,
+    taskIds: ['ph-f5-4', 'ph-f6-1'],
+    questions: [
+      ...LESSONS.F5.oralQuestions,
+      LESSONS.F6.oralQuestions[0],
+    ],
+  },
 ];
 
 export function getOralTicket(id: string): OralTicket | undefined {

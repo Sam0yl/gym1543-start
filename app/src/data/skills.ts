@@ -263,6 +263,26 @@ export const SKILLS: Record<string, Skill> = {
       what: 'условие плавания, плотность смеси, сила Архимеда',
     },
   },
+  F5: {
+    id: 'F5',
+    title: 'Работа, мощность, энергия',
+    block: 'physics',
+    priority: 18,
+    lesson: {
+      title: 'Работа, мощность и энергия',
+      what: 'A = Fs, N = A/t, кинетическая и потенциальная энергия, КПД',
+    },
+  },
+  F6: {
+    id: 'F6',
+    title: 'Тепловые явления',
+    block: 'physics',
+    priority: 19,
+    lesson: {
+      title: 'Тепловые явления: нагревание, плавление, сгорание',
+      what: 'Q = cmΔt, Q = λm, Q = qm, тепловой баланс',
+    },
+  },
 };
 
 export const TRACKS: Record<

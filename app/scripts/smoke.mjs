@@ -152,7 +152,7 @@ await mobile.waitForSelector('.welcome-setup');
 const cleanText = await mobile.locator('body').innerText();
 check(cleanText.includes('Начать диагностику'), 'clean landing should show start button');
 check(!cleanText.includes('Продолжим с того же места'), 'setup card should not show resume after reset');
-check(/версия 1\.2\.1/.test(cleanText), 'app version should be shown in footer');
+check(/версия 1\.3/.test(cleanText), 'app version should be shown in footer');
 await mobile.screenshot({ path: path.join(outDir, '01c-clean-landing-mobile.png'), fullPage: true });
 
 // Основной сценарий: имя и старт диагностики с нуля
@@ -294,7 +294,7 @@ await mobile.screenshot({ path: path.join(outDir, '15-practice-list-after-mobile
 await mobile.getByRole('button', { name: /На главную/ }).click();
 await mobile.waitForSelector('.dash-grid');
 const dashText = await mobile.locator('body').innerText();
-check(dashText.includes('2/54'), 'dashboard does not show practice progress 2/54');
+check(dashText.includes('2/62'), 'dashboard does not show practice progress 2/62');
 
 // ── Режим репетитора ─────────────────────────────────────────────────────────
 await mobile.getByRole('button', { name: /Режим репетитора: мой план/ }).click();
@@ -573,10 +573,11 @@ check(
     mText.includes('Пробник № 5 · по задачам 2020–2021') &&
     mText.includes('Физический пробник') &&
     mText.includes('Физический пробник № 2 · демо и расчётные') &&
-    mText.includes('Физический пробник № 3 · расчётный'),
+    mText.includes('Физический пробник № 3 · расчётный') &&
+    mText.includes('Физический пробник № 4 · работа, мощность, теплота'),
   'mocks list cards missing',
 );
-check((await hub.locator('.mock-card').count()) === 9, 'mocks list should contain 9 cards');
+check((await hub.locator('.mock-card').count()) === 10, 'mocks list should contain 10 cards');
 await hub.screenshot({ path: path.join(outDir, '33-mocks-mobile.png'), fullPage: true });
 
 await hub.locator('.mock-card', { hasText: 'Пробник № 1' }).getByRole('button', { name: /Начать пробник/ }).click();
@@ -650,7 +651,7 @@ await hub.getByRole('button', { name: /^К пробникам/ }).first().click(
 await hub.waitForSelector('.mock-list');
 
 // ── Физический пробник (6 задач, 45 минут) ──
-await hub.locator('.mock-card', { hasText: /Физический пробник(?! № [23])/ }).getByRole('button', { name: /Начать пробник/ }).click();
+await hub.locator('.mock-card', { hasText: /Физический пробник(?! № [234])/ }).getByRole('button', { name: /Начать пробник/ }).click();
 await hub.waitForSelector('.mock-chips');
 const physMock = [
   ['3,6'], // p2
@@ -704,7 +705,7 @@ await hub.getByRole('button', { name: /^К пробникам/ }).first().click(
 await hub.waitForSelector('.mock-list');
 
 // ── Пробник № 4 (2021–2022): 7 автозадач + 1 развёрнутая ──
-await hub.locator('.mock-card', { hasText: 'Пробник № 4' }).getByRole('button', { name: /Начать пробник/ }).click();
+await hub.locator('.mock-card', { hasText: 'Пробник № 4 · по задачам' }).getByRole('button', { name: /Начать пробник/ }).click();
 await hub.waitForSelector('.mock-chips');
 const mock4 = [
   ['numeric', '425'], // mk4-onion
@@ -819,6 +820,21 @@ check(resPhys3.includes('Отличный результат!'), 'physics mock 3
 await hub.getByRole('button', { name: /^К пробникам/ }).first().click();
 await hub.waitForSelector('.mock-list');
 
+// ── Физический пробник № 4 (работа, мощность, теплота — 8 задач, 45 минут) ──
+await hub.locator('.mock-card', { hasText: 'Физический пробник № 4' }).getByRole('button', { name: /Начать пробник/ }).click();
+await hub.waitForSelector('.mock-chips');
+const physMock4 = ['200', '100', '30', '60', '252', '2', '680', '44'];
+for (const val of physMock4) {
+  await hub.locator('#mock-answer').fill(val);
+  await hub.getByRole('button', { name: /^Ответить и далее|^Завершить пробник/ }).click();
+}
+await hub.waitForSelector('.mock-result-card');
+const resPhys4 = await hub.locator('body').innerText();
+check(/8\s*из\s*8/.test(resPhys4.replace(/\s+/g, ' ')), 'physics mock 4 result should show 8 из 8');
+check(resPhys4.includes('Отличный результат!'), 'physics mock 4 level should be high');
+await hub.getByRole('button', { name: /^К пробникам/ }).first().click();
+await hub.waitForSelector('.mock-list');
+
 const afterMocks = await hub.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:v1')));
 check(afterMocks.mocks.attempts['mock-1']?.phase === 'done', 'mock-1 attempt not saved');
 check(afterMocks.mocks.attempts['mock-2023']?.phase === 'done', 'mock-2023 attempt not saved');
@@ -828,6 +844,7 @@ check(afterMocks.mocks.attempts['mock-4']?.phase === 'done', 'mock-4 attempt not
 check(afterMocks.mocks.attempts['mock-5']?.phase === 'done', 'mock-5 attempt not saved');
 check(afterMocks.mocks.attempts['mock-phys2']?.phase === 'done', 'mock-phys2 attempt not saved');
 check(afterMocks.mocks.attempts['mock-phys3']?.phase === 'done', 'mock-phys3 attempt not saved');
+check(afterMocks.mocks.attempts['mock-phys4']?.phase === 'done', 'mock-phys4 attempt not saved');
 check(afterMocks.journal.entries['mk-2023-6']?.context === 'mock', 'partial open mock task should be in journal');
 
 // ── Устный экзамен с записью (fake media) ──
@@ -864,10 +881,11 @@ check(
     oText.includes('Билет 8') &&
     oText.includes('Билет 9') &&
     oText.includes('Билет 10') &&
-    oText.includes('Билет 11'),
+    oText.includes('Билет 11') &&
+    oText.includes('Билет 12'),
   'oral tickets missing',
 );
-check((await oral.locator('.oral-ticket').count()) === 11, 'oral should have 11 tickets');
+check((await oral.locator('.oral-ticket').count()) === 12, 'oral should have 12 tickets');
 await oral.screenshot({ path: path.join(outDir, '38-oral-tickets-mobile.png'), fullPage: true });
 
 await oral.locator('.oral-ticket').first().getByRole('button', { name: /Взять билет/ }).click();
@@ -1378,7 +1396,7 @@ await v7.waitForSelector('.russian');
 await checkA11y(v7, 'russian');
 let ruText = await v7.locator('body').innerText();
 check(ruText.includes('-ТСЯ и -ТЬСЯ'), 'russian rules missing');
-check((await v7.locator('.ru-rule').count()) >= 10, 'russian rules count too small');
+check((await v7.locator('.ru-rule').count()) >= 15, 'russian rules count too small');
 await v7.getByRole('tab', { name: /Пропуски/ }).click();
 await v7.waitForSelector('.ru-gap');
 await v7.locator('.ru-gap .option').first().click();
@@ -1389,9 +1407,11 @@ await v7.getByRole('tab', { name: /Аудио-диктант/ }).click();
 await v7.waitForSelector('.ru-dict');
 await v7.getByRole('button', { name: 'Показать эталон' }).click();
 await v7.waitForSelector('.ru-dict-ref');
-await v7.locator('.ru-dict textarea').fill('Утром мы отправились в зимний лес. Солнце освещало верхушки сосен.');
+await v7.locator('.ru-dict textarea').fill('Утром мы отправились в зимний лес. Сонце освещало верхушки сосен.');
 await v7.getByRole('button', { name: 'Проверить диктант' }).click();
 await v7.waitForSelector('.ru-dict-result');
+check((await v7.locator('.ru-criteria').count()) === 1, 'dictation criteria block missing');
+check((await v7.locator('.ru-dict-spelling li').count()) >= 1, 'spelling error analysis missing');
 const ruProgress = await v7.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:russian') || '{}'));
 check(ruProgress.solved?.['gap-1'] === true && ruProgress.dictations?.['dict-winter']?.accuracy >= 0, 'russian progress not saved');
 await v7.screenshot({ path: path.join(outDir, '60-russian-mobile.png'), fullPage: true });

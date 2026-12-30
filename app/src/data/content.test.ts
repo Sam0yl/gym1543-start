@@ -79,7 +79,7 @@ describe('банк задач', () => {
     for (const id of ids) {
       expect(ANALOG_TASKS.some((t) => t.id === id), `нет аналога ${id}`).toBe(true);
     }
-    expect(ANALOG_TASKS.filter((t) => t.subject === 'physics').length).toBeGreaterThanOrEqual(13);
+    expect(ANALOG_TASKS.filter((t) => t.subject === 'physics').length).toBeGreaterThanOrEqual(21);
   });
 
   it('задачи пробников корректны: id, навык из карты, подсказки, разбор', () => {
@@ -111,13 +111,13 @@ describe('банк задач', () => {
     }
   });
 
-  it('банк физики корректен: 30 задач, у всех навыки F1–F4, у развёрнутых есть критерии', () => {
+  it('банк физики корректен: 47 задач, у всех навыки F1–F4, у развёрнутых есть критерии', () => {
     const list = Object.values(PHYSICS_TASKS);
-    expect(list).toHaveLength(30);
-    expect(new Set(list.map((t) => t.id)).size).toBe(30);
+    expect(list).toHaveLength(47);
+    expect(new Set(list.map((t) => t.id)).size).toBe(47);
     for (const t of list) {
       expect(t.subject, t.id).toBe('physics');
-      expect(['F1', 'F2', 'F3', 'F4']).toContain(t.skill);
+      expect(['F1', 'F2', 'F3', 'F4', 'F5', 'F6']).toContain(t.skill);
       expect(t.hints?.length, `hints у ${t.id}`).toBe(3);
       expect(t.solution.length).toBeGreaterThanOrEqual(2);
       if (t.kind === 'numeric') {
@@ -136,7 +136,7 @@ describe('банк задач', () => {
   });
 
   it('каждый аналог — тренировочный: 3 подсказки, разбор, заголовок', () => {
-    expect(ANALOG_TASKS.length).toBeGreaterThanOrEqual(54);
+    expect(ANALOG_TASKS.length).toBeGreaterThanOrEqual(62);
     for (const t of ANALOG_TASKS) {
       expect(t.origin, t.id).toBe('analog');
       expect(t.source.startsWith('Аналог'), t.id).toBe(true);

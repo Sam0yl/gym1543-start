@@ -30,6 +30,8 @@ export const GENERATED_SKILLS = [
   'F2',
   'F3',
   'F4',
+  'F5',
+  'F6',
 ] as const;
 
 export type GeneratedSkill = (typeof GENERATED_SKILLS)[number];
@@ -59,6 +61,8 @@ export const GENERATED_SKILL_LABELS: Record<string, string> = {
   F2: 'Скорость и средняя скорость',
   F3: 'Давление, сообщающиеся сосуды',
   F4: 'Архимед, плотность, плавание',
+  F5: 'Работа, мощность, энергия',
+  F6: 'Тепловые явления',
 };
 
 type Rng = () => number;
@@ -79,6 +83,16 @@ type GenData = Omit<
 
 function makeTask(skill: GeneratedSkill, data: GenData, level: GenLevel = 2): Task {
   counter += 1;
+  const solution =
+    data.solution.length >= 2
+      ? data.solution
+      : [
+          ...data.solution,
+          {
+            action: `Ответ: ${data.answerDisplay}`,
+            why: data.takeaway,
+          },
+        ];
   return {
     id: `gen-${skill}-${Date.now()}-${counter}`,
     origin: 'analog',
@@ -89,6 +103,7 @@ function makeTask(skill: GeneratedSkill, data: GenData, level: GenLevel = 2): Ta
     difficulty: level,
     kind: 'numeric',
     ...data,
+    solution,
   };
 }
 
@@ -763,6 +778,142 @@ export function generateTask(skill: string, rng: Rng = Math.random, level: GenLe
           { action: 'Остальные варианты противоречат свойствам молекул и явлению диффузии.', why: 'Молекулы не меняют размеров при нагревании, а диффузия зависит от температуры и состояния вещества.' },
         ],
         takeaway: 'Молекулы движутся хаотически; диффузия ускоряется при нагревании и в газах.',
+      });
+    }
+    case 'F5': {
+      const variant = Math.floor(rng() * 4) % 4;
+      if (variant === 0) {
+        const F = pick([10, 20, 30, 40, 50], rng);
+        const s = pick([2, 3, 4, 5, 6, 8], rng);
+        const value = F * s;
+        return mk('F5', {
+          title: 'Механическая работа',
+          prompt: String.raw`Сила $${F}$ Н перемещает тело на $${s}$ м по направлению силы. Найдите работу. Ответ дайте в джоулях.`,
+          inputHint: 'Число — работа в джоулях',
+          answerDisplay: String.raw`$${value}$ Дж`,
+          numeric: { value, tolerance: 1e-9 },
+          hints: ['Работа: A = F·s.', String.raw`$A = ${F}\cdot${s}$.`, 'Умножь силу на путь.'],
+          solution: [
+            { action: String.raw`$A = Fs = ${F}\cdot${s} = ${value}$ Дж`, why: 'Работа силы вдоль пути.', trap: 'Не дели на путь: работа — произведение.' },
+          ],
+          takeaway: 'Работа силы вдоль пути: A = F·s (в джоулях).',
+        });
+      }
+      if (variant === 1) {
+        const A = pick([100, 200, 300, 600, 900, 1200], rng);
+        const t = pick([5, 10, 20, 30], rng);
+        const value = A / t;
+        return mk('F5', {
+          title: 'Мощность',
+          prompt: String.raw`За $${t}$ с совершена работа $${A}$ Дж. Найдите мощность. Ответ дайте в ваттах.`,
+          inputHint: 'Число — мощность в ваттах',
+          answerDisplay: String.raw`$${fmt(value)}$ Вт`,
+          numeric: { value, tolerance: 1e-9 },
+          hints: ['Мощность: N = A/t.', String.raw`$N = ${A}/${t}$.`, 'Раздели работу на время.'],
+          solution: [
+            { action: String.raw`$N = A/t = ${A}/${t} = ${fmt(value)}$ Вт`, why: 'Мощность — работа за единицу времени.', trap: 'Не умножай работу на время.' },
+          ],
+          takeaway: 'Мощность — работа за единицу времени: N = A/t (ватты).',
+        });
+      }
+      if (variant === 2) {
+        const m = pick([2, 3, 4, 5, 10], rng);
+        const h = pick([2, 4, 5, 10], rng);
+        const value = m * 10 * h;
+        return mk('F5', {
+          title: 'Потенциальная энергия',
+          prompt: String.raw`Тело массой $${m}$ кг поднято на высоту $${h}$ м. Найдите потенциальную энергию. $g = 10$ Н/кг. Ответ дайте в джоулях.`,
+          inputHint: 'Число — энергия в джоулях',
+          answerDisplay: String.raw`$${value}$ Дж`,
+          numeric: { value, tolerance: 1e-9 },
+          hints: ['E = mgh.', String.raw`$E = ${m}\cdot10\cdot${h}$.`, 'Перемножь массу, g и высоту.'],
+          solution: [
+            { action: String.raw`$E_p = mgh = ${m}\cdot10\cdot${h} = ${value}$ Дж`, why: 'Потенциальная энергия над землёй.', trap: 'Не путай с кинетической энергией — там скорость.' },
+          ],
+          takeaway: 'Потенциальная энергия над землёй: E_p = mgh.',
+        });
+      }
+      const m = pick([2, 4, 6, 8], rng);
+      const v = pick([2, 3, 4, 5, 6], rng);
+      const value = (m * v * v) / 2;
+      return mk('F5', {
+        title: 'Кинетическая энергия',
+        prompt: String.raw`Тело массой $${m}$ кг движется со скоростью $${v}$ м/с. Найдите кинетическую энергию. Ответ дайте в джоулях.`,
+        inputHint: 'Число — энергия в джоулях',
+        answerDisplay: String.raw`$${value}$ Дж`,
+        numeric: { value, tolerance: 1e-9 },
+        hints: ['E = mv²/2.', String.raw`$v^2 = ${v * v}$.`, String.raw`$E = ${m}\cdot${v * v}/2$.`],
+        solution: [
+          { action: String.raw`$E_k = \dfrac{mv^2}{2} = \dfrac{${m}\cdot${v * v}}{2} = ${value}$ Дж`, why: 'Кинетическая энергия движущегося тела.', trap: 'Не забудь возвести скорость в квадрат и разделить на 2.' },
+        ],
+        takeaway: 'Кинетическая энергия: E_k = mv²/2.',
+      });
+    }
+    case 'F6': {
+      const variant = Math.floor(rng() * 4) % 4;
+      if (variant === 0) {
+        const m = pick([0.5, 1, 2, 3], rng);
+        const dt = pick([10, 20, 30, 40], rng);
+        const value = (4200 * m * dt) / 1000; // кДж
+        return mk('F6', {
+          title: 'Нагревание воды',
+          prompt: String.raw`Сколько теплоты нужно, чтобы нагреть $${fmt(m)}$ кг воды на $${dt}^{\circ}$C? Удельная теплоёмкость воды $4200$ Дж/(кг·°C). Ответ дайте в килоджоулях.`,
+          inputHint: 'Число — количество теплоты в кДж',
+          answerDisplay: String.raw`$${fmt(value)}$ кДж`,
+          numeric: { value, tolerance: 1e-9 },
+          hints: ['Q = cmΔt.', String.raw`$Q = 4200\cdot${fmt(m)}\cdot${dt}$ Дж.`, 'Раздели на 1000.'],
+          solution: [
+            { action: String.raw`$Q = cm\Delta t = 4200\cdot${fmt(m)}\cdot${dt} = ${4200 * m * dt}$ Дж = ${fmt(value)}$ кДж`, why: 'Формула количества теплоты при нагревании.', trap: 'Не забудь перевести джоули в килоджоули.' },
+          ],
+          takeaway: 'Количество теплоты при нагревании: Q = cmΔt.',
+        });
+      }
+      if (variant === 1) {
+        const m = pick([1, 2, 3], rng);
+        const dt = pick([10, 20, 30], rng);
+        const Q = (4200 * m * dt) / 1000;
+        return mk('F6', {
+          title: 'Изменение температуры',
+          prompt: String.raw`При нагревании $${m}$ кг воды затрачено $${Q}$ кДж теплоты. На сколько градусов нагрелась вода? $c = 4200$ Дж/(кг·°C).`,
+          inputHint: 'Число — изменение температуры в градусах',
+          answerDisplay: String.raw`$${dt}^{\circ}$C`,
+          numeric: { value: dt, tolerance: 1e-9 },
+          hints: ['Q = cmΔt, вырази Δt.', String.raw`$${Q}$ кДж $= ${Q * 1000}$ Дж.`, String.raw`$\Delta t = ${Q * 1000}/(4200\cdot${m})$.`],
+          solution: [
+            { action: String.raw`$\Delta t = \dfrac{Q}{cm} = \dfrac{${Q * 1000}}{4200\cdot${m}} = ${dt}^{\circ}$C`, why: 'Выразили изменение температуры из формулы нагревания.', trap: 'кДж нужно перевести в джоули.' },
+          ],
+          takeaway: 'Изменение температуры: Δt = Q/(cm).',
+        });
+      }
+      if (variant === 2) {
+        const m = pick([0.5, 1, 2, 3, 4], rng);
+        const value = 340 * m; // кДж
+        return mk('F6', {
+          title: 'Плавление льда',
+          prompt: String.raw`Сколько теплоты нужно, чтобы расплавить $${fmt(m)}$ кг льда при $0^{\circ}$C? Удельная теплота плавления льда $3{,}4\cdot10^{5}$ Дж/кг. Ответ дайте в килоджоулях.`,
+          inputHint: 'Число — количество теплоты в кДж',
+          answerDisplay: String.raw`$${fmt(value)}$ кДж`,
+          numeric: { value, tolerance: 1e-9 },
+          hints: ['Q = λm.', String.raw`$Q = 3{,}4\cdot10^5\cdot${fmt(m)}$ Дж.`, 'Переведи в кДж.'],
+          solution: [
+            { action: String.raw`$Q = \lambda m = 340\cdot${fmt(m)} = ${fmt(value)}$ кДж`, why: 'Теплота плавления: Q = λm.', trap: 'При плавлении температура не меняется.' },
+          ],
+          takeaway: 'Теплота плавления: Q = λm.',
+        });
+      }
+      const m = pick([1, 2, 3, 4], rng);
+      const value = 10 * m; // МДж
+      return mk('F6', {
+        title: 'Сгорание топлива',
+        prompt: String.raw`При полном сгорании $${m}$ кг дров выделяется теплота. Удельная теплота сгорания дров $1{,}0\cdot10^{7}$ Дж/кг. Ответ дайте в мегаджоулях.`,
+        inputHint: 'Число — количество теплоты в МДж',
+        answerDisplay: String.raw`$${value}$ МДж`,
+        numeric: { value, tolerance: 1e-9 },
+        hints: ['Q = qm.', String.raw`$Q = 1{,}0\cdot10^7\cdot${m}$ Дж.`, '1 МДж = 10⁶ Дж.'],
+        solution: [
+          { action: String.raw`$Q = qm = 1{,}0\cdot10^7\cdot${m} = ${m}\cdot10^7$ Дж $= ${value}$ МДж`, why: 'Теплота сгорания топлива.', trap: 'Не путай МДж и кДж.' },
+        ],
+        takeaway: 'Теплота сгорания топлива: Q = qm.',
       });
     }
     default:
