@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from 'react';
-import { STORAGE_KEY } from '../lib/storage';
+import { serializeBackup } from '../lib/backup';
+import { loadState } from '../lib/storage';
 
 interface Props {
   children: ReactNode;
@@ -11,9 +12,10 @@ interface State {
 
 function downloadBackup(): void {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return;
-    const blob = new Blob([raw], { type: 'application/json;charset=utf-8' });
+    // Активный профиль + extras (русский, теория, время, родитель, настройки, все профили)
+    const state = loadState();
+    const text = serializeBackup(state, Date.now());
+    const blob = new Blob([text], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;

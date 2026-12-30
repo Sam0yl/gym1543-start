@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { IconArrowRight, IconCheck, IconX } from './Icons';
 
 const SLIDES = [
@@ -26,12 +26,53 @@ const SLIDES = [
 
 export function Onboarding({ onClose }: { onClose: () => void }) {
   const [index, setIndex] = useState(0);
+  const cardRef = useRef<HTMLDivElement>(null);
   const slide = SLIDES[index];
   const last = index === SLIDES.length - 1;
 
+  // Фокус-ловушка в модальном окне: Tab не уходит на фон, Esc закрывает
+  useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null;
+    const card = cardRef.current;
+    const focusables = () =>
+      card
+        ? Array.from(
+            card.querySelectorAll<HTMLElement>(
+              'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+            ),
+          ).filter((el) => !el.hasAttribute('disabled'))
+        : [];
+    const first = focusables()[0];
+    first?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const items = focusables();
+      if (items.length === 0) return;
+      const firstEl = items[0];
+      const lastEl = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === firstEl) {
+        e.preventDefault();
+        lastEl.focus();
+      } else if (!e.shiftKey && document.activeElement === lastEl) {
+        e.preventDefault();
+        firstEl.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      prev?.focus?.();
+    };
+  }, [onClose]);
+
   return (
     <div className="onboarding-backdrop" role="dialog" aria-modal="true" aria-label="Обучение по приложению">
-      <div className="onboarding-card card card-pad">
+      <div className="onboarding-card card card-pad" ref={cardRef}>
         <button className="onboarding-close btn btn-ghost btn-sm" onClick={onClose} aria-label="Закрыть обучение">
           <IconX size={18} />
         </button>

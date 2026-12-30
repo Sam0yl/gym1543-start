@@ -152,7 +152,7 @@ await mobile.waitForSelector('.welcome-setup');
 const cleanText = await mobile.locator('body').innerText();
 check(cleanText.includes('Начать диагностику'), 'clean landing should show start button');
 check(!cleanText.includes('Продолжим с того же места'), 'setup card should not show resume after reset');
-check(/версия 1\.3/.test(cleanText), 'app version should be shown in footer');
+check(/версия 1\.4/.test(cleanText), 'app version should be shown in footer');
 await mobile.screenshot({ path: path.join(outDir, '01c-clean-landing-mobile.png'), fullPage: true });
 
 // Основной сценарий: имя и старт диагностики с нуля
@@ -294,7 +294,7 @@ await mobile.screenshot({ path: path.join(outDir, '15-practice-list-after-mobile
 await mobile.getByRole('button', { name: /На главную/ }).click();
 await mobile.waitForSelector('.dash-grid');
 const dashText = await mobile.locator('body').innerText();
-check(dashText.includes('2/62'), 'dashboard does not show practice progress 2/62');
+check(dashText.includes('2/85'), 'dashboard does not show practice progress 2/85');
 
 // ── Режим репетитора ─────────────────────────────────────────────────────────
 await mobile.getByRole('button', { name: /Режим репетитора: мой план/ }).click();
@@ -305,6 +305,7 @@ const tutorText = await mobile.locator('body').innerText();
 for (const needle of ['Проценты и остатки', 'Углы: считаем по цепочке', 'Рабочая тетрадь для печати']) {
   check(tutorText.includes(needle), `tutor missing: ${needle}`);
 }
+check(tutorText.includes('Тепловые явления') && tutorText.includes('Работа, мощность'), 'tutor plan should include F5/F6 physics modules');
 check(/следующий шаг/i.test(tutorText), 'tutor missing next step card');
 check(/Пройдено 0 из [1-9]/.test(tutorText), 'tutor progress 0 should be shown');
 
@@ -335,6 +336,11 @@ await mobile.waitForSelector('.feedback-correct');
 await mobile.getByRole('button', { name: /Следующая задача/ }).click();
 await mobile.waitForSelector('#practice-answer');
 await mobile.locator('#practice-answer').fill('8');
+await mobile.getByRole('button', { name: 'Проверить ответ' }).click();
+await mobile.waitForSelector('.feedback-correct');
+await mobile.getByRole('button', { name: /Следующая задача/ }).click();
+await mobile.waitForSelector('#practice-answer');
+await mobile.locator('#practice-answer').fill('720');
 await mobile.getByRole('button', { name: 'Проверить ответ' }).click();
 await mobile.waitForSelector('.feedback-correct');
 await mobile.getByRole('button', { name: /Все задачи раздела решены/ }).click();
@@ -578,6 +584,7 @@ check(
   'mocks list cards missing',
 );
 check((await hub.locator('.mock-card').count()) === 10, 'mocks list should contain 10 cards');
+check(mText.includes('Критерии оценивания'), 'mocks criteria block missing');
 await hub.screenshot({ path: path.join(outDir, '33-mocks-mobile.png'), fullPage: true });
 
 await hub.locator('.mock-card', { hasText: 'Пробник № 1' }).getByRole('button', { name: /Начать пробник/ }).click();
@@ -1008,7 +1015,7 @@ let mastText = await v5.locator('body').innerText();
 check(/карта мастерства/i.test(mastText), 'mastery hero missing');
 check(mastText.includes('Проценты, доли, смеси'), 'mastery should list skills');
 check(mastText.includes('среднее мастерство'), 'mastery summary missing');
-check(mastText.includes('Практика 3/3'), 'mastery should show solved practice for B1');
+check(mastText.includes('Практика 4/4'), 'mastery should show solved practice for B1');
 await v5.screenshot({ path: path.join(outDir, '45-mastery-mobile.png'), fullPage: true });
 // «Тренировать» из карты мастерства → список тренажёра по навыку → назад
 await v5.locator('.mastery-skill', { hasText: 'Проценты, доли, смеси' }).getByRole('button', { name: /Тренировать/ }).click();
@@ -1201,6 +1208,7 @@ const reportText = await v6.locator('body').innerText();
 check(reportText.includes('итоги недели'), 'report hero missing');
 check(reportText.includes('Пробники за неделю'), 'report mocks section missing');
 check(reportText.includes('Что делать дальше'), 'report recommendations missing');
+check(reportText.includes('Аудио-диктантов проверено') && reportText.includes('Карточек теории усвоено'), 'report should include russian/theory rows');
 const [dlReport] = await Promise.all([
   v6.waitForEvent('download'),
   v6.getByRole('button', { name: 'Скачать отчёт (HTML)' }).click(),
@@ -1373,6 +1381,12 @@ await v7.evaluate((s) => localStorage.setItem('gym1543-start:v1', s), hubState2)
 await v7.reload({ waitUntil: 'networkidle' });
 await v7.waitForSelector('.dash-grid');
 await checkA11y(v7, 'welcome');
+const hashBeforeSkip = new URL(v7.url()).hash;
+await v7.locator('.a11y-skip-link').focus();
+await v7.keyboard.press('Enter');
+await v7.waitForTimeout(100);
+check(new URL(v7.url()).hash === hashBeforeSkip, 'skip-link must not change hash: ' + v7.url());
+check(await v7.evaluate(() => document.activeElement?.tagName === 'MAIN'), 'skip-link should focus main');
 
 // Онбординг первого запуска
 await v7.evaluate(() => {
@@ -1438,6 +1452,7 @@ await v7.waitForSelector('.exam-plan');
 await checkA11y(v7, 'exam-plan');
 let examText = await v7.locator('body').innerText();
 check(examText.includes('План по неделям') && examText.includes('План Б'), 'exam plan sections missing');
+check(examText.includes('Чек-лист дня экзамена'), 'exam day checklist missing');
 check((await v7.locator('.exam-week').count()) >= 1, 'exam weeks missing');
 await v7.locator('.exam-date-edit input[type=date]').fill('2026-05-01');
 await v7.waitForTimeout(150);

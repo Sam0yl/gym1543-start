@@ -25,6 +25,21 @@ function mockPassed(state: AppState, threshold: number): boolean {
   });
 }
 
+export function readRussianDictations(): { count: number; best: number } {
+  try {
+    const raw = localStorage.getItem('gym1543-start:russian');
+    if (!raw) return { count: 0, best: 0 };
+    const obj = JSON.parse(raw) as { dictations?: Record<string, { accuracy?: number }> };
+    const list = Object.values(obj.dictations ?? {});
+    return {
+      count: list.length,
+      best: list.reduce((m, d) => Math.max(m, typeof d.accuracy === 'number' ? d.accuracy : 0), 0),
+    };
+  } catch {
+    return { count: 0, best: 0 };
+  }
+}
+
 export function readTheoryMastered(): number {
   try {
     const raw = localStorage.getItem('gym1543-start:theory');
@@ -44,6 +59,7 @@ export function computeAchievements(state: AppState, now: number = Date.now()): 
   const oralPassed = state.oral.history.filter((o) => o.passed).length;
   const lessonsDone = Object.values(state.tutor.lessonDone).filter(Boolean).length;
   const theoryMastered = readTheoryMastered();
+  const dictations = readRussianDictations();
   const today = dayKey(now);
   const todaySolved = Object.values(state.practice.attempts).filter(
     (a) => a.solved && dayKey(a.updatedAt) === today,
@@ -64,6 +80,8 @@ export function computeAchievements(state: AppState, now: number = Date.now()): 
     { id: 'master50', title: 'Половина пути', description: 'Среднее мастерство 50%', icon: '📈', progress: `${Math.min(mastery, 50)}/50` },
     { id: 'master80', title: 'Готовность 80%', description: 'Среднее мастерство 80%', icon: '🥇', progress: `${Math.min(mastery, 80)}/80` },
     { id: 'theory10', title: 'Теория на 10', description: '10 карточек теории усвоено', icon: '🧠', progress: `${Math.min(theoryMastered, 10)}/10` },
+    { id: 'dictation', title: 'Первый диктант', description: 'Проверен хотя бы один аудио-диктант', icon: '✍️', progress: `${Math.min(dictations.count, 1)}/1` },
+    { id: 'dictation90', title: 'Диктант на 90%+', description: 'Лучший результат диктанта — 90% и выше', icon: '📝', progress: `${Math.min(dictations.best, 90)}/90` },
     { id: 'today3', title: 'Три задачи за день', description: '3 решённых аналога за сегодня', icon: '⚡', progress: `${Math.min(todaySolved, 3)}/3` },
   ];
 

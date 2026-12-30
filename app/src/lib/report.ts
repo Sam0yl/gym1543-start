@@ -28,6 +28,8 @@ export interface WeeklyReport {
   timeTotalSec: number;
   timeCount: number;
   avgTimeSec: number;
+  dictationsDone: number;
+  theoryMastered: number;
   masteryAvg: number;
   weak: { skillId: string; title: string; mastery: number }[];
   strong: { skillId: string; title: string; mastery: number }[];
@@ -117,6 +119,23 @@ export function buildWeeklyReport(state: AppState, now: number = Date.now()): We
   const dueReviews = dueReviewItems(state.review.items, now).length;
   const timing = loadTiming();
   const avgTimeSec = timing.count > 0 ? Math.round(timing.totalSec / timing.count) : 0;
+  let dictationsDone = 0;
+  let theoryMastered = 0;
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const r = JSON.parse(localStorage.getItem('gym1543-start:russian') || '{}') as {
+        dictations?: Record<string, unknown>;
+      };
+      dictationsDone = r.dictations ? Object.keys(r.dictations).length : 0;
+      const t = JSON.parse(localStorage.getItem('gym1543-start:theory') || '{}') as Record<
+        string,
+        { mastered?: boolean }
+      >;
+      theoryMastered = Object.values(t).filter((v) => v && v.mastered).length;
+    }
+  } catch {
+    // ignore
+  }
 
   const recommendations: string[] = [];
   if (weak.length > 0) {
@@ -174,6 +193,8 @@ export function buildWeeklyReport(state: AppState, now: number = Date.now()): We
     timeTotalSec: timing.totalSec,
     timeCount: timing.count,
     avgTimeSec,
+    dictationsDone,
+    theoryMastered,
     masteryAvg: mastery.average,
     weak,
     strong,
@@ -269,6 +290,8 @@ export function buildReportHtml(r: WeeklyReport): string {
     <tr><td>Повторений на сегодня</td><td><b>${r.dueReviews}</b></td></tr>
     <tr><td>Среднее время решения задачи</td><td><b>${r.avgTimeSec > 0 ? `${Math.floor(r.avgTimeSec / 60)} мин ${r.avgTimeSec % 60} с` : '—'}</b></td></tr>
     <tr><td>Всего времени в тренажёре</td><td><b>${r.timeTotalSec > 0 ? `${Math.round(r.timeTotalSec / 60)} мин` : '—'}</b></td></tr>
+    <tr><td>Аудио-диктантов проверено</td><td><b>${r.dictationsDone}</b></td></tr>
+    <tr><td>Карточек теории усвоено</td><td><b>${r.theoryMastered}</b></td></tr>
   </tbody></table>
   <h2>Слабые темы</h2>
   <table><thead><tr><th>Навык</th><th>Мастерство</th></tr></thead><tbody>${weakRows}</tbody></table>

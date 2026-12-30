@@ -84,7 +84,7 @@ describe('план репетитора', () => {
   it('при идеальной диагностике — план закрепления из C2, D2, F4', () => {
     const plan = buildTutorPlan(makeState());
     expect(plan.basedOnDiagnostic).toBe(true);
-    expect(plan.modules.map((m) => m.skillId)).toEqual(['C2', 'D2', 'F4']);
+    expect(plan.modules.map((m) => m.skillId)).toEqual(['C2', 'D2', 'F4', 'F5', 'F6']);
     expect(plan.modules.every((m) => m.diagnosticLabel === 'закрепление')).toBe(true);
     expect(plan.current?.skillId).toBe('C2');
     expect(plan.currentAction).toBe('lesson');
@@ -95,7 +95,7 @@ describe('план репетитора', () => {
     const weak = all.filter((s) => !['B1', 'C1', 'C2'].includes(s));
     const state = makeState(weak, ['C2']); // B1 и C1 — пробелы (0), C2 — частично (0.5)
     const plan = buildTutorPlan(state);
-    expect(plan.modules.map((m) => m.skillId)).toEqual(['B1', 'C1', 'C2']);
+    expect(plan.modules.map((m) => m.skillId)).toEqual(['B1', 'C1', 'C2', 'F5', 'F6']);
     expect(plan.modules[0].diagnosticLabel).toBe('пробел');
     expect(plan.modules[2].diagnosticLabel).toBe('частично');
     expect(plan.totalPractice).toBe(
@@ -110,7 +110,7 @@ describe('план репетитора', () => {
     let plan = buildTutorPlan(state);
     const mod = plan.modules[0];
     expect(mod.skillId).toBe('B1');
-    expect(mod.practiceTasks.length).toBe(3);
+    expect(mod.practiceTasks.length).toBe(4);
     expect(moduleAction(mod)).toBe('lesson');
     expect(isModuleDone(state, 'B1', mod.practiceIds)).toBe(false);
 
@@ -124,7 +124,7 @@ describe('план репетитора', () => {
     expect(plan.currentAction).toBe('practice');
 
     // решаем первую задачу
-    const [p1, p2, p3] = plan.modules[0].practiceIds;
+    const [p1, p2, p3, p4] = plan.modules[0].practiceIds;
     state = {
       ...state,
       practice: {
@@ -153,7 +153,7 @@ describe('план репетитора', () => {
     expect(plan.modules[0].solvedCount).toBe(2);
     expect(isModuleDone(state, 'B1', plan.modules[0].practiceIds)).toBe(false);
 
-    // решаем третью — модуль пройден
+    // решаем третью — модуль ещё не пройден
     state = {
       ...state,
       practice: {
@@ -164,10 +164,24 @@ describe('план репетитора', () => {
       },
     };
     plan = buildTutorPlan(state);
+    expect(plan.modules[0].solvedCount).toBe(3);
+    expect(isModuleDone(state, 'B1', plan.modules[0].practiceIds)).toBe(false);
+
+    // решаем четвёртую — модуль пройден
+    state = {
+      ...state,
+      practice: {
+        attempts: {
+          ...state.practice.attempts,
+          [p4]: { tries: 1, solved: true, hintsUsed: 0, updatedAt: 4 },
+        },
+      },
+    };
+    plan = buildTutorPlan(state);
     expect(isModuleDone(state, 'B1', plan.modules[0].practiceIds)).toBe(true);
     expect(plan.modules[0].status).toBe('done');
     expect(plan.doneCount).toBe(1);
-    expect(plan.allDone).toBe(true);
-    expect(plan.current).toBeNull();
+    expect(plan.allDone).toBe(false);
+    expect(plan.current?.skillId).toBe('F5');
   });
 });

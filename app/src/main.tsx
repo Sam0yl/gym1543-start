@@ -27,6 +27,21 @@ const updateSW = registerSW({
 });
 setUpdateFn(updateSW);
 
+// Skip-link не должен менять hash (иначе ломается hash-роутинг): просто фокусируем main
+document.addEventListener('click', (e) => {
+  const target = e.target as HTMLElement | null;
+  const link = target?.closest?.('.a11y-skip-link') as HTMLAnchorElement | null;
+  if (!link) return;
+  e.preventDefault();
+  const main = document.querySelector('main');
+  if (main) {
+    if (!main.id) main.id = 'main';
+    main.setAttribute('tabindex', '-1');
+    main.focus({ preventScroll: true });
+    main.scrollIntoView({ block: 'start' });
+  }
+});
+
 const rootEl = document.getElementById('root');
 if (rootEl) {
   createRoot(rootEl).render(

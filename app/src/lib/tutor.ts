@@ -193,6 +193,24 @@ export function buildTutorPlan(state: AppState): TutorPlan {
     summary = `По диагностике требуют работы ${weak.length} ${plural(weak.length, 'навык', 'навыка', 'навыков')}: ${gaps} ${plural(gaps, 'пробел', 'пробела', 'пробелов')} и ${partial} ${plural(partial, 'тема', 'темы', 'тем')} с частичным результатом. Порядок — от самых слабых тем к сильным; устное доказательство (C2) — в приоритете для математического класса.`;
   }
 
+  // Дополнительные темы физики 7 класса (F5 — работа/мощность/энергия, F6 — теплота),
+  // которых нет в диагностике: добавляем в план, чтобы они не оставались «за бортом».
+  const physicsExtra = ['F5', 'F6'];
+  for (const sid of physicsExtra) {
+    if (modules.some((m) => m.skillId === sid)) continue;
+    const meta = SKILLS[sid];
+    const m = makeModule(sid, modules.length + 1, {
+      diagnosticLabel: weak.length === 0 ? 'закрепление' : state.profile.track === 'math' ? 'физика' : 'физ-хим',
+      diagnosticNote:
+        weak.length === 0
+          ? 'Дополнительные темы физики: работа, мощность, энергия и тепловые явления'
+          : 'Дополнительно для физики: работа, мощность, энергия и тепловые явления (в диагностике этих тем нет)',
+      skillTitle: meta?.title,
+      block: meta?.block,
+    });
+    if (m) modules.push(m);
+  }
+
   // Статусы: первый незавершённый модуль — current
   const firstUndone = modules.findIndex(
     (m) => !isModuleDone(state, m.skillId, m.practiceIds),

@@ -1,7 +1,25 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createInitialState } from './storage';
-import { parseBackup, parseBackupFull, serializeBackup } from './backup';
+import { applyBackupExtras, parseBackup, parseBackupFull, serializeBackup } from './backup';
 import type { BackupExtras } from './backup';
+
+function makeStorage(initial: Record<string, string> = {}): Storage {
+  const map = new Map(Object.entries(initial));
+  return {
+    get length() {
+      return map.size;
+    },
+    clear: () => map.clear(),
+    getItem: (k: string) => (map.has(k) ? map.get(k)! : null),
+    key: (i: number) => Array.from(map.keys())[i] ?? null,
+    removeItem: (k: string) => {
+      map.delete(k);
+    },
+    setItem: (k: string, v: string) => {
+      map.set(k, String(v));
+    },
+  } as Storage;
+}
 
 describe('резервная копия с дополнительными данными', () => {
   const extras: BackupExtras = {
@@ -56,5 +74,48 @@ describe('резервная копия с дополнительными дан
     expect(parseBackupFull(raw)?.extras).toBeNull();
     expect(parseBackup('{"state":{"version":99}}')).toBeNull();
     expect(parseBackupFull('not json')).toBeNull();
+  });
+
+  it('applyBackupExtras восстанавливает русский, теорию, время, заметки, настройки и все профили', () => {
+    const mock = makeStorage({
+      'gym1543-start:parent': JSON.stringify({ pin: '4321', goal: 'старая', notes: [] }),
+    });
+    vi.stubGlobal('localStorage', mock);
+    try {
+      applyBackupExtras(extras);
+      expect(mock.getItem('gym1543-start:russian')).toBe(extras.russian);
+      expect(mock.getItem('gym1543-start:theory')).toBe(extras.theory);
+      expect(mock.getItem('gym1543-start:timing')).toBe(extras.timing);
+      const parent = JSON.parse(mock.getItem('gym1543-start:parent') || '{}');
+      expect(parent.pin).toBe('4321');
+      expect(parent.goal).toBe('Написать пробник');
+      expect(parent.notes).toHaveLength(1);
+      const prefs = JSON.parse(mock.getItem('gym1543-start:prefs') || '{}');
+      expect(prefs).toEqual({ theme: 'dark', font: 'large' });
+      expect(mock.getItem('gym1543-start:active-profile')).toBe('p2');
+      const list = JSON.parse(mock.getItem('gym1543-start:profiles') || '[]');
+      expect(list.map((p: { id: string }) => p.id)).toEqual(['default', 'p2']);
+      const defaultState = JSON.parse(mock.getItem('gym1543-start:v1') || '{}');
+      const childState = JSON.parse(mock.getItem('gym1543-start:v1:profile:p2') || '{}');
+      expect(defaultState.profile.name).toBe('Иван');
+      expect(childState.profile.name).toBe('Второй');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('applyBackupExtras устойчив к пустым и повреждённым extras', () => {
+    const mock = makeStorage();
+    vi.stubGlobal('localStorage', mock);
+    try {
+      applyBackupExtras(null);
+      applyBackupExtras({ russian: 'not json', profiles: { list: [], activeId: 'x', states: {} } });
+      expect(mock.getItem('gym1543-start:russian')).toBeNull();
+      const list = JSON.parse(mock.getItem('gym1543-start:profiles') || '[]');
+      expect(list.some((p: { id: string }) => p.id === 'default')).toBe(true);
+      expect(mock.getItem('gym1543-start:active-profile')).toBe('default');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

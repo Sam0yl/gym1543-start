@@ -167,6 +167,14 @@ export function Report({
               <span>Всего времени в тренажёре</span>
               <b>{report.timeTotalSec > 0 ? `${Math.round(report.timeTotalSec / 60)} мин` : '—'}</b>
             </li>
+            <li>
+              <span>Аудио-диктантов проверено</span>
+              <b>{report.dictationsDone}</b>
+            </li>
+            <li>
+              <span>Карточек теории усвоено</span>
+              <b>{report.theoryMastered}</b>
+            </li>
           </ul>
         </section>
 

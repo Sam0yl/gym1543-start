@@ -136,7 +136,7 @@ describe('банк задач', () => {
   });
 
   it('каждый аналог — тренировочный: 3 подсказки, разбор, заголовок', () => {
-    expect(ANALOG_TASKS.length).toBeGreaterThanOrEqual(62);
+    expect(ANALOG_TASKS.length).toBeGreaterThanOrEqual(85);
     for (const t of ANALOG_TASKS) {
       expect(t.origin, t.id).toBe('analog');
       expect(t.source.startsWith('Аналог'), t.id).toBe(true);
