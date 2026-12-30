@@ -1,0 +1,95 @@
+import { describe, expect, it } from 'vitest';
+import { ANALOG_SKILL_ORDER, ANALOG_TASKS, filterAnalogs } from './analogs';
+import { SKILLS } from './skills';
+import { MATH_COUNT, TASKS } from './tasks';
+import { checkNumeric } from '../lib/numeric';
+
+const ALL = [...TASKS, ...ANALOG_TASKS];
+
+describe('банк задач', () => {
+  it('в диагностике 13 задач по математике и 4 по физике', () => {
+    expect(TASKS).toHaveLength(17);
+    expect(MATH_COUNT).toBe(13);
+    expect(TASKS.filter((t) => t.subject === 'physics')).toHaveLength(4);
+  });
+
+  it('все id уникальны', () => {
+    const ids = ALL.map((t) => t.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('у каждой задачи есть навык из карты и корректные поля', () => {
+    for (const t of ALL) {
+      expect(SKILLS[t.skill], `навык ${t.skill} у ${t.id}`).toBeDefined();
+      expect(t.prompt.length).toBeGreaterThan(10);
+      expect(t.answerDisplay.length).toBeGreaterThan(0);
+      expect(t.solution.length).toBeGreaterThanOrEqual(2);
+      expect(t.takeaway.length).toBeGreaterThan(10);
+      if (t.kind === 'numeric') {
+        expect(t.numeric, `numeric у ${t.id}`).toBeDefined();
+        expect(Number.isFinite(t.numeric!.value)).toBe(true);
+        expect(t.numeric!.tolerance).toBeGreaterThan(0);
+      }
+      if (t.kind === 'choice') {
+        expect(t.options && t.options.length >= 2, `options у ${t.id}`).toBe(true);
+        expect(t.correctIndex).toBeGreaterThanOrEqual(0);
+        expect(t.correctIndex).toBeLessThan(t.options!.length);
+      }
+      if (t.kind === 'open') {
+        expect(t.open?.criteria.length, `criteria у ${t.id}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('числовые ответы диагностики принимаются чекером в разных записях', () => {
+    for (const t of TASKS) {
+      if (t.kind !== 'numeric' || !t.numeric) continue;
+      const v = t.numeric.value;
+      const variants = [
+        String(v).replace('.', ','),
+        String(v).replace('.', '.'),
+        String(v),
+      ];
+      expect(
+        variants.some((s) => checkNumeric(s, v, t.numeric!.tolerance)),
+        `ответ для ${t.id}: ${v}`,
+      ).toBe(true);
+    }
+  });
+
+  it('каждый аналог — тренировочный: 3 подсказки, разбор, заголовок', () => {
+    expect(ANALOG_TASKS.length).toBeGreaterThanOrEqual(35);
+    for (const t of ANALOG_TASKS) {
+      expect(t.origin, t.id).toBe('analog');
+      expect(t.source.startsWith('Аналог'), t.id).toBe(true);
+      expect(t.title && t.title.length > 2, t.id).toBe(true);
+      expect(t.hints?.length, `hints у ${t.id}`).toBe(3);
+      expect(t.kind === 'numeric' || t.kind === 'choice', `вид ${t.id}`).toBe(true);
+    }
+  });
+
+  it('навыки аналогов упорядочены и каждый используется', () => {
+    const used = new Set(ANALOG_TASKS.map((t) => t.skill));
+    for (const s of used) {
+      expect(ANALOG_SKILL_ORDER.includes(s), `навык ${s}`).toBe(true);
+      expect(SKILLS[s]).toBeDefined();
+    }
+    // у каждого навыка из порядка есть хотя бы одна задача
+    for (const s of ANALOG_SKILL_ORDER) {
+      expect(ANALOG_TASKS.some((t) => t.skill === s), `нет аналогов для ${s}`).toBe(true);
+    }
+  });
+
+  it('фильтр по навыку возвращает только его задачи, по блоку — только блок', () => {
+    const bySkill = filterAnalogs({ block: 'all', skill: 'A4' });
+    expect(bySkill.length).toBe(2);
+    expect(bySkill.every((t) => t.skill === 'A4')).toBe(true);
+
+    const byBlock = filterAnalogs({ block: 'physics', skill: null });
+    expect(byBlock.length).toBeGreaterThanOrEqual(6);
+    expect(byBlock.every((t) => t.block === 'physics')).toBe(true);
+
+    const all = filterAnalogs({ block: 'all', skill: null });
+    expect(all).toHaveLength(ANALOG_TASKS.length);
+  });
+});

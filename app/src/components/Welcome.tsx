@@ -1,0 +1,402 @@
+import { useState } from 'react';
+import { ANALOG_TASKS } from '../data/analogs';
+import { SKILLS, TRACKS } from '../data/skills';
+import { TASKS } from '../data/tasks';
+import type { AppState, TrackId } from '../data/types';
+import type { DiagnosticResult } from '../lib/score';
+import { formatDate, formatDuration } from '../lib/storage';
+import { Brand } from './Brand';
+import {
+  IconArrowRight,
+  IconCheck,
+  IconClock,
+  IconInfo,
+  IconList,
+  IconPen,
+  IconSpark,
+  IconTarget,
+} from './Icons';
+
+const TRACK_IDS: TrackId[] = ['math', 'physchem', 'both'];
+
+const STEPS = [
+  {
+    icon: <IconPen size={20} />,
+    title: 'Решаешь 13 задач по математике',
+    text: 'Алгебра, текстовые, геометрия и логика — реальные задачи экзаменов 2019–2025 годов. Любую можно пропустить.',
+  },
+  {
+    icon: <IconTarget size={20} />,
+    title: 'Затем 4 задачи по физике',
+    text: 'Демоверсия прошлых лет: механика, давление, Архимед и качественный вопрос. Между частями можно сделать перерыв.',
+  },
+  {
+    icon: <IconCheck size={20} />,
+    title: 'Честно оцениваешь развёрнутые ответы',
+    text: 'Доказательство и качественную задачу сверяешь с эталоном и чек-листом: полностью, частично или не решил.',
+  },
+  {
+    icon: <IconSpark size={20} />,
+    title: 'Получаешь разбор и маршрут',
+    text: 'По каждой задаче — пошаговое решение, ловушки и главная идея. По навыкам — что освоено и что подтянуть. А в тренажёре — похожие задачи для отработки.',
+  },
+];
+
+export function Welcome({
+  state,
+  result,
+  onStart,
+  onResume,
+  onOpenResults,
+  onOpenReview,
+  onOpenPlan,
+  onOpenPractice,
+  onProfileChange,
+}: {
+  state: AppState;
+  result: DiagnosticResult;
+  onStart: () => void;
+  onResume: () => void;
+  onOpenResults: () => void;
+  onOpenReview: () => void;
+  onOpenPlan: () => void;
+  onOpenPractice: () => void;
+  onProfileChange: (patch: Partial<AppState['profile']>) => void;
+}) {
+  const diag = state.diagnostic;
+  const [confirm, setConfirm] = useState(false);
+  const inProgress = Boolean(diag.startedAt) && !diag.completed;
+  const completed = diag.completed;
+  const name = state.profile.name.trim();
+  const solvedAnalogs = ANALOG_TASKS.filter(
+    (t) => state.practice.attempts[t.id]?.solved,
+  ).length;
+
+  return (
+    <div className="screen">
+      <header className="topbar">
+        <Brand />
+        {completed && (
+          <div className="topbar-actions">
+            <button className="btn btn-ghost btn-sm" onClick={onOpenReview}>
+              Разбор
+            </button>
+            <button className="btn btn-ghost btn-sm" onClick={onOpenResults}>
+              Результаты
+            </button>
+          </div>
+        )}
+      </header>
+
+      <main className="container">
+        {!inProgress && !completed && (
+          <>
+            <section className="hero">
+              <span className="eyebrow">Входная диагностика · 7 → 8 класс</span>
+              <h1 className="display">
+                Сначала — понять, <em>с чего начать</em>
+              </h1>
+              <p className="lead">
+                17 задач из реальных экзаменов 1543 прошлых лет: 13 по
+                математике и 4 по физике. Без оценок и подсказок — честный срез
+                и подробный разбор каждой задачи.
+              </p>
+              <div className="meta-row">
+                <span className="meta-chip">
+                  <IconList size={16} /> 17 задач
+                </span>
+                <span className="meta-chip">
+                  <IconClock size={16} /> ≈ 75 минут
+                </span>
+                <span className="meta-chip">можно с перерывом</span>
+                <span className="meta-chip">телефон · планшет · ПК</span>
+              </div>
+            </section>
+
+            <section className="card card-pad welcome-setup">
+              <label className="field">
+                <span className="field-label">
+                  Как тебя зовут? <span className="muted">(необязательно)</span>
+                </span>
+                <input
+                  className="input"
+                  value={state.profile.name}
+                  onChange={(e) => onProfileChange({ name: e.target.value })}
+                  placeholder="Имя"
+                  maxLength={40}
+                  autoComplete="off"
+                />
+              </label>
+
+              <div className="field">
+                <span className="field-label">Куда готовимся?</span>
+                <div className="segmented" role="group" aria-label="Выбор трека">
+                  {TRACK_IDS.map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className={`seg-btn ${
+                        state.profile.track === id ? 'active' : ''
+                      }`}
+                      aria-pressed={state.profile.track === id}
+                      onClick={() => onProfileChange({ track: id })}
+                    >
+                      {TRACKS[id].short}
+                    </button>
+                  ))}
+                </div>
+                <p className="field-hint">{TRACKS[state.profile.track].hint}</p>
+              </div>
+
+              <button
+                className="btn btn-primary btn-lg btn-block"
+                onClick={onStart}
+              >
+                Начать диагностику <IconArrowRight size={20} />
+              </button>
+              <p className="micro">
+                Ответы сохраняются на устройстве. Можно закрыть приложение и
+                продолжить с того же места.
+              </p>
+            </section>
+
+            <section className="how">
+              <h2 className="section-title">Как устроена диагностика</h2>
+              <div className="steps3">
+                {STEPS.map((s, i) => (
+                  <div className="step-card" key={s.title}>
+                    <div className="step-num">{i + 1}</div>
+                    <div className="step-icon">{s.icon}</div>
+                    <h3>{s.title}</h3>
+                    <p>{s.text}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <div className="notes-grid">
+              <div className="note note-info">
+                <IconInfo size={20} />
+                <div>
+                  <b>Ошибки здесь полезны.</b> Это не экзамен и не оценка. Цель —
+                  карта навыков: что уже получается, а что стоит подтянуть в
+                  первую очередь.
+                </div>
+              </div>
+              <div className="note">
+                <div>
+                  <b>Родителю.</b> Диагностика занимает 60–75 минут; при
+                  необходимости можно сделать перерыв — ответы сохраняются.
+                  Результат — не приговор, а план на две недели и список тем для
+                  первого этапа занятий.
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+
+        {inProgress && (
+          <>
+            <section className="hero compact">
+              <span className="eyebrow">Диагностика в процессе</span>
+              <h1 className="display h2">
+                {name ? `${name}, продолжим?` : 'Продолжим с того же места'}
+              </h1>
+              <p className="lead">
+                Ответы уже сохранены. Можно вернуться в любой момент — с телефона,
+                планшета или компьютера.
+              </p>
+            </section>
+
+            <section className="card card-pad">
+              <div className="progress-head">
+                <span className="progress-title">
+                  Задача {Math.min(diag.currentIndex + 1, TASKS.length)} из{' '}
+                  {TASKS.length}
+                </span>
+                <span className="muted">
+                  {formatDuration(diag.timeSpentSec)} в деле
+                </span>
+              </div>
+              <div className="progress">
+                <div
+                  className="progress-bar"
+                  style={{ width: `${(diag.currentIndex / TASKS.length) * 100}%` }}
+                />
+              </div>
+              {(() => {
+                const t = TASKS[Math.min(diag.currentIndex, TASKS.length - 1)];
+                return (
+                  <div className="resume-next">
+                    <span className="pill">
+                      {t.subject === 'math' ? 'Математика' : 'Физика'}
+                    </span>
+                    <span>
+                      {SKILLS[t.skill]?.title} · {t.source}
+                    </span>
+                  </div>
+                );
+              })()}
+              <div className="btn-row">
+                <button className="btn btn-primary btn-lg" onClick={onResume}>
+                  Продолжить <IconArrowRight size={20} />
+                </button>
+                <button
+                  className="btn btn-secondary btn-lg"
+                  onClick={() => setConfirm(true)}
+                >
+                  Начать заново
+                </button>
+              </div>
+              {confirm && (
+                <div className="confirm-box">
+                  <p>
+                    Начать диагностику заново? Все ответы и время будут
+                    сброшены.
+                  </p>
+                  <div className="btn-row">
+                    <button
+                      className="btn btn-danger btn-sm"
+                      onClick={() => {
+                        setConfirm(false);
+                        onStart();
+                      }}
+                    >
+                      Да, начать заново
+                    </button>
+                    <button
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => setConfirm(false)}
+                    >
+                      Отмена
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+          </>
+        )}
+
+        {completed && (
+          <>
+            <section className="hero compact">
+              <span className="eyebrow">
+                Диагностика завершена · {formatDate(diag.finishedAt)}
+              </span>
+              <h1 className="display h2">
+                {name ? `Отличный старт, ${name}!` : 'Диагностика завершена'}
+              </h1>
+              <p className="lead">
+                Каждая задача разобрана, навыки отмечены на карте. Начни с
+                разбора ошибок — а затем переходи к первым урокам маршрута.
+              </p>
+            </section>
+
+            <div className="dash-grid">
+              <section className="card card-pad score-card">
+                <div className="score-num">
+                  {formatScore(result.totalScore)}{' '}
+                  <span>/ {result.totalMax}</span>
+                </div>
+                <div className="score-label">баллов за диагностику</div>
+                <div className="blocks-mini">
+                  {result.blocks.map((b) => (
+                    <div className="blocks-mini-row" key={b.id}>
+                      <span className="blocks-mini-title">{b.short}</span>
+                      <div className="bar">
+                        <div
+                          className={`bar-fill level-${b.level}`}
+                          style={{ width: `${b.pct}%` }}
+                        />
+                      </div>
+                      <span className="blocks-mini-score">
+                        {formatScore(b.score)}/{b.max}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div className="dash-meta">
+                  <IconClock size={16} />{' '}
+                  {formatDuration(result.timeSpentSec)} · верно{' '}
+                  {result.counts.correct} из {result.totalMax}
+                </div>
+              </section>
+
+              <section className="card card-pad dash-actions">
+                <h3 className="card-title">Что дальше</h3>
+                <button
+                  className="btn btn-primary btn-lg btn-block"
+                  onClick={onOpenReview}
+                >
+                  Разобрать задачи <IconArrowRight size={20} />
+                </button>
+                <button
+                  className="btn btn-secondary btn-lg btn-block"
+                  onClick={onOpenPractice}
+                >
+                  Тренажёр: похожие задачи
+                  {solvedAnalogs > 0 && (
+                    <span className="btn-count">
+                      {solvedAnalogs}/{ANALOG_TASKS.length}
+                    </span>
+                  )}
+                </button>
+                <button
+                  className="btn btn-secondary btn-lg btn-block"
+                  onClick={onOpenResults}
+                >
+                  Результаты и треки
+                </button>
+                <button
+                  className="btn btn-secondary btn-lg btn-block"
+                  onClick={onOpenPlan}
+                >
+                  План на 2 недели
+                </button>
+                <button
+                  className="btn btn-ghost btn-sm btn-block"
+                  onClick={() => setConfirm(true)}
+                >
+                  Пройти диагностику заново
+                </button>
+                {confirm && (
+                  <div className="confirm-box">
+                    <p>
+                      Пройти заново? Ответы, оценки и разбор будут удалены.
+                    </p>
+                    <div className="btn-row">
+                      <button
+                        className="btn btn-danger btn-sm"
+                        onClick={() => {
+                          setConfirm(false);
+                          onStart();
+                        }}
+                      >
+                        Да, начать заново
+                      </button>
+                      <button
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => setConfirm(false)}
+                      >
+                        Отмена
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </section>
+            </div>
+          </>
+        )}
+      </main>
+
+      <footer className="footer">
+        <span>1543 · Старт · версия 0.1</span>
+        <span>Первый этап: диагностика и разбор</span>
+      </footer>
+    </div>
+  );
+}
+
+function formatScore(v: number): string {
+  return Number.isInteger(v) ? String(v) : v.toFixed(1).replace('.', ',');
+}
