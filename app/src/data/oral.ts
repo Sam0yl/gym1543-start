@@ -53,6 +53,50 @@ export const ORAL_TICKETS: OralTicket[] = [
       ...LESSONS.B2.oralQuestions,
     ],
   },
+  {
+    id: 'oral-geo2',
+    title: 'Билет 4 · Углы и равнобедренный треугольник',
+    subtitle: 'Углы в треугольнике + цепочка равнобедренных треугольников',
+    minutes: 40,
+    taskIds: ['m10', 'an-C1-2'],
+    questions: [
+      ...LESSONS.C1.oralQuestions,
+      LESSONS.C2.oralQuestions[0],
+    ],
+  },
+  {
+    id: 'oral-word',
+    title: 'Билет 5 · Текстовые задачи и проценты',
+    subtitle: 'Средние по группам + проценты и пары',
+    minutes: 40,
+    taskIds: ['m9', 'mk-2023-7'],
+    questions: [
+      ...LESSONS.B5.oralQuestions,
+      LESSONS.B1.oralQuestions[1],
+    ],
+  },
+  {
+    id: 'oral-logic',
+    title: 'Билет 6 · Числа и логика',
+    subtitle: 'Доказательство с парами чисел + включения-исключения',
+    minutes: 40,
+    taskIds: ['mk-2023-6', 'an-D4-1'],
+    questions: [
+      ...LESSONS.D2.oralQuestions,
+      LESSONS.D4.oralQuestions[0],
+    ],
+  },
+  {
+    id: 'oral-phys2',
+    title: 'Билет 7 · Физика: Архимед и плотность',
+    subtitle: 'Плавание детали в смеси жидкостей + плотность льда',
+    minutes: 40,
+    taskIds: ['p4', 'an-F4-3'],
+    questions: [
+      ...LESSONS.F4.oralQuestions,
+      LESSONS.F3.oralQuestions[0],
+    ],
+  },
 ];
 
 export function getOralTicket(id: string): OralTicket | undefined {

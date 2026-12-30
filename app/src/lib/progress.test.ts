@@ -93,15 +93,49 @@ describe('практика → повторение → журнал ошибо�
 });
 
 describe('пробники и устные билеты', () => {
-  it('два пробника: 8 задач и 120 минут у каждого', () => {
-    expect(MOCKS).toHaveLength(2);
-    for (const m of MOCKS) {
-      expect(m.taskIds).toHaveLength(8);
-      expect(m.durationMin).toBe(120);
-      expect(getMockTasks(m)).toHaveLength(8);
+  it('четыре пробника: три письменных (8 задач, 120 минут) и физический (6 задач, 45 минут)', () => {
+    expect(MOCKS).toHaveLength(4);
+    for (const id of ['mock-1', 'mock-2023', 'mock-2']) {
+      const m = getMock(id)!;
+      expect(m.taskIds, id).toHaveLength(8);
+      expect(m.durationMin, id).toBe(120);
+      expect(getMockTasks(m), id).toHaveLength(8);
     }
+    const mphys = getMock('mock-phys')!;
+    expect(mphys.taskIds).toHaveLength(6);
+    expect(mphys.durationMin).toBe(45);
+    expect(getMockTasks(mphys)).toHaveLength(6);
+    // все задачи физического пробника — из банка физики и с автопроверкой
+    expect(getMockTasks(mphys).every((t) => t.subject === 'physics' && t.kind === 'numeric')).toBe(true);
     const m2023 = getMock('mock-2023')!;
     expect(getMockTasks(m2023).filter((t) => t.kind === 'open')).toHaveLength(2);
+  });
+
+  it('новые пробники (№ 2 и физический) решаются на полный балл', () => {
+    for (const id of ['mock-2', 'mock-phys']) {
+      const mock = getMock(id)!;
+      const answers: Record<string, Answer> = {};
+      const selfChecks: Record<string, SelfScore> = {};
+      for (const t of getMockTasks(mock)) {
+        if (t.kind === 'numeric') answers[t.id] = { raw: String(t.numeric!.value).replace('.', ',') };
+        else if (t.kind === 'choice') answers[t.id] = { choice: t.correctIndex };
+        else selfChecks[t.id] = 1;
+      }
+      const attempt: MockAttempt = {
+        mockId: id,
+        startedAt: 0,
+        deadlineAt: mock.durationMin * 60 * 1000,
+        phase: 'done',
+        currentIndex: 0,
+        answers,
+        selfChecks,
+        finishedAt: 1,
+        timeSpentSec: 600,
+      };
+      const res = scoreMock(mock, attempt);
+      expect(res.score, id).toBe(res.max);
+      expect(res.level, id).toBe('high');
+    }
   });
 
   it('полностью верный пробник 2023 даёт 8 из 8', () => {
@@ -137,7 +171,8 @@ describe('пробники и устные билеты', () => {
   });
 
   it('все задачи устных билетов существуют', () => {
-    expect(ORAL_TICKETS.length).toBeGreaterThanOrEqual(3);
+    expect(ORAL_TICKETS.length).toBeGreaterThanOrEqual(7);
+    expect(new Set(ORAL_TICKETS.map((t) => t.id)).size).toBe(ORAL_TICKETS.length);
     for (const t of ORAL_TICKETS) {
       expect(t.taskIds.length).toBeGreaterThanOrEqual(2);
       for (const id of t.taskIds) {
