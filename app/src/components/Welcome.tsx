@@ -3,7 +3,9 @@ import { ANALOG_TASKS } from '../data/analogs';
 import { SKILLS, TRACKS } from '../data/skills';
 import { TASKS } from '../data/tasks';
 import type { AppState, TrackId } from '../data/types';
+import { currentStreak } from '../lib/activity';
 import { activeJournalEntries } from '../lib/journal';
+import { computeMastery } from '../lib/mastery';
 import { dueReviewItems } from '../lib/review';
 import type { DiagnosticResult } from '../lib/score';
 import { formatDate, formatDuration } from '../lib/storage';
@@ -63,6 +65,8 @@ export function Welcome({
   onOpenOral,
   onOpenReviewQueue,
   onOpenJournal,
+  onOpenToday,
+  onOpenMastery,
   onResetDiagnostic,
   onProfileChange,
 }: {
@@ -79,6 +83,8 @@ export function Welcome({
   onOpenOral: () => void;
   onOpenReviewQueue: () => void;
   onOpenJournal: () => void;
+  onOpenToday: () => void;
+  onOpenMastery: () => void;
   onResetDiagnostic: () => void;
   onProfileChange: (patch: Partial<AppState['profile']>) => void;
 }) {
@@ -93,6 +99,8 @@ export function Welcome({
   const tutorPlan = completed ? buildTutorPlan(state) : null;
   const dueReviewCount = dueReviewItems(state.review.items, Date.now()).length;
   const activeErrors = activeJournalEntries(state.journal.entries).length;
+  const streak = currentStreak(state.activity);
+  const masteryAvg = completed ? computeMastery(state).average : 0;
 
   const landingInfo = (
     <>
@@ -393,6 +401,17 @@ export function Welcome({
                 <h3 className="card-title">Что дальше</h3>
                 <button
                   className="btn btn-primary btn-lg btn-block"
+                  onClick={onOpenToday}
+                >
+                  План на сегодня
+                  {streak > 0 && (
+                    <span className="btn-count btn-count-streak">
+                      серия {streak} {plural(streak, 'день', 'дня', 'дней')}
+                    </span>
+                  )}
+                </button>
+                <button
+                  className="btn btn-secondary btn-lg btn-block"
                   onClick={onOpenTutor}
                 >
                   Режим репетитора: мой план{' '}
@@ -401,6 +420,12 @@ export function Welcome({
                       {tutorPlan.doneCount}/{tutorPlan.total}
                     </span>
                   )}
+                </button>
+                <button
+                  className="btn btn-secondary btn-lg btn-block"
+                  onClick={onOpenMastery}
+                >
+                  Карта мастерства · {masteryAvg}%
                 </button>
                 <button
                   className="btn btn-secondary btn-lg btn-block"
@@ -511,4 +536,12 @@ export function Welcome({
 
 function formatScore(v: number): string {
   return Number.isInteger(v) ? String(v) : v.toFixed(1).replace('.', ',');
+}
+
+function plural(n: number, one: string, few: string, many: string): string {
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  if (mod10 === 1 && mod100 !== 11) return one;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
+  return many;
 }

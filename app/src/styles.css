@@ -4939,6 +4939,374 @@ p {
   }
 }
 
+/* ───────────────────────────── План на сегодня ───────────────────────────── */
+
+.btn-count-streak {
+  background: var(--orange-soft);
+  color: var(--orange-ink);
+}
+
+.today-progress-card {
+  margin-top: 4px;
+}
+
+.today-progress-hint {
+  margin-top: 10px;
+}
+
+.today-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.today-step {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-left: 4px solid #d9d4c8;
+}
+
+.today-step.done {
+  border-left-color: var(--green);
+  background: linear-gradient(120deg, #ffffff 0%, #f6fbf8 100%);
+}
+
+.today-step-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.today-step-icon {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--blue-soft);
+  color: var(--blue);
+  display: grid;
+  place-items: center;
+}
+
+.today-step.done .today-step-icon {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.today-step-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.today-step-body h2 {
+  margin: 7px 0 4px;
+  font-family: var(--font-display);
+  font-size: clamp(20px, 3vw, 25px);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+.today-step-body p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+.today-step-done {
+  flex: 0 0 auto;
+}
+
+.today-step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-left: 52px;
+}
+
+.today-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.today-side-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.today-side-icon {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--blue-soft);
+  color: var(--blue);
+  display: grid;
+  place-items: center;
+}
+
+.today-side-card h2 {
+  margin: 7px 0 4px;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+.today-side-card p {
+  margin: 0 0 10px;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.today-data-card {
+  margin-top: 14px;
+}
+
+.today-data-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.today-data-head h2 {
+  margin: 7px 0 4px;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+.today-data-head p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.today-data-actions {
+  align-items: center;
+}
+
+.today-reset-btn {
+  color: var(--red) !important;
+  margin-left: auto;
+}
+
+.today-reset-btn:hover {
+  background: var(--red-soft) !important;
+}
+
+.today-data-msg {
+  margin: 10px 0 0;
+  padding: 9px 12px;
+  border-radius: 11px;
+  background: var(--green-soft);
+  color: #1d4d39;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.today-data-msg.error {
+  background: var(--red-soft);
+  color: #7b3a2e;
+}
+
+/* ───────────────────────────── Карта мастерства ───────────────────────────── */
+
+.mastery-summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mastery-big-num {
+  font-family: var(--font-display);
+  font-size: 54px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--navy);
+}
+
+.mastery-big-label {
+  margin: 4px 0 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.mastery-big-bar {
+  height: 10px;
+}
+
+.mastery-counters {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.mastery-counter {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.mastery-counter b {
+  font-size: 20px;
+  font-weight: 750;
+  color: var(--navy);
+  font-variant-numeric: tabular-nums;
+}
+
+.mastery-counter span {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.mastery-block {
+  margin-top: 26px;
+}
+
+.mastery-skill-list {
+  overflow: hidden;
+}
+
+.mastery-skill {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.mastery-skill:last-child {
+  border-bottom: 0;
+}
+
+.mastery-skill-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 8px;
+}
+
+.mastery-skill-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mastery-skill-title b {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.mastery-skill-score {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+.mastery-skill-score > span {
+  min-width: 44px;
+  text-align: right;
+  font-size: 16px;
+  font-weight: 750;
+  color: var(--navy);
+  font-variant-numeric: tabular-nums;
+}
+
+.mastery-skill-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.mastery-skill-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.mastery-skill-meta .ok {
+  color: var(--green);
+  font-weight: 650;
+}
+
+.diag-none {
+  background: #efede6;
+  color: var(--muted);
+}
+
+.bar-fill.level-none {
+  background: #d9d5cb;
+}
+
+@media (min-width: 700px) {
+  .today-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .mastery-summary-card {
+    flex-direction: row;
+    align-items: center;
+    gap: 28px;
+  }
+
+  .mastery-big {
+    flex: 1 1 46%;
+  }
+
+  .mastery-counters {
+    flex: 1 1 54%;
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .today-step-actions {
+    padding-left: 0;
+  }
+
+  .today-step-actions .btn {
+    width: 100%;
+  }
+
+  .today-reset-btn {
+    margin-left: 0;
+  }
+
+  .mastery-skill {
+    padding: 12px 14px;
+  }
+
+  .mastery-skill-score .btn {
+    padding: 6px 9px;
+    font-size: 12.5px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

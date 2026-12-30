@@ -1,4 +1,12 @@
-import type { AppState, PracticeAttempt, SelfScore } from '../data/types';
+import type {
+  ActivityState,
+  AppState,
+  MockAttempt,
+  OralAttempt,
+  PracticeAttempt,
+  ReviewItem,
+  SelfScore,
+} from '../data/types';
 
 export const STORAGE_KEY = 'gym1543-start:v1';
 
@@ -30,20 +38,78 @@ export function createInitialState(): AppState {
     journal: { entries: {} },
     mocks: { attempts: {} },
     oral: { history: [] },
+    activity: {
+      lastDate: null,
+      streak: 0,
+      bestStreak: 0,
+      totalDays: 0,
+    },
   };
 }
 
-function parseStateExtras(parsed: Partial<AppState>): Pick<
-  AppState,
-  'review' | 'journal' | 'mocks' | 'oral'
-> {
+function isSelfScore(v: unknown): v is SelfScore {
+  return v === 0 || v === 0.5 || v === 1;
+}
+
+function boolMap(obj: unknown): Record<string, boolean> {
+  const out: Record<string, boolean> = {};
+  if (obj && typeof obj === 'object') {
+    for (const [k, v] of Object.entries(obj)) {
+      if (v === true) out[k] = true;
+    }
+  }
+  return out;
+}
+
+/**
+ * Приводит произвольный объект (из localStorage или файла резервной копии)
+ * к валидному AppState. Недостающие/повреждённые поля заменяются значениями
+ * по умолчанию; версия должна быть 1. Возвращает null, если это не наш формат.
+ */
+export function normalizeState(raw: unknown): AppState | null {
+  const base = createInitialState();
+  if (!raw || typeof raw !== 'object') return null;
+  const parsed = raw as Partial<AppState>;
+  if (parsed.version !== 1) return null;
+
+  const profile = parsed.profile ?? base.profile;
+  const diagIn = parsed.diagnostic ?? base.diagnostic;
+
+  const answers =
+    diagIn.answers && typeof diagIn.answers === 'object' ? diagIn.answers : {};
+  const selfChecks: Record<string, SelfScore> = {};
+  if (diagIn.selfChecks && typeof diagIn.selfChecks === 'object') {
+    for (const [k, v] of Object.entries(diagIn.selfChecks)) {
+      if (isSelfScore(v)) selfChecks[k] = v;
+    }
+  }
+
+  const attempts: Record<string, PracticeAttempt> = {};
+  const practiceIn = parsed.practice;
+  if (practiceIn?.attempts && typeof practiceIn.attempts === 'object') {
+    for (const [id, a] of Object.entries(practiceIn.attempts)) {
+      if (!a || typeof a !== 'object') continue;
+      attempts[id] = {
+        tries: typeof a.tries === 'number' && a.tries >= 0 ? Math.floor(a.tries) : 0,
+        solved: Boolean(a.solved),
+        hintsUsed:
+          typeof a.hintsUsed === 'number' && a.hintsUsed >= 0
+            ? Math.floor(a.hintsUsed)
+            : 0,
+        updatedAt: typeof a.updatedAt === 'number' ? a.updatedAt : 0,
+      };
+    }
+  }
+
+  const tutorIn = parsed.tutor;
+
   const reviewItems: AppState['review']['items'] = {};
   const rIn = parsed.review?.items;
   if (rIn && typeof rIn === 'object') {
     for (const [id, item] of Object.entries(rIn)) {
       if (!item || typeof item !== 'object') continue;
       if (typeof item.dueAt !== 'number' || typeof item.intervalIndex !== 'number') continue;
-      reviewItems[id] = {
+      const rec: ReviewItem = {
         taskId: id,
         intervalIndex: Math.max(0, Math.min(4, Math.floor(item.intervalIndex))),
         dueAt: item.dueAt,
@@ -51,6 +117,7 @@ function parseStateExtras(parsed: Partial<AppState>): Pick<
         updatedAt: typeof item.updatedAt === 'number' ? item.updatedAt : item.dueAt,
         mastered: Boolean(item.mastered),
       };
+      reviewItems[id] = rec;
     }
   }
 
@@ -75,7 +142,7 @@ function parseStateExtras(parsed: Partial<AppState>): Pick<
     }
   }
 
-  const attempts: AppState['mocks']['attempts'] = {};
+  const mockAttempts: Record<string, MockAttempt> = {};
   const mIn = parsed.mocks?.attempts;
   if (mIn && typeof mIn === 'object') {
     for (const [id, a] of Object.entries(mIn)) {
@@ -87,136 +154,112 @@ function parseStateExtras(parsed: Partial<AppState>): Pick<
       ) {
         continue;
       }
-      attempts[id] = {
+      const sc: Record<string, SelfScore> = {};
+      if (a.selfChecks && typeof a.selfChecks === 'object') {
+        for (const [k, v] of Object.entries(a.selfChecks)) {
+          if (isSelfScore(v)) sc[k] = v;
+        }
+      }
+      mockAttempts[id] = {
         mockId: id,
         startedAt: a.startedAt,
         deadlineAt: a.deadlineAt,
         phase: a.phase,
-        currentIndex: typeof a.currentIndex === 'number' ? Math.max(0, Math.floor(a.currentIndex)) : 0,
+        currentIndex:
+          typeof a.currentIndex === 'number'
+            ? Math.max(0, Math.floor(a.currentIndex))
+            : 0,
         answers: a.answers && typeof a.answers === 'object' ? a.answers : {},
-        selfChecks: a.selfChecks && typeof a.selfChecks === 'object' ? a.selfChecks : {},
+        selfChecks: sc,
         finishedAt: typeof a.finishedAt === 'number' ? a.finishedAt : null,
         timeSpentSec: typeof a.timeSpentSec === 'number' ? a.timeSpentSec : 0,
       };
     }
   }
 
-  const history: AppState['oral']['history'] = [];
+  const history: OralAttempt[] = [];
   if (Array.isArray(parsed.oral?.history)) {
     for (const a of parsed.oral.history) {
       if (!a || typeof a !== 'object' || typeof a.ticketId !== 'string') continue;
+      const ratings: Record<string, SelfScore> = {};
+      if (a.ratings && typeof a.ratings === 'object') {
+        for (const [k, v] of Object.entries(a.ratings)) {
+          if (isSelfScore(v)) ratings[k] = v;
+        }
+      }
       history.push({
         id: typeof a.id === 'string' ? a.id : String(a.date ?? Date.now()),
         ticketId: a.ticketId,
         date: typeof a.date === 'number' ? a.date : 0,
-        ratings: a.ratings && typeof a.ratings === 'object' ? a.ratings : {},
+        ratings,
         durationSec: typeof a.durationSec === 'number' ? a.durationSec : 0,
         passed: Boolean(a.passed),
       });
     }
   }
 
+  const aIn = parsed.activity;
+  const activity: ActivityState = {
+    lastDate: typeof aIn?.lastDate === 'string' ? aIn.lastDate : null,
+    streak: typeof aIn?.streak === 'number' && aIn.streak >= 0 ? Math.floor(aIn.streak) : 0,
+    bestStreak:
+      typeof aIn?.bestStreak === 'number' && aIn.bestStreak >= 0
+        ? Math.floor(aIn.bestStreak)
+        : 0,
+    totalDays:
+      typeof aIn?.totalDays === 'number' && aIn.totalDays >= 0
+        ? Math.floor(aIn.totalDays)
+        : 0,
+  };
+
   return {
+    version: 1,
+    profile: {
+      name: typeof profile.name === 'string' ? profile.name : '',
+      track:
+        profile.track === 'math' ||
+        profile.track === 'physchem' ||
+        profile.track === 'both'
+          ? profile.track
+          : 'both',
+    },
+    diagnostic: {
+      startedAt: typeof diagIn.startedAt === 'number' ? diagIn.startedAt : null,
+      finishedAt: typeof diagIn.finishedAt === 'number' ? diagIn.finishedAt : null,
+      currentIndex:
+        typeof diagIn.currentIndex === 'number'
+          ? Math.max(0, Math.min(16, Math.floor(diagIn.currentIndex)))
+          : 0,
+      answers,
+      selfChecks,
+      timeSpentSec:
+        typeof diagIn.timeSpentSec === 'number' && diagIn.timeSpentSec >= 0
+          ? diagIn.timeSpentSec
+          : 0,
+      completed: Boolean(diagIn.completed),
+    },
+    practice: { attempts },
+    tutor: {
+      lessonDone: boolMap(tutorIn?.lessonDone),
+      oralDone: boolMap(tutorIn?.oralDone),
+      startedAt: typeof tutorIn?.startedAt === 'number' ? tutorIn.startedAt : null,
+    },
     review: { items: reviewItems },
     journal: { entries },
-    mocks: { attempts },
+    mocks: { attempts: mockAttempts },
     oral: { history },
+    activity,
   };
 }
 
-function isSelfScore(v: unknown): v is SelfScore {
-  return v === 0 || v === 0.5 || v === 1;
-}
-
-/** Аккуратно загружаем состояние: если что-то повреждено — начинаем заново. */
+/** Аккуратно загружаем состояние из localStorage; при повреждении — начинаем заново. */
 export function loadState(): AppState {
-  const base = createInitialState();
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return base;
-    const parsed = JSON.parse(raw) as Partial<AppState>;
-    if (!parsed || parsed.version !== 1) return base;
-
-    const profile = parsed.profile ?? base.profile;
-    const diagIn = parsed.diagnostic ?? base.diagnostic;
-
-    const answers =
-      diagIn.answers && typeof diagIn.answers === 'object' ? diagIn.answers : {};
-    const selfChecks: Record<string, SelfScore> = {};
-    if (diagIn.selfChecks && typeof diagIn.selfChecks === 'object') {
-      for (const [k, v] of Object.entries(diagIn.selfChecks)) {
-        if (isSelfScore(v)) selfChecks[k] = v;
-      }
-    }
-
-    // Прогресс в тренажёре аналогов (может отсутствовать в старых сохранениях)
-    const attempts: Record<string, PracticeAttempt> = {};
-    const practiceIn = (parsed as Partial<AppState>).practice;
-    if (practiceIn?.attempts && typeof practiceIn.attempts === 'object') {
-      for (const [id, a] of Object.entries(practiceIn.attempts)) {
-        if (!a || typeof a !== 'object') continue;
-        attempts[id] = {
-          tries: typeof a.tries === 'number' && a.tries >= 0 ? Math.floor(a.tries) : 0,
-          solved: Boolean(a.solved),
-          hintsUsed:
-            typeof a.hintsUsed === 'number' && a.hintsUsed >= 0
-              ? Math.floor(a.hintsUsed)
-              : 0,
-          updatedAt: typeof a.updatedAt === 'number' ? a.updatedAt : 0,
-        };
-      }
-    }
-
-    // Прогресс режима репетитора (может отсутствовать в старых сохранениях)
-    const tutorIn = (parsed as Partial<AppState>).tutor;
-    const boolMap = (obj: unknown): Record<string, boolean> => {
-      const out: Record<string, boolean> = {};
-      if (obj && typeof obj === 'object') {
-        for (const [k, v] of Object.entries(obj)) {
-          if (v === true) out[k] = true;
-        }
-      }
-      return out;
-    };
-
-    return {
-      version: 1,
-      profile: {
-        name: typeof profile.name === 'string' ? profile.name : '',
-        track:
-          profile.track === 'math' ||
-          profile.track === 'physchem' ||
-          profile.track === 'both'
-            ? profile.track
-            : 'both',
-      },
-      tutor: {
-        lessonDone: boolMap(tutorIn?.lessonDone),
-        oralDone: boolMap(tutorIn?.oralDone),
-        startedAt:
-          typeof tutorIn?.startedAt === 'number' ? tutorIn.startedAt : null,
-      },
-      ...parseStateExtras(parsed),
-      diagnostic: {
-        startedAt: typeof diagIn.startedAt === 'number' ? diagIn.startedAt : null,
-        finishedAt:
-          typeof diagIn.finishedAt === 'number' ? diagIn.finishedAt : null,
-        currentIndex:
-          typeof diagIn.currentIndex === 'number'
-            ? Math.max(0, Math.min(16, Math.floor(diagIn.currentIndex)))
-            : 0,
-        answers,
-        selfChecks,
-        timeSpentSec:
-          typeof diagIn.timeSpentSec === 'number' && diagIn.timeSpentSec >= 0
-            ? diagIn.timeSpentSec
-            : 0,
-        completed: Boolean(diagIn.completed),
-      },
-      practice: { attempts },
-    };
+    if (!raw) return createInitialState();
+    return normalizeState(JSON.parse(raw)) ?? createInitialState();
   } catch {
-    return base;
+    return createInitialState();
   }
 }
 

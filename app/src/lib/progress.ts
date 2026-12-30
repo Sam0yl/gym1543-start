@@ -1,5 +1,6 @@
 import { TASKS } from '../data/tasks';
 import type { AppState, PracticeAttempt } from '../data/types';
+import { touchActivity } from './activity';
 import { addJournalEntry } from './journal';
 import { scheduleReview } from './review';
 import { taskStatus } from './score';
@@ -52,6 +53,7 @@ export function applyPracticeResult(
     },
     review: { items: { ...prev.review.items, [taskId]: reviewItem } },
     journal: { entries },
+    activity: touchActivity(prev.activity, now),
   };
 }
 
@@ -71,7 +73,11 @@ export function applyDiagnosticJournal(
       entries = addJournalEntry(entries, t.id, 'diagnostic', now);
     }
   }
-  return { ...prev, journal: { entries } };
+  return {
+    ...prev,
+    journal: { entries },
+    activity: touchActivity(prev.activity, now),
+  };
 }
 
 /** После пробника все задачи с результатом меньше 1 попадают в журнал */

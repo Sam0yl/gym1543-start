@@ -159,6 +159,15 @@ export interface OralAttempt {
   passed: boolean;
 }
 
+/** Серия занятий (активные дни) */
+export interface ActivityState {
+  /** Последний день активности, YYYY-MM-DD (локальная дата) */
+  lastDate: string | null;
+  streak: number;
+  bestStreak: number;
+  totalDays: number;
+}
+
 export interface AppState {
   version: 1;
   profile: {
@@ -172,4 +181,5 @@ export interface AppState {
   journal: { entries: Record<string, JournalEntry> };
   mocks: { attempts: Record<string, MockAttempt> };
   oral: { history: OralAttempt[] };
+  activity: ActivityState;
 }

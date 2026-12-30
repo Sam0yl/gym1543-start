@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BreakScreen } from './components/BreakScreen';
 import { Journal } from './components/Journal';
+import { MasteryMap } from './components/MasteryMap';
 import { Mocks } from './components/Mocks';
 import { MockScreen } from './components/MockScreen';
 import { ModuleScreen } from './components/ModuleScreen';
+import { Today } from './components/Today';
 import { Oral } from './components/Oral';
 import { Plan } from './components/Plan';
 import { Practice } from './components/Practice';
@@ -29,7 +31,9 @@ import type {
   SelfScore,
   Task,
 } from './data/types';
+import { touchActivity } from './lib/activity';
 import { setJournalReason, toggleJournalResolved } from './lib/journal';
+import { computeMastery } from './lib/mastery';
 import { getOpenMockTasks, scoreMock } from './lib/mock';
 import { clearPhotos } from './lib/photos';
 import {
@@ -38,7 +42,9 @@ import {
   applyPracticeResult,
 } from './lib/progress';
 import { computeResult } from './lib/score';
-import { loadState, saveState } from './lib/storage';
+import { createInitialState, loadState, saveState } from './lib/storage';
+import type { TodayAction } from './lib/today';
+import { buildTodayPlan } from './lib/today';
 import { buildTutorPlan } from './lib/tutor';
 
 type Screen =
@@ -58,23 +64,28 @@ type Screen =
   | 'journal'
   | 'mocks'
   | 'mock'
-  | 'oral';
+  | 'oral'
+  | 'today'
+  | 'mastery';
 
-type PracticeListBack = 'welcome' | 'results' | 'review' | 'plan';
-type PracticeReturn = 'practice' | 'module' | 'review' | 'journal';
-type HubOrigin = 'welcome' | 'tutor' | 'results';
+type PracticeListBack = 'welcome' | 'results' | 'review' | 'plan' | 'today' | 'mastery';
+type PracticeReturn = 'practice' | 'module' | 'review' | 'journal' | 'today';
+type HubOrigin = 'welcome' | 'tutor' | 'results' | 'today';
 
 const BACK_LABEL: Record<PracticeListBack, string> = {
   welcome: 'На главную',
   results: 'К результатам',
   review: 'К разбору',
   plan: 'К плану',
+  today: 'К сегодня',
+  mastery: 'К карте навыков',
 };
 
 const HUB_LABEL: Record<HubOrigin, string> = {
   welcome: 'На главную',
   tutor: 'К плану',
   results: 'К результатам',
+  today: 'К сегодня',
 };
 
 export default function App() {
@@ -101,6 +112,7 @@ export default function App() {
   const [oralOrigin, setOralOrigin] = useState<HubOrigin>('welcome');
   const [reviewFocusTaskId, setReviewFocusTaskId] = useState<string | null>(null);
   const [activeMockId, setActiveMockId] = useState<string | null>(null);
+  const [masteryOrigin, setMasteryOrigin] = useState<'today' | 'welcome'>('today');
 
   useEffect(() => {
     saveState(state);
@@ -119,6 +131,9 @@ export default function App() {
     () => buildTutorPlan(state),
     [state.diagnostic, state.practice, state.tutor],
   );
+
+  const todayPlan = useMemo(() => buildTodayPlan(state), [state]);
+  const mastery = useMemo(() => computeMastery(state), [state]);
 
   // ───────────────────────────── Диагностика ─────────────────────────────
 
@@ -281,6 +296,9 @@ export default function App() {
     } else if (practiceReturn === 'journal') {
       setReviewSessionIds(null);
       setScreen('journal');
+    } else if (practiceReturn === 'today') {
+      setReviewSessionIds(null);
+      setScreen('today');
     } else {
       setScreen('practice');
     }
@@ -347,6 +365,7 @@ export default function App() {
         lessonDone: { ...prev.tutor.lessonDone, [skillId]: true },
         startedAt: prev.tutor.startedAt ?? Date.now(),
       },
+      activity: touchActivity(prev.activity),
     }));
   }, []);
 
@@ -361,6 +380,7 @@ export default function App() {
         },
         startedAt: prev.tutor.startedAt ?? Date.now(),
       },
+      activity: touchActivity(prev.activity),
     }));
   }, []);
 
@@ -521,6 +541,7 @@ export default function App() {
       let s: AppState = {
         ...prev,
         mocks: { attempts: { ...prev.mocks.attempts, [id]: next } },
+        activity: touchActivity(prev.activity, now),
       };
       if (phase === 'done') {
         const res = scoreMock(mock, next);
@@ -547,6 +568,7 @@ export default function App() {
       let s: AppState = {
         ...prev,
         mocks: { attempts: { ...prev.mocks.attempts, [id]: next } },
+        activity: touchActivity(prev.activity, now),
       };
       const res = scoreMock(mock, next);
       s = applyMockJournal(
@@ -574,13 +596,110 @@ export default function App() {
     setState((prev) => ({
       ...prev,
       oral: { history: [...prev.oral.history, attempt] },
+      activity: touchActivity(prev.activity),
     }));
   }, []);
+
+  // ───────────────────────────── Сегодня и мастерство ─────────────────────────────
+
+  const openToday = useCallback(() => {
+    setScreen('today');
+  }, []);
+
+  const openMastery = useCallback((origin: 'today' | 'welcome' = 'today') => {
+    setMasteryOrigin(origin);
+    setScreen('mastery');
+  }, []);
+
+  const importState = useCallback((next: AppState) => {
+    setState(next);
+  }, []);
+
+  const resetAll = useCallback(() => {
+    void clearPhotos(TASKS.map((t) => t.id));
+    setState(createInitialState());
+    setScreen('welcome');
+  }, []);
+
+  const handleTodayAction = useCallback(
+    (action: TodayAction) => {
+      switch (action.type) {
+        case 'diagnostic':
+          goToDiagnosticFromTutor();
+          break;
+        case 'review':
+          setQueueOrigin('today');
+          startReviewSession(action.ids);
+          break;
+        case 'module-lesson':
+          setTutorOrigin('today');
+          openTutorModule(action.skillId);
+          break;
+        case 'module-practice':
+          setTutorOrigin('today');
+          openPracticeForModule(action.skillId);
+          break;
+        case 'task':
+          setReviewSessionIds([action.taskId]);
+          setPracticeReturn('today');
+          setPracticeTaskId(action.taskId);
+          setScreen('practice-run');
+          break;
+        case 'journal':
+          openJournal('today');
+          break;
+        case 'mock':
+          openMocks('today');
+          break;
+        case 'oral':
+          openOral('today');
+          break;
+      }
+    },
+    [
+      goToDiagnosticFromTutor,
+      startReviewSession,
+      openPracticeForModule,
+      openJournal,
+      openMocks,
+      openOral,
+    ],
+  );
 
   const diag = state.diagnostic;
   const started = Boolean(diag.startedAt);
 
   // ───────────────────────────── Рендер экранов ─────────────────────────────
+
+  if (screen === 'today') {
+    return (
+      <Today
+        state={state}
+        plan={todayPlan}
+        backLabel="На главную"
+        onBack={() => setScreen('welcome')}
+        onAction={handleTodayAction}
+        onOpenMastery={() => openMastery('today')}
+        onOpenTutor={() => openTutor('today')}
+        onOpenPractice={() => openPractice(null, 'today')}
+        onImportState={importState}
+        onResetAll={resetAll}
+      />
+    );
+  }
+
+  if (screen === 'mastery') {
+    return (
+      <MasteryMap
+        summary={mastery}
+        now={Date.now()}
+        backLabel={masteryOrigin === 'welcome' ? 'На главную' : 'К сегодня'}
+        onBack={() => setScreen(masteryOrigin)}
+        onOpenSkill={(skillId) => openPractice(skillId, 'mastery')}
+        onOpenToday={() => setScreen('today')}
+      />
+    );
+  }
 
   if (screen === 'practice') {
     return (
@@ -612,7 +731,9 @@ export default function App() {
             ? 'К повторению'
             : practiceReturn === 'journal'
               ? 'К журналу'
-              : 'К тренажёру';
+              : practiceReturn === 'today'
+                ? 'К сегодня'
+                : 'К тренажёру';
       return (
         <PracticeRunner
           key={task.id}
@@ -890,6 +1011,8 @@ export default function App() {
       onOpenOral={() => openOral('welcome')}
       onOpenReviewQueue={() => openReviewQueue('welcome')}
       onOpenJournal={() => openJournal('welcome')}
+      onOpenToday={openToday}
+      onOpenMastery={() => openMastery('welcome')}
       onResetDiagnostic={resetDiagnostic}
       onProfileChange={updateProfile}
     />

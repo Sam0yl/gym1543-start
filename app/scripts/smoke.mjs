@@ -87,7 +87,7 @@ await mobile.waitForSelector('.welcome-setup');
 const cleanText = await mobile.locator('body').innerText();
 check(cleanText.includes('Начать диагностику'), 'clean landing should show start button');
 check(!cleanText.includes('Продолжим с того же места'), 'setup card should not show resume after reset');
-check(/версия 0\.4/.test(cleanText), 'app version should be shown in footer');
+check(/версия 0\.5/.test(cleanText), 'app version should be shown in footer');
 await mobile.screenshot({ path: path.join(outDir, '01c-clean-landing-mobile.png'), fullPage: true });
 
 // Основной сценарий: имя и старт диагностики с нуля
@@ -636,6 +636,155 @@ check(oralState.oral.history[0].ratings['m11'] === 1 && oralState.oral.history[0
 check(oralErrors.length === 0, 'oral page errors: ' + oralErrors.join('; '));
 await oralBrowser.close();
 log('v0.4 checks done: review queue, journal, mocks 1 & 2023, oral exam with recording');
+
+// ───────────────────────────── v0.5: «Сегодня», мастерство, бэкап ─────────────────────────────
+const v5 = await newPage({ width: 390, height: 844 });
+await v5.goto(base, { waitUntil: 'networkidle' });
+await v5.evaluate((s) => localStorage.setItem('gym1543-start:v1', s), hubState2);
+await v5.reload({ waitUntil: 'networkidle' });
+await v5.waitForSelector('.dash-grid');
+const dash5 = await v5.locator('body').innerText();
+check(dash5.includes('План на сегодня'), 'dashboard missing Today button');
+check(dash5.includes('Карта мастерства ·'), 'dashboard missing Mastery button');
+await v5.screenshot({ path: path.join(outDir, '42-dashboard-v05-mobile.png'), fullPage: true });
+
+await v5.getByRole('button', { name: /План на сегодня/ }).click();
+await v5.waitForSelector('.today-steps');
+let todayText = await v5.locator('body').innerText();
+check(/серия: \d+/.test(todayText), 'today streak chip missing: ' + todayText.slice(0, 200));
+check(todayText.includes('Шаги на сегодня'), 'today progress missing');
+const stepCount = await v5.locator('.today-step').count();
+check(stepCount >= 5, 'today should have at least 5 steps, got ' + stepCount);
+for (const needle of ['Повторение', 'Обучение', 'Закрепление', 'Работа над ошибками', 'Недельная цель']) {
+  check(todayText.toLowerCase().includes(needle.toLowerCase()), `today step label missing: ${needle}`);
+}
+check(todayText.includes('Открыть урок'), 'today should suggest next tutor lesson');
+check(todayText.includes('Разобрать ошибки'), 'today should suggest journal');
+check(todayText.includes('Сдать билет'), 'today should suggest oral exam (mock done, oral not passed)');
+await v5.screenshot({ path: path.join(outDir, '43-today-mobile.png'), fullPage: true });
+
+// Шаг «Одна задача для закрепления» → задача из самого слабого навыка
+const extraStep = v5.locator('.today-step', { hasText: 'Одна задача для закрепления' });
+check((await extraStep.count()) === 1, 'today extra step missing');
+const extraDetail = await extraStep.locator('.today-step-body p').innerText();
+await extraStep.getByRole('button', { name: /Решить задачу/ }).click();
+await v5.waitForSelector('#practice-answer, .options');
+await v5.screenshot({ path: path.join(outDir, '44-today-task-mobile.png'), fullPage: true });
+// отвечаем на задачу: C1 (an-C1-1, 105) или F3 (an-F3-1, 0.5) — определяем по подсказке ввода/вариантам
+const todayTaskWasChoice = (await v5.locator('.options').count()) > 0;
+if (todayTaskWasChoice) {
+  await v5.locator('.option').nth(0).click();
+  await v5.getByRole('button', { name: 'Проверить ответ' }).click();
+  await v5.waitForSelector('.feedback');
+} else {
+  const ph = await v5.locator('#practice-answer').getAttribute('placeholder');
+  if (ph && ph.toLowerCase().includes('градус')) {
+    await v5.locator('#practice-answer').fill('105');
+  } else {
+    await v5.locator('#practice-answer').fill('0,5');
+  }
+  await v5.getByRole('button', { name: 'Проверить ответ' }).click();
+  await v5.waitForSelector('.feedback');
+}
+// если не угадали ответ — просто выходим «К сегодня» (важно проверить связку экранов)
+await v5.getByRole('button', { name: /К сегодня/ }).first().click();
+await v5.waitForSelector('.today-steps');
+todayText = await v5.locator('body').innerText();
+check(/план на сегодня/i.test(todayText), 'today task should return to Today');
+
+// Шаг «Обучение»: урок C1 → отметить → назад в Today → «Решать задачи»
+const learnStep = v5.locator('.today-step', { hasText: 'Обучение' });
+check((await learnStep.innerText()).includes('Углы: считаем по цепочке'), 'today learn step should point to C1 lesson');
+await learnStep.getByRole('button', { name: /Открыть урок/ }).click();
+await v5.waitForSelector('.module-lesson');
+check((await v5.locator('h1').first().innerText()).includes('Углы: считаем по цепочке'), 'today lesson should open C1 module');
+await v5.getByRole('button', { name: /Урок разобран\(а\) — к практике/ }).click();
+await v5.waitForTimeout(600);
+await v5.getByRole('button', { name: /К плану/ }).first().click();
+await v5.waitForSelector('.tutor-modules');
+await v5.getByRole('button', { name: /К сегодня/ }).first().click();
+await v5.waitForSelector('.today-steps');
+todayText = await v5.locator('body').innerText();
+check(todayText.includes('Модуль 2: практика'), 'today learn step should switch to practice after lesson done');
+
+// Карта мастерства
+await v5.getByRole('button', { name: /Открыть карту навыков/ }).click();
+await v5.waitForSelector('.mastery-summary-card');
+let mastText = await v5.locator('body').innerText();
+check(/карта мастерства/i.test(mastText), 'mastery hero missing');
+check(mastText.includes('Проценты, доли, смеси'), 'mastery should list skills');
+check(mastText.includes('среднее мастерство'), 'mastery summary missing');
+check(mastText.includes('Практика 2/2'), 'mastery should show solved practice for B1');
+await v5.screenshot({ path: path.join(outDir, '45-mastery-mobile.png'), fullPage: true });
+// «Тренировать» из карты мастерства → список тренажёра по навыку → назад
+await v5.locator('.mastery-skill', { hasText: 'Проценты, доли, смеси' }).getByRole('button', { name: /Тренировать/ }).click();
+await v5.waitForSelector('.practice-skill-banner');
+check((await v5.locator('.practice-skill-banner').innerText()).includes('Проценты'), 'mastery -> practice skill filter mismatch');
+await v5.getByRole('button', { name: /К карте навыков/ }).click();
+await v5.waitForSelector('.mastery-summary-card');
+await v5.getByRole('button', { name: /К плану на сегодня/ }).click();
+await v5.waitForSelector('.today-steps');
+
+// Резервная копия: экспорт
+const [dlJson] = await Promise.all([
+  v5.waitForEvent('download'),
+  v5.getByRole('button', { name: 'Экспортировать прогресс' }).click(),
+]);
+const jsonPath = await dlJson.path();
+check(/^1543-progress-\d{4}-\d{2}-\d{2}\.json$/.test(dlJson.suggestedFilename()), 'backup filename unexpected: ' + dlJson.suggestedFilename());
+const backupObj = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+check(backupObj.app === 'gym1543-start' && backupObj.state?.diagnostic?.completed === true, 'backup JSON invalid');
+check(backupObj.state.review?.items && backupObj.state.journal?.entries && backupObj.state.activity, 'backup misses sections');
+const exportedState = backupObj.state;
+check(exportedState.activity.streak >= 1, 'exported activity streak missing');
+check(Boolean(exportedState.tutor.lessonDone['C1']), 'exported state misses C1 lesson done');
+
+// Резервная копия: напоминание .ics
+const [dlIcs] = await Promise.all([
+  v5.waitForEvent('download'),
+  v5.getByRole('button', { name: /Напоминание в календарь/ }).click(),
+]);
+const icsPath = await dlIcs.path();
+const icsText = fs.readFileSync(icsPath, 'utf8');
+check(dlIcs.suggestedFilename() === '1543-reminder.ics', 'ics filename unexpected: ' + dlIcs.suggestedFilename());
+check(icsText.includes('BEGIN:VCALENDAR') && icsText.includes('RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR,SA;COUNT=16'), 'ics content invalid');
+check((await v5.locator('.today-data-msg').innerText()).includes('Напоминание скачано'), 'ics confirmation message missing');
+await v5.screenshot({ path: path.join(outDir, '46-today-data-mobile.png'), fullPage: true });
+
+// Резервная копия: импорт изменённого файла
+const modified = JSON.parse(JSON.stringify(backupObj));
+modified.state.profile.name = 'Импорт';
+modified.state.activity.streak = 7;
+modified.state.activity.bestStreak = 9;
+const modPath = path.join(os.tmpdir(), '1543-backup-import-test.json');
+fs.writeFileSync(modPath, JSON.stringify(modified));
+await v5.locator('input[type=file]').setInputFiles(modPath);
+await v5.waitForSelector('.confirm-box');
+await v5.getByRole('button', { name: /Да, загрузить/ }).click();
+await v5.waitForTimeout(300);
+const statMsg = await v5.locator('.today-data-msg').innerText();
+check(statMsg.includes('Прогресс восстановлен'), 'import success message missing: ' + statMsg);
+const importedState = await v5.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:v1')));
+check(importedState.profile.name === 'Импорт' && importedState.activity.streak === 7 && importedState.activity.bestStreak === 9, 'import did not replace state');
+check((await v5.locator('h1').first().innerText()).includes('Импорт'), 'imported name should update UI');
+// повреждённый файл отклоняется
+const badPath = path.join(os.tmpdir(), '1543-bad-backup.json');
+fs.writeFileSync(badPath, '{"state":{"version":99}}');
+await v5.locator('input[type=file]').setInputFiles(badPath);
+await v5.waitForTimeout(300);
+const badMsg = await v5.locator('.today-data-msg').innerText();
+check(badMsg.includes('Не удалось прочитать файл'), 'invalid backup should be rejected: ' + badMsg);
+check(importedState.activity.streak === 7, 'state should remain after invalid import');
+
+// Сброс всего
+await v5.getByRole('button', { name: 'Сбросить всё' }).click();
+await v5.getByRole('button', { name: /Да, сбросить всё/ }).click();
+await v5.waitForSelector('.welcome-setup');
+const resetText = await v5.locator('body').innerText();
+check(resetText.includes('Начать диагностику') && !resetText.includes('Продолжим с того же места'), 'reset all should return to clean landing');
+const resetState = await v5.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:v1')));
+check(resetState.diagnostic.completed === false && resetState.profile.name === '' && resetState.activity.streak === 0, 'reset all did not clear state');
+log('v0.5 checks done: Today plan, streak, mastery map, export/import backup, ICS, reset');
 
 await browser.close();
 
