@@ -67,6 +67,8 @@ export function Welcome({
   onOpenJournal,
   onOpenToday,
   onOpenMastery,
+  onOpenMentor,
+  onOpenReport,
   onResetDiagnostic,
   onProfileChange,
 }: {
@@ -85,6 +87,8 @@ export function Welcome({
   onOpenJournal: () => void;
   onOpenToday: () => void;
   onOpenMastery: () => void;
+  onOpenMentor: () => void;
+  onOpenReport: () => void;
   onResetDiagnostic: () => void;
   onProfileChange: (patch: Partial<AppState['profile']>) => void;
 }) {
@@ -447,6 +451,12 @@ export function Welcome({
                 </button>
                 <button
                   className="btn btn-secondary btn-lg btn-block"
+                  onClick={onOpenMentor}
+                >
+                  Наставник: разбор по шагам
+                </button>
+                <button
+                  className="btn btn-secondary btn-lg btn-block"
                   onClick={onOpenReviewQueue}
                 >
                   Повторение: интервалы 1–3–7–14–30
@@ -477,6 +487,12 @@ export function Welcome({
                       {solvedAnalogs}/{ANALOG_TASKS.length}
                     </span>
                   )}
+                </button>
+                <button
+                  className="btn btn-secondary btn-lg btn-block"
+                  onClick={onOpenReport}
+                >
+                  Недельный отчёт родителю
                 </button>
                 <button
                   className="btn btn-secondary btn-lg btn-block"

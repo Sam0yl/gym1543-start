@@ -87,7 +87,7 @@ await mobile.waitForSelector('.welcome-setup');
 const cleanText = await mobile.locator('body').innerText();
 check(cleanText.includes('Начать диагностику'), 'clean landing should show start button');
 check(!cleanText.includes('Продолжим с того же места'), 'setup card should not show resume after reset');
-check(/версия 0\.9/.test(cleanText), 'app version should be shown in footer');
+check(/версия 1\.0/.test(cleanText), 'app version should be shown in footer');
 await mobile.screenshot({ path: path.join(outDir, '01c-clean-landing-mobile.png'), fullPage: true });
 
 // Основной сценарий: имя и старт диагностики с нуля
@@ -972,6 +972,179 @@ check(resetText.includes('Начать диагностику') && !resetText.in
 const resetState = await v5.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:v1')));
 check(resetState.diagnostic.completed === false && resetState.profile.name === '' && resetState.activity.streak === 0, 'reset all did not clear state');
 log('v0.5 checks done: Today plan, streak, mastery map, export/import backup, ICS, reset');
+
+// ───────────────────────────── v1.0: наставник, AI, генератор, отчёт, облако ─────────────────────────────
+const v6 = await newPage({ width: 390, height: 844 });
+await v6.goto(base, { waitUntil: 'networkidle' });
+await v6.evaluate((s) => localStorage.setItem('gym1543-start:v1', s), hubState2);
+await v6.reload({ waitUntil: 'networkidle' });
+await v6.waitForSelector('.dash-grid');
+await v6.getByRole('button', { name: 'Наставник: разбор по шагам' }).click();
+await v6.waitForSelector('.mentor');
+let mentorText = await v6.locator('body').innerText();
+check(/сократический разбор/i.test(mentorText), 'mentor hero missing');
+check((await v6.locator('.mentor-bubble.mentor').count()) >= 1, 'mentor opening bubble missing');
+await v6.screenshot({ path: path.join(outDir, '52-mentor-mobile.png'), fullPage: true });
+
+// локальный разбор: выбираем числовую задачу, подсказка, шаг, разбор, проверка ответа
+await v6.locator('.mentor-picker select').selectOption('an-A1-1');
+await v6.waitForTimeout(150);
+const bubblesBefore = await v6.locator('.mentor-bubble').count();
+await v6.getByRole('button', { name: /Подсказка/ }).click();
+check((await v6.locator('.mentor-bubble').count()) === bubblesBefore + 1, 'mentor hint should add bubble');
+await v6.getByRole('button', { name: 'Показать следующий шаг' }).click();
+check((await v6.locator('.mentor-bubble').last().innerText()).includes('Шаг 1'), 'mentor next step should show step 1');
+await v6.getByRole('button', { name: 'Показать разбор' }).click();
+await v6.waitForSelector('.mentor-solution');
+check((await v6.locator('.mentor-solution').innerText()).includes('Эталонное решение'), 'mentor solution missing');
+await v6.locator('.mentor-answer input').fill('-9,3');
+await v6.getByRole('button', { name: 'Проверить ответ' }).click();
+await v6.waitForSelector('.mentor-verdict.ok');
+check((await v6.locator('.mentor-verdict.ok').innerText()).includes('Верно'), 'mentor correct verdict missing');
+await v6.screenshot({ path: path.join(outDir, '53-mentor-solved-mobile.png'), fullPage: true });
+
+// проверка доказательства (локальная)
+await v6.getByRole('tab', { name: 'Проверка доказательства' }).click();
+await v6.waitForSelector('.mentor-proof, .mentor-panel textarea');
+await v6.locator('.mentor-panel textarea').fill(
+  'Так как по условию треугольники равны по двум сторонам и углу между ними, следовательно их элементы равны, поэтому AB = AC. Что и требовалось доказать.',
+);
+await v6.getByRole('button', { name: 'Проверить текст' }).click();
+await v6.waitForSelector('.proof-result');
+const proofText = await v6.locator('.proof-result').innerText();
+check(proofText.includes('Хорошая структура') || proofText.includes('Есть за что зацепиться'), 'proof result label missing: ' + proofText.slice(0, 120));
+check((await v6.locator('.proof-checks li').count()) >= 4, 'proof checks missing');
+await v6.getByRole('button', { name: 'Показать эталон и критерии' }).click();
+await v6.waitForSelector('.mentor-solution');
+
+// AI-диалог с замоканным API
+await v6.getByRole('tab', { name: 'AI-диалог' }).click();
+await v6.locator('input[placeholder="https://api.openai.com/v1/chat/completions"]').fill('https://ai.example.test/v1/chat/completions');
+await v6.locator('input[placeholder="gpt-4o-mini"]').fill('test-model');
+await v6.locator('input[placeholder="sk-…"]').fill('sk-smoke');
+await v6.getByRole('button', { name: 'Сохранить настройки AI' }).click();
+await v6.waitForSelector('.mentor-ai-status');
+let aiCalls = 0;
+await v6.route('https://ai.example.test/v1/chat/completions', async (route) => {
+  aiCalls += 1;
+  const body = JSON.parse(route.request().postData() || '{}');
+  if (aiCalls === 1) {
+    check(body.messages?.[0]?.role === 'system' && String(body.messages[0].content).includes('сократически'), 'AI system prompt missing');
+    check(String(body.messages?.[0]?.content).includes('сократически') && body.model === 'test-model', 'AI request malformed');
+  }
+  const reply =
+    aiCalls === 1
+      ? 'Какой первый шаг ты сделаешь? Не спеши с ответом.'
+      : 'Хорошо, продолжай: чему равен числитель?';
+  await route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ choices: [{ message: { content: reply } }] }),
+  });
+});
+await v6.getByRole('button', { name: /Начать диалог/ }).click();
+await v6.waitForSelector('.mentor-bubble.mentor .mentor-bubble-text:has-text("Какой первый шаг")');
+await v6.locator('.mentor-ai-input textarea').fill('Я думаю, надо вынести общий множитель.');
+await v6.getByRole('button', { name: 'Спросить' }).click();
+await v6.waitForSelector('.mentor-bubble.mentor .mentor-bubble-text:has-text("чему равен числитель")');
+check(aiCalls === 2, 'AI should be called twice, got ' + aiCalls);
+await v6.screenshot({ path: path.join(outDir, '54-mentor-ai-mobile.png'), fullPage: true });
+
+// генератор аналогов
+await v6.getByRole('tab', { name: 'Генератор аналогов' }).click();
+await v6.locator('.mentor-gen-controls select').selectOption('B1');
+await v6.getByRole('button', { name: /Сгенерировать задачу/ }).click();
+await v6.waitForSelector('.mentor-gen-task');
+check(/скидк/i.test(await v6.locator('.mentor-gen-task').innerText()), 'generator task prompt missing');
+await v6.getByRole('button', { name: 'Показать разбор' }).click();
+await v6.waitForSelector('.mentor-gen-task .mentor-solution');
+check((await v6.locator('.mentor-gen-task .mentor-solution').innerText()).includes('Разбор'), 'generator solution missing');
+await v6.screenshot({ path: path.join(outDir, '55-mentor-generator-mobile.png'), fullPage: true });
+
+// назад на главную → недельный отчёт родителю
+await v6.getByRole('button', { name: /На главную/ }).first().click();
+await v6.waitForSelector('.dash-grid');
+await v6.getByRole('button', { name: /Недельный отчёт родителю/ }).click();
+await v6.waitForSelector('.report-kpis');
+const reportText = await v6.locator('body').innerText();
+check(reportText.includes('итоги недели'), 'report hero missing');
+check(reportText.includes('Пробники за неделю'), 'report mocks section missing');
+check(reportText.includes('Что делать дальше'), 'report recommendations missing');
+const [dlReport] = await Promise.all([
+  v6.waitForEvent('download'),
+  v6.getByRole('button', { name: 'Скачать отчёт (HTML)' }).click(),
+]);
+check(/^1543-report-\d{4}-\d{2}-\d{2}\.html$/.test(dlReport.suggestedFilename()), 'report filename unexpected: ' + dlReport.suggestedFilename());
+const reportHtml = fs.readFileSync(await dlReport.path(), 'utf8');
+check(reportHtml.includes('<!doctype html>') && reportHtml.includes('Недельный отчёт') && reportHtml.includes('@media print'), 'report HTML invalid');
+check((await v6.locator('.today-data-msg, .report .today-data-msg').count()) >= 1, 'report download confirmation missing');
+await v6.screenshot({ path: path.join(outDir, '56-report-mobile.png'), fullPage: true });
+
+// облачная синхронизация (GitHub Gist замокан)
+await v6.getByRole('button', { name: /На главную/ }).first().click();
+await v6.waitForSelector('.dash-grid');
+await v6.getByRole('button', { name: /План на сегодня/ }).click();
+await v6.waitForSelector('.today-cloud-card');
+let cloudGistContent = null;
+const cloudUpdated = '2026-12-30T12:00:00Z';
+await v6.route(/^https:\/\/api\.github\.com\//, async (route) => {
+  const req = route.request();
+  const url = req.url();
+  if (url.endsWith('/gists') && req.method() === 'POST') {
+    const body = JSON.parse(req.postData() || '{}');
+    cloudGistContent = body.files?.['gym1543-progress.json']?.content ?? null;
+    await route.fulfill({
+      status: 201,
+      contentType: 'application/json',
+      body: JSON.stringify({ id: 'gist-smoke-123456', updated_at: cloudUpdated }),
+    });
+  } else if (url.includes('/gists/gist-smoke-123456') && req.method() === 'PATCH') {
+    const body = JSON.parse(req.postData() || '{}');
+    cloudGistContent = body.files?.['gym1543-progress.json']?.content ?? null;
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ id: 'gist-smoke-123456', updated_at: cloudUpdated }),
+    });
+  } else if (url.includes('/gists/gist-smoke-123456') && req.method() === 'GET') {
+    const cloudState = JSON.parse(hubState2);
+    cloudState.profile.name = 'Из облака';
+    cloudState.activity.streak = 11;
+    const content = JSON.stringify({ app: 'gym1543-start', exportedAt: new Date().toISOString(), state: cloudState });
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        id: 'gist-smoke-123456',
+        updated_at: cloudUpdated,
+        files: { 'gym1543-progress.json': { content } },
+      }),
+    });
+  } else {
+    await route.fulfill({
+      status: 404,
+      contentType: 'application/json',
+      body: JSON.stringify({ message: 'Not Found' }),
+    });
+  }
+});
+const cloudCard = v6.locator('.today-cloud-card');
+await cloudCard.locator('input[placeholder^="ghp_"]').fill('ghp_smoke_token');
+await cloudCard.getByRole('button', { name: 'Сохранить в облако' }).click();
+await cloudCard.locator('.today-data-msg:has-text("Прогресс сохранён в облако")').waitFor();
+check((await cloudCard.locator('input[placeholder^="например"]').inputValue()) === 'gist-smoke-123456', 'cloud should store gist id');
+check(Boolean(cloudGistContent) && cloudGistContent.includes('gym1543-start'), 'cloud gist content invalid');
+const syncSaved = await v6.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:sync') || '{}'));
+check(syncSaved.gistId === 'gist-smoke-123456', 'sync config not saved locally');
+await cloudCard.getByRole('button', { name: 'Загрузить из облака' }).click();
+await cloudCard.locator('.confirm-box').waitFor();
+await cloudCard.getByRole('button', { name: /Да, загрузить/ }).click();
+await cloudCard.locator('.today-data-msg:has-text("Прогресс загружен из облака")').waitFor();
+check((await v6.locator('body').innerText()).includes('Из облака'), 'cloud pull should update profile name in UI');
+const cloudPulled = await v6.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:v1') || '{}'));
+check(cloudPulled.profile?.name === 'Из облака' && cloudPulled.activity?.streak === 11, 'cloud pull did not apply state');
+await v6.screenshot({ path: path.join(outDir, '57-today-cloud-mobile.png'), fullPage: true });
+log('v1.0 checks done: mentor local + proof + AI mock + generator, weekly report HTML, cloud gist sync');
 
 await browser.close();
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BreakScreen } from './components/BreakScreen';
 import { Journal } from './components/Journal';
 import { MasteryMap } from './components/MasteryMap';
+import { Mentor } from './components/Mentor';
 import { Mocks } from './components/Mocks';
 import { MockScreen } from './components/MockScreen';
 import { ModuleScreen } from './components/ModuleScreen';
@@ -11,6 +12,7 @@ import { Plan } from './components/Plan';
 import { Practice } from './components/Practice';
 import { PracticeRunner } from './components/PracticeRunner';
 import { PrintPlan } from './components/PrintPlan';
+import { Report } from './components/Report';
 import { Results } from './components/Results';
 import { Review } from './components/Review';
 import { ReviewQueue } from './components/ReviewQueue';
@@ -66,7 +68,9 @@ type Screen =
   | 'mock'
   | 'oral'
   | 'today'
-  | 'mastery';
+  | 'mastery'
+  | 'mentor'
+  | 'report';
 
 type PracticeListBack = 'welcome' | 'results' | 'review' | 'plan' | 'today' | 'mastery';
 type PracticeReturn = 'practice' | 'module' | 'review' | 'journal' | 'today';
@@ -113,6 +117,8 @@ export default function App() {
   const [reviewFocusTaskId, setReviewFocusTaskId] = useState<string | null>(null);
   const [activeMockId, setActiveMockId] = useState<string | null>(null);
   const [masteryOrigin, setMasteryOrigin] = useState<'today' | 'welcome'>('today');
+  const [mentorOrigin, setMentorOrigin] = useState<HubOrigin>('today');
+  const [reportOrigin, setReportOrigin] = useState<HubOrigin>('today');
 
   useEffect(() => {
     saveState(state);
@@ -611,6 +617,16 @@ export default function App() {
     setScreen('mastery');
   }, []);
 
+  const openMentor = useCallback((origin: HubOrigin = 'today') => {
+    setMentorOrigin(origin);
+    setScreen('mentor');
+  }, []);
+
+  const openReport = useCallback((origin: HubOrigin = 'today') => {
+    setReportOrigin(origin);
+    setScreen('report');
+  }, []);
+
   const importState = useCallback((next: AppState) => {
     setState(next);
   }, []);
@@ -682,8 +698,30 @@ export default function App() {
         onOpenMastery={() => openMastery('today')}
         onOpenTutor={() => openTutor('today')}
         onOpenPractice={() => openPractice(null, 'today')}
+        onOpenMentor={() => openMentor('today')}
+        onOpenReport={() => openReport('today')}
         onImportState={importState}
         onResetAll={resetAll}
+      />
+    );
+  }
+
+  if (screen === 'mentor') {
+    return (
+      <Mentor
+        state={state}
+        backLabel={HUB_LABEL[mentorOrigin]}
+        onBack={() => setScreen(mentorOrigin)}
+      />
+    );
+  }
+
+  if (screen === 'report') {
+    return (
+      <Report
+        state={state}
+        backLabel={HUB_LABEL[reportOrigin]}
+        onBack={() => setScreen(reportOrigin)}
       />
     );
   }
@@ -1013,6 +1051,8 @@ export default function App() {
       onOpenJournal={() => openJournal('welcome')}
       onOpenToday={openToday}
       onOpenMastery={() => openMastery('welcome')}
+      onOpenMentor={() => openMentor('welcome')}
+      onOpenReport={() => openReport('welcome')}
       onResetDiagnostic={resetDiagnostic}
       onProfileChange={updateProfile}
     />

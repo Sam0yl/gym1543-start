@@ -6,8 +6,10 @@ import {
   parseBackup,
   serializeBackup,
 } from '../lib/backup';
-import { formatDuration } from '../lib/storage';
+import { formatDate, formatDuration } from '../lib/storage';
 import { buildReminderIcs } from '../lib/ics';
+import type { SyncConfig } from '../lib/sync';
+import { loadSyncConfig, pullFromCloud, pushToCloud, saveSyncConfig } from '../lib/sync';
 import type { TodayAction, TodayPlan, TodayStep } from '../lib/today';
 import { Brand } from './Brand';
 import {
@@ -50,6 +52,8 @@ export function Today({
   onOpenMastery,
   onOpenTutor,
   onOpenPractice,
+  onOpenMentor,
+  onOpenReport,
   onImportState,
   onResetAll,
 }: {
@@ -61,6 +65,8 @@ export function Today({
   onOpenMastery: () => void;
   onOpenTutor: () => void;
   onOpenPractice: () => void;
+  onOpenMentor: () => void;
+  onOpenReport: () => void;
   onImportState: (next: AppState) => void;
   onResetAll: () => void;
 }) {
@@ -69,6 +75,13 @@ export function Today({
   const [dataMsg, setDataMsg] = useState<{ text: string; error?: boolean } | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmImport, setConfirmImport] = useState<AppState | null>(null);
+
+  const [sync, setSync] = useState<SyncConfig>(() => loadSyncConfig());
+  const [syncToken, setSyncToken] = useState(sync.token);
+  const [syncGistId, setSyncGistId] = useState(sync.gistId);
+  const [syncBusy, setSyncBusy] = useState(false);
+  const [syncMsg, setSyncMsg] = useState<{ text: string; error?: boolean } | null>(null);
+  const [pullCandidate, setPullCandidate] = useState<AppState | null>(null);
 
   const todayLabel = new Date().toLocaleDateString('ru-RU', {
     weekday: 'long',
@@ -120,6 +133,65 @@ export function Today({
     setDataMsg({
       text: 'Напоминание скачано: открой файл 1543-reminder.ics, чтобы добавить 16 занятий (пн, ср, пт, сб) в календарь.',
     });
+  }
+
+  async function handleCloudPush() {
+    if (syncBusy) return;
+    setSyncBusy(true);
+    setSyncMsg(null);
+    try {
+      const cfg: SyncConfig = {
+        token: syncToken,
+        gistId: syncGistId.trim(),
+        lastSyncAt: sync.lastSyncAt,
+        login: sync.login,
+      };
+      const res = await pushToCloud(cfg, state);
+      const next: SyncConfig = {
+        ...cfg,
+        gistId: res.gistId,
+        lastSyncAt: Date.now(),
+      };
+      saveSyncConfig(next);
+      setSync(next);
+      setSyncGistId(res.gistId);
+      setSyncMsg({
+        text: `Прогресс сохранён в облако (приватный гист ${res.gistId.slice(0, 8)}…). На другом устройстве вставь токен и этот id гиста и нажми «Загрузить из облака».`,
+      });
+    } catch (e) {
+      setSyncMsg({
+        text: e instanceof Error ? e.message : 'Не удалось сохранить прогресс в облако.',
+        error: true,
+      });
+    } finally {
+      setSyncBusy(false);
+    }
+  }
+
+  async function handleCloudPull() {
+    if (syncBusy) return;
+    setSyncBusy(true);
+    setSyncMsg(null);
+    try {
+      const cfg: SyncConfig = {
+        token: syncToken,
+        gistId: syncGistId.trim(),
+        lastSyncAt: sync.lastSyncAt,
+        login: sync.login,
+      };
+      const res = await pullFromCloud(cfg);
+      setPullCandidate(res.state);
+      setSyncMsg({
+        text: `В облаке найден прогресс от ${formatDate(res.updatedAt)}. Подтверди загрузку ниже.`,
+      });
+    } catch (e) {
+      setSyncMsg({
+        text: e instanceof Error ? e.message : 'Не удалось загрузить прогресс из облака.',
+        error: true,
+      });
+    } finally {
+      setSyncBusy(false);
+    }
   }
 
   return (
@@ -373,6 +445,150 @@ export function Today({
             </div>
           )}
         </section>
+
+        {completed && (
+          <div className="today-grid">
+            <section className="card card-pad today-side-card">
+              <div className="today-side-icon">
+                <IconSpark size={20} />
+              </div>
+              <div>
+                <span className="eyebrow">Наставник и отчёт</span>
+                <h2>Разбор по шагам и отчёт родителю</h2>
+                <p>
+                  Наставник задаёт наводящие вопросы, проверяет текст
+                  доказательства, генерирует свежие аналоги и (по желанию) ведёт
+                  AI-диалог. Недельный отчёт показывает, что сделано за 7 дней.
+                </p>
+                <div className="btn-row">
+                  <button className="btn btn-secondary btn-sm" onClick={onOpenMentor}>
+                    Открыть наставника
+                  </button>
+                  <button className="btn btn-secondary btn-sm" onClick={onOpenReport}>
+                    Недельный отчёт родителю
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <section className="card card-pad today-side-card">
+              <div className="today-side-icon">
+                <IconRefresh size={20} />
+              </div>
+              <div>
+                <span className="eyebrow">Облако</span>
+                <h2>Синхронизация между устройствами</h2>
+                <p>
+                  Прогресс можно сохранить в приватный GitHub Gist и загрузить на
+                  другом устройстве. Токен и id гиста хранятся только здесь.
+                </p>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {completed && (
+          <section className="card card-pad today-data-card today-cloud-card">
+            <div className="today-data-head">
+              <div className="today-side-icon">
+                <IconRefresh size={20} />
+              </div>
+              <div>
+                <span className="eyebrow">Облачная синхронизация · GitHub Gist</span>
+                <h2>Сохранить прогресс в облако</h2>
+                <p>
+                  Нужен токен GitHub с правом создания gist (classic token, галочка
+                  «gist»). На первом устройстве нажми «Сохранить в облако» —
+                  появится id гиста; на втором вставь тот же токен и id и нажми
+                  «Загрузить из облака».
+                </p>
+              </div>
+            </div>
+            <div className="cloud-form">
+              <label className="field">
+                <span className="field-label">Токен GitHub</span>
+                <input
+                  className="input"
+                  type="password"
+                  value={syncToken}
+                  onChange={(e) => setSyncToken(e.target.value)}
+                  placeholder="ghp_… или github_pat_…"
+                  autoComplete="off"
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">
+                  Id гиста <span className="muted">(заполнится сам при первом сохранении)</span>
+                </span>
+                <input
+                  className="input"
+                  value={syncGistId}
+                  onChange={(e) => setSyncGistId(e.target.value)}
+                  placeholder="например, 1a2b3c4d5e6f…"
+                  autoComplete="off"
+                />
+              </label>
+            </div>
+            <div className="btn-row today-data-actions">
+              <button
+                className="btn btn-primary btn-sm"
+                onClick={() => void handleCloudPush()}
+                disabled={syncBusy || !syncToken.trim()}
+              >
+                {syncBusy ? 'Синхронизация…' : 'Сохранить в облако'}
+              </button>
+              <button
+                className="btn btn-secondary btn-sm"
+                onClick={() => void handleCloudPull()}
+                disabled={syncBusy || !syncGistId.trim()}
+              >
+                Загрузить из облака
+              </button>
+              {sync.lastSyncAt && (
+                <span className="muted cloud-last">
+                  Последняя синхронизация: {formatDate(sync.lastSyncAt)}
+                </span>
+              )}
+            </div>
+            {syncMsg && (
+              <p
+                className={`today-data-msg ${syncMsg.error ? 'error' : ''}`}
+                role="status"
+              >
+                {syncMsg.text}
+              </p>
+            )}
+            {pullCandidate && (
+              <div className="confirm-box">
+                <p>
+                  Загрузить прогресс из облака? Текущий прогресс на этом
+                  устройстве будет заменён данными из гиста.
+                </p>
+                <div className="btn-row">
+                  <button
+                    className="btn btn-danger btn-sm"
+                    onClick={() => {
+                      onImportState(pullCandidate);
+                      setPullCandidate(null);
+                      const next = { ...sync, token: syncToken, gistId: syncGistId.trim(), lastSyncAt: Date.now() };
+                      saveSyncConfig(next);
+                      setSync(next);
+                      setSyncMsg({ text: 'Прогресс загружен из облака.' });
+                    }}
+                  >
+                    Да, загрузить
+                  </button>
+                  <button
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => setPullCandidate(null)}
+                  >
+                    Отмена
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
+        )}
 
         {completed && (
           <p className="micro center tutor-foot">
