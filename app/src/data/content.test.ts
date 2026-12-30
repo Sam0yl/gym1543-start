@@ -57,8 +57,31 @@ describe('банк задач', () => {
     }
   });
 
+  it('числовые ответы всех аналогов принимаются чекером', () => {
+    for (const t of ANALOG_TASKS) {
+      if (t.kind !== 'numeric' || !t.numeric) continue;
+      const v = t.numeric.value;
+      expect(
+        checkNumeric(String(v).replace('.', ','), v, t.numeric.tolerance),
+        `ответ для ${t.id}: ${v}`,
+      ).toBe(true);
+      expect(checkNumeric(String(v), v, t.numeric.tolerance), `ответ для ${t.id}`).toBe(true);
+    }
+  });
+
+  it('добавлены аналоги v0.8 ко всем блокам (математика и физика)', () => {
+    const ids = [
+      'an-A2-3', 'an-A4-3', 'an-A6-3', 'an-A7-3', 'an-B1-3', 'an-B2-3',
+      'an-C1-3', 'an-C2-3', 'an-D2-3', 'an-F2-3', 'an-F3-3', 'an-F4-4',
+    ];
+    for (const id of ids) {
+      expect(ANALOG_TASKS.some((t) => t.id === id), `нет аналога ${id}`).toBe(true);
+    }
+    expect(ANALOG_TASKS.filter((t) => t.subject === 'physics').length).toBeGreaterThanOrEqual(12);
+  });
+
   it('каждый аналог — тренировочный: 3 подсказки, разбор, заголовок', () => {
-    expect(ANALOG_TASKS.length).toBeGreaterThanOrEqual(35);
+    expect(ANALOG_TASKS.length).toBeGreaterThanOrEqual(53);
     for (const t of ANALOG_TASKS) {
       expect(t.origin, t.id).toBe('analog');
       expect(t.source.startsWith('Аналог'), t.id).toBe(true);
@@ -82,7 +105,7 @@ describe('банк задач', () => {
 
   it('фильтр по навыку возвращает только его задачи, по блоку — только блок', () => {
     const bySkill = filterAnalogs({ block: 'all', skill: 'A4' });
-    expect(bySkill.length).toBe(2);
+    expect(bySkill.length).toBe(3);
     expect(bySkill.every((t) => t.skill === 'A4')).toBe(true);
 
     const byBlock = filterAnalogs({ block: 'physics', skill: null });

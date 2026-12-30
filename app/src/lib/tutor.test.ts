@@ -110,7 +110,7 @@ describe('план репетитора', () => {
     let plan = buildTutorPlan(state);
     const mod = plan.modules[0];
     expect(mod.skillId).toBe('B1');
-    expect(mod.practiceTasks.length).toBe(2);
+    expect(mod.practiceTasks.length).toBe(3);
     expect(moduleAction(mod)).toBe('lesson');
     expect(isModuleDone(state, 'B1', mod.practiceIds)).toBe(false);
 
@@ -124,7 +124,7 @@ describe('план репетитора', () => {
     expect(plan.currentAction).toBe('practice');
 
     // решаем первую задачу
-    const [p1, p2] = plan.modules[0].practiceIds;
+    const [p1, p2, p3] = plan.modules[0].practiceIds;
     state = {
       ...state,
       practice: {
@@ -139,13 +139,27 @@ describe('план репетитора', () => {
     expect(moduleAction(plan.modules[0])).toBe('practice');
     expect(plan.allDone).toBe(false);
 
-    // решаем вторую — модуль пройден
+    // решаем вторую — модуль ещё не пройден
     state = {
       ...state,
       practice: {
         attempts: {
           ...state.practice.attempts,
           [p2]: { tries: 1, solved: true, hintsUsed: 0, updatedAt: 2 },
+        },
+      },
+    };
+    plan = buildTutorPlan(state);
+    expect(plan.modules[0].solvedCount).toBe(2);
+    expect(isModuleDone(state, 'B1', plan.modules[0].practiceIds)).toBe(false);
+
+    // решаем третью — модуль пройден
+    state = {
+      ...state,
+      practice: {
+        attempts: {
+          ...state.practice.attempts,
+          [p3]: { tries: 1, solved: true, hintsUsed: 0, updatedAt: 3 },
         },
       },
     };

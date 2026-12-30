@@ -108,6 +108,28 @@ export const ORAL_TICKETS: OralTicket[] = [
       LESSONS.D2.oralQuestions[1],
     ],
   },
+  {
+    id: 'oral-alg3',
+    title: 'Билет 9 · Алгебра: степени и кубическое уравнение',
+    subtitle: 'Сумма степеней и кубическое уравнение с группировкой',
+    minutes: 40,
+    taskIds: ['an-A2-3', 'an-A7-3'],
+    questions: [
+      LESSONS.A2.oralQuestions[0],
+      ...LESSONS.A7.oralQuestions,
+    ],
+  },
+  {
+    id: 'oral-prob',
+    title: 'Билет 10 · Проценты и движение',
+    subtitle: 'Двойное изменение цены + «раньше и позже»',
+    minutes: 40,
+    taskIds: ['an-B1-3', 'an-B2-3'],
+    questions: [
+      ...LESSONS.B1.oralQuestions,
+      LESSONS.B2.oralQuestions[1],
+    ],
+  },
 ];
 
 export function getOralTicket(id: string): OralTicket | undefined {

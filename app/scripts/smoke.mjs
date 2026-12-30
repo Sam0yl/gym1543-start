@@ -87,7 +87,7 @@ await mobile.waitForSelector('.welcome-setup');
 const cleanText = await mobile.locator('body').innerText();
 check(cleanText.includes('Начать диагностику'), 'clean landing should show start button');
 check(!cleanText.includes('Продолжим с того же места'), 'setup card should not show resume after reset');
-check(/версия 0\.7/.test(cleanText), 'app version should be shown in footer');
+check(/версия 0\.8/.test(cleanText), 'app version should be shown in footer');
 await mobile.screenshot({ path: path.join(outDir, '01c-clean-landing-mobile.png'), fullPage: true });
 
 // Основной сценарий: имя и старт диагностики с нуля
@@ -229,7 +229,7 @@ await mobile.screenshot({ path: path.join(outDir, '15-practice-list-after-mobile
 await mobile.getByRole('button', { name: /На главную/ }).click();
 await mobile.waitForSelector('.dash-grid');
 const dashText = await mobile.locator('body').innerText();
-check(dashText.includes('2/41'), 'dashboard does not show practice progress 2/41');
+check(dashText.includes('2/53'), 'dashboard does not show practice progress 2/53');
 
 // ── Режим репетитора ─────────────────────────────────────────────────────────
 await mobile.getByRole('button', { name: /Режим репетитора: мой план/ }).click();
@@ -265,6 +265,11 @@ await mobile.waitForSelector('.feedback-correct');
 await mobile.getByRole('button', { name: /Следующая задача/ }).click();
 await mobile.waitForSelector('#practice-answer');
 await mobile.locator('#practice-answer').fill('4');
+await mobile.getByRole('button', { name: 'Проверить ответ' }).click();
+await mobile.waitForSelector('.feedback-correct');
+await mobile.getByRole('button', { name: /Следующая задача/ }).click();
+await mobile.waitForSelector('#practice-answer');
+await mobile.locator('#practice-answer').fill('8');
 await mobile.getByRole('button', { name: 'Проверить ответ' }).click();
 await mobile.waitForSelector('.feedback-correct');
 await mobile.getByRole('button', { name: /Все задачи раздела решены/ }).click();
@@ -660,10 +665,12 @@ check(
     oText.includes('Билет 2') &&
     oText.includes('Билет 3') &&
     oText.includes('Билет 7') &&
-    oText.includes('Билет 8'),
+    oText.includes('Билет 8') &&
+    oText.includes('Билет 9') &&
+    oText.includes('Билет 10'),
   'oral tickets missing',
 );
-check((await oral.locator('.oral-ticket').count()) === 8, 'oral should have 8 tickets');
+check((await oral.locator('.oral-ticket').count()) === 10, 'oral should have 10 tickets');
 await oral.screenshot({ path: path.join(outDir, '38-oral-tickets-mobile.png'), fullPage: true });
 
 await oral.locator('.oral-ticket').first().getByRole('button', { name: /Взять билет/ }).click();
@@ -786,7 +793,7 @@ let mastText = await v5.locator('body').innerText();
 check(/карта мастерства/i.test(mastText), 'mastery hero missing');
 check(mastText.includes('Проценты, доли, смеси'), 'mastery should list skills');
 check(mastText.includes('среднее мастерство'), 'mastery summary missing');
-check(mastText.includes('Практика 2/2'), 'mastery should show solved practice for B1');
+check(mastText.includes('Практика 3/3'), 'mastery should show solved practice for B1');
 await v5.screenshot({ path: path.join(outDir, '45-mastery-mobile.png'), fullPage: true });
 // «Тренировать» из карты мастерства → список тренажёра по навыку → назад
 await v5.locator('.mastery-skill', { hasText: 'Проценты, доли, смеси' }).getByRole('button', { name: /Тренировать/ }).click();

@@ -93,7 +93,7 @@ describe('мастерство навыков', () => {
     expect(m.average).toBe(Math.round((17 * 100) / 23));
   });
 
-  it('практика поднимает мастерство: пробел в B1 + два аналога (без подсказок и с двумя) → 65%', () => {
+  it('практика поднимает мастерство: пробел в B1 + три аналога (без подсказок, с двумя, без подсказок) → 75%', () => {
     let state = withDiagnostic(createInitialState(), ['B1']);
     let b1 = computeMastery(state, NOW).skills.find((s) => s.skillId === 'B1')!;
     expect(b1.mastery).toBe(0);
@@ -110,7 +110,14 @@ describe('мастерство навыков', () => {
     // (0 + 1.0 + 0.7) / (0.6 + 2) = 65.38 → 65
     expect(b1.mastery).toBe(65);
     expect(b1.practice.solved).toBe(2);
-    expect(b1.practice.total).toBe(2);
+    expect(b1.practice.total).toBe(3);
+
+    state = applyPracticeResult(state, 'an-B1-3', true, 0, NOW + 3000);
+    b1 = computeMastery(state, NOW + 3000).skills.find((s) => s.skillId === 'B1')!;
+    // (0 + 1.0 + 0.7 + 1.0) / (0.6 + 3) = 2.7 / 3.6 = 75
+    expect(b1.mastery).toBe(75);
+    expect(b1.practice.solved).toBe(3);
+    expect(b1.practice.total).toBe(3);
   });
 
   it('мастерство мягко снижается без практики (до −25%)', () => {
@@ -175,6 +182,7 @@ describe('план на сегодня', () => {
     };
     state = applyPracticeResult(state, 'an-B1-1', true, 0, NOW);
     state = applyPracticeResult(state, 'an-B1-2', true, 0, NOW);
+    state = applyPracticeResult(state, 'an-B1-3', true, 0, NOW);
     const plan = buildTodayPlan(state, NOW);
     expect(plan.steps.find((s) => s.id === 'learn')?.done).toBe(true);
     expect(plan.streak).toBeGreaterThanOrEqual(1);
