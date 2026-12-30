@@ -411,6 +411,232 @@ await desktop.screenshot({ path: path.join(outDir, '17-practice-skill-desktop.pn
 await desktop.getByRole('button', { name: /К разбору/ }).click();
 await desktop.waitForSelector('.review-list');
 
+// ───────────────────────────── v0.4: повторение, журнал, пробники, устный ─────────────────────────────
+const hub = await newPage({ width: 390, height: 844 });
+await hub.goto(base, { waitUntil: 'networkidle' });
+const hubStateRaw = await mobile.evaluate(() => localStorage.getItem('gym1543-start:v1'));
+await hub.evaluate((s) => {
+  const st = JSON.parse(s);
+  // одну задачу повторения делаем «просроченной», чтобы проверить очередь
+  if (st.review?.items?.['an-A1-1']) {
+    st.review.items['an-A1-1'].dueAt = Date.now() - 3600_000;
+    st.review.items['an-A1-1'].mastered = false;
+  }
+  if (st.journal?.entries?.['an-A1-1']) {
+    st.journal.entries['an-A1-1'].resolvedAt = null;
+  }
+  localStorage.setItem('gym1543-start:v1', JSON.stringify(st));
+}, hubStateRaw);
+await hub.reload({ waitUntil: 'networkidle' });
+await hub.waitForSelector('.dash-grid');
+const dash2 = await hub.locator('body').innerText();
+check(dash2.includes('Повторение: интервалы'), 'dashboard missing review queue button');
+check(dash2.includes('Журнал ошибок'), 'dashboard missing journal button');
+check(dash2.includes('Пробник с таймером'), 'dashboard missing mocks button');
+check(dash2.includes('Устный экзамен с записью'), 'dashboard missing oral button');
+check(/сегодня 1/.test(dash2), 'dashboard should show 1 due review item: ' + dash2.slice(0, 300));
+await hub.screenshot({ path: path.join(outDir, '29-dashboard-v04-mobile.png'), fullPage: true });
+
+// ── Очередь повторения ──
+await hub.getByRole('button', { name: /Повторение: интервалы/ }).click();
+await hub.waitForSelector('.review-due-card');
+let qText = await hub.locator('body').innerText();
+check(qText.includes('1 задача на сегодня'), 'review queue should show 1 due task');
+check(qText.includes('Порядок действий с дробями'), 'review queue due task missing');
+await hub.screenshot({ path: path.join(outDir, '30-review-queue-mobile.png'), fullPage: true });
+await hub.getByRole('button', { name: /Начать повторение/ }).click();
+await hub.waitForSelector('#practice-answer');
+await hub.locator('#practice-answer').fill('-9,3');
+await hub.getByRole('button', { name: 'Проверить ответ' }).click();
+await hub.waitForSelector('.feedback-correct');
+await hub.getByRole('button', { name: /Все задачи раздела решены/ }).click();
+await hub.waitForSelector('.note-success');
+qText = await hub.locator('body').innerText();
+check(/На сегодня всё повторено/i.test(qText), 'review queue should be empty after review');
+check(qText.includes('Порядок действий с дробями'), 'reviewed task should appear in upcoming');
+const afterReview = await hub.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:v1')));
+check(afterReview.review.items['an-A1-1'].intervalIndex === 1, 'review interval should advance to 1');
+check(afterReview.review.items['an-A1-1'].lastResult === 'correct', 'review lastResult should be correct');
+check(Boolean(afterReview.journal.entries['an-A1-1'].resolvedAt), 'practice error should be auto-resolved after correct answer');
+
+// ── Журнал ошибок ──
+await hub.getByRole('button', { name: /На главную/ }).first().click();
+await hub.waitForSelector('.dash-grid');
+await hub.getByRole('button', { name: /Журнал ошибок/ }).click();
+await hub.waitForSelector('.journal-list');
+const jText = await hub.locator('body').innerText();
+check(/Журнал ошибок/i.test(jText), 'journal hero missing');
+check(jText.includes('В магазин привезли апельсины'), 'journal should contain diagnostic mistake m7');
+await hub.screenshot({ path: path.join(outDir, '31-journal-mobile.png'), fullPage: true });
+const firstCard = hub.locator('.journal-card').first();
+const activeBefore = await hub.locator('.journal-card').count();
+check(activeBefore === 4, 'journal should have 4 active diagnostic mistakes, got ' + activeBefore);
+await firstCard.getByRole('button', { name: 'Вычислительная ошибка' }).click();
+check((await firstCard.locator('.reason-chip.selected').count()) === 1, 'reason chip should be selected');
+await firstCard.getByRole('button', { name: /Отметить «разобрался/ }).click();
+await hub.waitForTimeout(250);
+const activeAfter = await hub.locator('.journal-card').count();
+check(activeAfter === activeBefore - 1, `journal active count should decrease: ${activeBefore} -> ${activeAfter}`);
+await hub.getByRole('tab', { name: /Исправлено/ }).click();
+const resolvedText = await hub.locator('body').innerText();
+check(resolvedText.includes('Исправлено'), 'resolved tab should show resolved entries');
+await hub.getByRole('tab', { name: /В работе/ }).click();
+await hub.locator('.journal-card').first().getByRole('button', { name: /Открыть разбор/ }).click();
+await hub.waitForSelector('.review-list');
+check((await hub.locator('.review-body').count()) === 1, 'journal -> review should open exactly one task');
+await hub.screenshot({ path: path.join(outDir, '32-journal-to-review-mobile.png') });
+await hub.getByRole('button', { name: /К результатам/ }).first().click();
+await hub.waitForSelector('.results-top');
+await hub.getByRole('button', { name: /На главную/ }).first().click();
+await hub.waitForSelector('.dash-grid');
+
+// ── Пробник № 1 (сборный, 8 задач с автопроверкой) ──
+await hub.getByRole('button', { name: /Пробник с таймером/ }).click();
+await hub.waitForSelector('.mock-list');
+let mText = await hub.locator('body').innerText();
+check(mText.includes('Пробник № 1 · сборный') && mText.includes('Пробник · вариант 2023 года'), 'mocks list cards missing');
+await hub.screenshot({ path: path.join(outDir, '33-mocks-mobile.png'), fullPage: true });
+
+await hub.locator('.mock-card', { hasText: 'Пробник № 1' }).getByRole('button', { name: /Начать пробник/ }).click();
+await hub.waitForSelector('.mock-chips');
+const timerText0 = await hub.locator('.mock-timer').innerText();
+check(/\d{1,3}:\d{2}/.test(timerText0), 'mock timer should show countdown: ' + timerText0);
+await hub.screenshot({ path: path.join(outDir, '34-mock-exam-mobile.png'), fullPage: true });
+const mock1 = [
+  ['numeric', '0'], ['numeric', '-5'], ['numeric', '-54,3'], ['numeric', '4'],
+  ['numeric', '24'], ['numeric', '109'], ['numeric', '43'], ['choice', 1],
+];
+for (const [kind, val] of mock1) {
+  if (kind === 'numeric') {
+    await hub.locator('#mock-answer').fill(val);
+  } else {
+    await hub.locator('.option').nth(Number(val)).click();
+  }
+  await hub.getByRole('button', { name: /^Ответить и далее|^Завершить пробник/ }).click();
+}
+await hub.waitForSelector('.mock-result-card');
+const res1 = await hub.locator('body').innerText();
+check(res1.includes('Отличный результат!'), 'mock 1 result title expected "Отличный результат!"');
+check(/8\s*из\s*8/.test(res1.replace(/\s+/g, ' ')), 'mock 1 result should show 8 из 8');
+await hub.screenshot({ path: path.join(outDir, '35-mock-result-mobile.png'), fullPage: true });
+await hub.locator('.task-review .review-head').first().click();
+await hub.waitForSelector('.task-review .review-body');
+await hub.getByRole('button', { name: /^К пробникам/ }).first().click();
+await hub.waitForSelector('.mock-list');
+mText = await hub.locator('body').innerText();
+check(mText.includes('Лучший результат: 8 из 8'), 'mock list should show best result 8 из 8');
+
+// ── Пробник 2023 (с развёрнутыми задачами) ──
+await hub.locator('.mock-card', { hasText: 'вариант 2023 года' }).getByRole('button', { name: /Начать пробник/ }).click();
+await hub.waitForSelector('.mock-chips');
+const mock2023 = [
+  ['numeric', '2,5'], // m4 — вычисление со степенями
+  ['numeric', '-1'],
+  ['open', 'Пусть M — пересечение KY и XL; треугольники XMY и XMK равны.'],
+  ['choice', 0],
+  ['choice', 1],
+  ['open', 'Пары (1,24),...,(12,13): из каждой пары ровно одно число, в паре (9,16) оба квадраты.'],
+  ['numeric', '70'],
+  ['numeric', '13,5'],
+];
+for (const [kind, val] of mock2023) {
+  if (kind === 'numeric') {
+    await hub.locator('#mock-answer').fill(val);
+  } else if (kind === 'choice') {
+    await hub.locator('.option').nth(Number(val)).click();
+  } else {
+    await hub.locator('#mock-open').fill(val);
+  }
+  await hub.getByRole('button', { name: /^Ответить и далее|^Завершить пробник/ }).click();
+}
+await hub.waitForSelector('.selfcheck-card');
+const scCards = hub.locator('.selfcheck-card');
+check((await scCards.count()) === 2, 'mock 2023 selfcheck should have 2 open tasks');
+await scCards.nth(0).getByRole('button', { name: /Решил\(а\) полностью/ }).click();
+await scCards.nth(1).getByRole('button', { name: /Частично/ }).click();
+await hub.screenshot({ path: path.join(outDir, '36-mock-selfcheck-mobile.png'), fullPage: true });
+await hub.getByRole('button', { name: /Показать результат/ }).click();
+await hub.waitForSelector('.mock-result-card');
+const res2023 = await hub.locator('body').innerText();
+check(/7,5\s*из\s*8/.test(res2023.replace(/\s+/g, ' ')), 'mock 2023 score should be 7,5 из 8');
+check(res2023.includes('Отличный результат!'), 'mock 2023 level should be high');
+await hub.screenshot({ path: path.join(outDir, '37-mock-2023-result-mobile.png'), fullPage: true });
+// первая задача с ошибкой/частичным результатом раскрыта по умолчанию
+await hub.waitForSelector('.task-review.status-partial .review-body');
+check((await hub.locator('.task-review.status-partial .criteria-list').count()) > 0, 'mock review should show criteria for open task');
+await hub.getByRole('button', { name: /^К пробникам/ }).first().click();
+await hub.waitForSelector('.mock-list');
+
+const afterMocks = await hub.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:v1')));
+check(afterMocks.mocks.attempts['mock-1']?.phase === 'done', 'mock-1 attempt not saved');
+check(afterMocks.mocks.attempts['mock-2023']?.phase === 'done', 'mock-2023 attempt not saved');
+check(afterMocks.journal.entries['mk-2023-6']?.context === 'mock', 'partial open mock task should be in journal');
+
+// ── Устный экзамен с записью (fake media) ──
+const oralBrowser = await chromium.launch({
+  executablePath,
+  headless: true,
+  args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
+});
+const oralCtx = await oralBrowser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ru-RU' });
+await oralCtx.grantPermissions(['microphone']).catch(() => {});
+const oral = await oralCtx.newPage();
+const oralErrors = [];
+oral.on('pageerror', (e) => oralErrors.push(e.message));
+await oral.goto(base, { waitUntil: 'networkidle' });
+const hubState2 = await hub.evaluate(() => localStorage.getItem('gym1543-start:v1'));
+await oral.evaluate((s) => localStorage.setItem('gym1543-start:v1', s), hubState2);
+await oral.reload({ waitUntil: 'networkidle' });
+await oral.waitForSelector('.dash-grid');
+await oral.getByRole('button', { name: 'Устный экзамен с записью' }).click();
+await oral.waitForSelector('.oral-tickets');
+let oText = await oral.locator('body').innerText();
+check(oText.includes('Билет 1') && oText.includes('Билет 2') && oText.includes('Билет 3'), 'oral tickets missing');
+await oral.screenshot({ path: path.join(outDir, '38-oral-tickets-mobile.png'), fullPage: true });
+
+await oral.locator('.oral-ticket').first().getByRole('button', { name: /Взять билет/ }).click();
+await oral.waitForSelector('.oral-task-prep');
+oText = await oral.locator('body').innerText();
+check(/Осталось: \d{2}:\d{2}/.test(oText), 'oral prep timer missing');
+check(oText.includes('Докажите, что'), 'oral prep task prompt missing');
+await oral.screenshot({ path: path.join(outDir, '39-oral-prep-mobile.png'), fullPage: true });
+await oral.getByRole('button', { name: /Я готов\(а\) отвечать/ }).click();
+await oral.waitForSelector('.oral-recorder');
+
+await oral.getByRole('button', { name: /Начать запись/ }).click();
+await oral.waitForSelector('.rec-indicator', { timeout: 15000 });
+await oral.waitForTimeout(1300);
+await oral.screenshot({ path: path.join(outDir, '40-oral-defend-recording-mobile.png'), fullPage: true });
+await oral.getByRole('button', { name: /Остановить запись/ }).click();
+await oral.waitForSelector('audio', { timeout: 15000 });
+check((await oral.locator('audio').count()) === 1, 'oral audio playback not shown');
+const audioSrc = await oral.locator('audio').getAttribute('src');
+check(Boolean(audioSrc && audioSrc.startsWith('blob:')), 'oral audio src should be blob url');
+await oral.getByRole('button', { name: /Показать эталон/ }).click();
+check((await oral.locator('.solution-step').count()) >= 3, 'oral reference solution not revealed');
+oText = await oral.locator('body').innerText();
+check(/вопросы комиссии/i.test(oText), 'committee questions missing');
+await oral.getByRole('button', { name: /Рассказал\(а\) полностью/ }).click();
+await oral.getByRole('button', { name: /Следующая задача/ }).click();
+await oral.waitForSelector('.oral-recorder');
+await oral.getByRole('button', { name: /С подсказками/ }).click();
+await oral.getByRole('button', { name: /Завершить экзамен/ }).click();
+await oral.waitForSelector('.oral-result-card');
+oText = await oral.locator('body').innerText();
+check(oText.includes('Экзамен сдан'), 'oral result should be passed (1.5 из 2)');
+check(/1,5\s*\/\s*2/.test(oText.replace(/\s+/g, ' ')), 'oral score should be 1,5 из 2');
+await oral.screenshot({ path: path.join(outDir, '41-oral-result-mobile.png'), fullPage: true });
+await oral.getByRole('button', { name: /^К билетам/ }).first().click();
+await oral.waitForSelector('.oral-tickets');
+oText = await oral.locator('body').innerText();
+check(oText.includes('Прошлые попытки') && oText.includes('Сдано'), 'oral history not shown');
+const oralState = await oral.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:v1')));
+check(oralState.oral.history.length === 1 && oralState.oral.history[0].passed === true, 'oral attempt not saved');
+check(oralState.oral.history[0].ratings['m11'] === 1 && oralState.oral.history[0].ratings['an-C1-2'] === 0.5, 'oral ratings wrong');
+check(oralErrors.length === 0, 'oral page errors: ' + oralErrors.join('; '));
+await oralBrowser.close();
+log('v0.4 checks done: review queue, journal, mocks 1 & 2023, oral exam with recording');
+
 await browser.close();
 
 if (errors.length) {

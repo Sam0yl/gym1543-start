@@ -102,6 +102,63 @@ export interface TutorState {
   startedAt: number | null;
 }
 
+/** Причина ошибки в журнале */
+export type ErrorReason =
+  | 'formula'
+  | 'calculation'
+  | 'condition'
+  | 'unfinished'
+  | 'time'
+  | 'careless';
+
+/** Карточка повторения (интервальное повторение, 1–3–7–14–30 дней) */
+export interface ReviewItem {
+  taskId: string;
+  /** Индекс текущего интервала в REVIEW_INTERVALS */
+  intervalIndex: number;
+  dueAt: number;
+  lastResult: 'correct' | 'wrong';
+  updatedAt: number;
+  /** Задача «усвоена»: все интервалы пройдены без ошибок */
+  mastered?: boolean;
+}
+
+/** Запись журнала ошибок */
+export interface JournalEntry {
+  taskId: string;
+  context: 'diagnostic' | 'practice' | 'mock';
+  mockId?: string;
+  reason?: ErrorReason;
+  createdAt: number;
+  lastWrongAt: number;
+  wrongCount: number;
+  resolvedAt?: number | null;
+}
+
+/** Попытка пробника с таймером */
+export interface MockAttempt {
+  mockId: string;
+  startedAt: number;
+  /** Момент, когда время вышло (timestamp) */
+  deadlineAt: number;
+  phase: 'exam' | 'selfcheck' | 'done';
+  currentIndex: number;
+  answers: Record<string, Answer>;
+  selfChecks: Record<string, SelfScore>;
+  finishedAt: number | null;
+  timeSpentSec: number;
+}
+
+/** Результат устного экзамена (билета) */
+export interface OralAttempt {
+  id: string;
+  ticketId: string;
+  date: number;
+  ratings: Record<string, SelfScore>;
+  durationSec: number;
+  passed: boolean;
+}
+
 export interface AppState {
   version: 1;
   profile: {
@@ -111,4 +168,8 @@ export interface AppState {
   diagnostic: DiagnosticState;
   practice: PracticeState;
   tutor: TutorState;
+  review: { items: Record<string, ReviewItem> };
+  journal: { entries: Record<string, JournalEntry> };
+  mocks: { attempts: Record<string, MockAttempt> };
+  oral: { history: OralAttempt[] };
 }

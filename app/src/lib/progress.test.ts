@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest';
+import { MOCKS, getMock } from '../data/mocks';
+import { ORAL_TICKETS } from '../data/oral';
+import { TASKS } from '../data/tasks';
+import type { Answer, AppState, MockAttempt, SelfScore } from '../data/types';
+import { getMockTasks, scoreMock } from './mock';
+import { applyDiagnosticJournal, applyPracticeResult } from './progress';
+import { DAY_MS, dueReviewItems, scheduleReview } from './review';
+import { createInitialState } from './storage';
+import { findAnyTask } from './tutor';
+
+describe('интервальное повторение', () => {
+  const now = 1_700_000_000_000;
+
+  it('первый верный ответ — через 1 день, ошибка — снова через 1 день', () => {
+    const first = scheduleReview(undefined, 'an-A1-1', true, now);
+    expect(first.intervalIndex).toBe(0);
+    expect(first.dueAt).toBe(now + 1 * DAY_MS);
+    expect(first.mastered).toBe(false);
+
+    const wrong = scheduleReview(first, 'an-A1-1', false, now + 5 * DAY_MS);
+    expect(wrong.intervalIndex).toBe(0);
+    expect(wrong.dueAt).toBe(now + 6 * DAY_MS);
+    expect(wrong.lastResult).toBe('wrong');
+  });
+
+  it('верные ответы ведут по интервалам 1 → 3 → 7 → 14 → 30 и затем «усвоено»', () => {
+    let item = scheduleReview(undefined, 'an-A1-1', true, now)!;
+    expect(item.dueAt - now).toBe(1 * DAY_MS);
+    const intervals: number[] = [1];
+    for (let i = 0; i < 4; i++) {
+      item = scheduleReview(item, 'an-A1-1', true, now);
+      intervals.push(Math.round((item.dueAt - now) / DAY_MS));
+    }
+    expect(intervals).toEqual([1, 3, 7, 14, 30]);
+    expect(item.mastered).toBe(false);
+    // ещё один верный ответ — все интервалы пройдены
+    item = scheduleReview(item, 'an-A1-1', true, now);
+    expect(item.mastered).toBe(true);
+    expect(dueReviewItems({ 'an-A1-1': item }, now + 100 * DAY_MS)).toHaveLength(0);
+  });
+
+  it('просроченная задача попадает в очередь «сегодня»', () => {
+    const item = scheduleReview(undefined, 'an-A1-1', true, now)!;
+    expect(dueReviewItems({ x: item }, now)).toHaveLength(0);
+    expect(dueReviewItems({ x: item }, now + 2 * DAY_MS)).toHaveLength(1);
+  });
+});
+
+describe('практика → повторение → журнал ошибок', () => {
+  it('ошибка создаёт карточку повторения и запись в журнале; верный ответ закрывает практику', () => {
+    let state: AppState = createInitialState();
+    state = applyPracticeResult(state, 'an-A1-1', false, 2, 1000);
+    expect(state.journal.entries['an-A1-1'].context).toBe('practice');
+    expect(state.journal.entries['an-A1-1'].resolvedAt).toBeNull();
+    expect(state.journal.entries['an-A1-1'].wrongCount).toBe(1);
+    expect(state.review.items['an-A1-1'].lastResult).toBe('wrong');
+    expect(state.review.items['an-A1-1'].dueAt).toBe(1000 + DAY_MS);
+    expect(state.practice.attempts['an-A1-1'].solved).toBe(false);
+    expect(state.practice.attempts['an-A1-1'].hintsUsed).toBe(2);
+
+    state = applyPracticeResult(state, 'an-A1-1', true, 0, 2000);
+    expect(state.journal.entries['an-A1-1'].resolvedAt).toBe(2000);
+    expect(state.practice.attempts['an-A1-1'].solved).toBe(true);
+    expect(state.review.items['an-A1-1'].lastResult).toBe('correct');
+    expect(state.review.items['an-A1-1'].intervalIndex).toBe(1);
+    expect(state.review.items['an-A1-1'].dueAt).toBe(2000 + 3 * DAY_MS);
+    expect(state.practice.attempts['an-A1-1'].tries).toBe(2);
+  });
+
+  it('ошибки диагностики попадают в журнал', () => {
+    let state = createInitialState();
+    const answers: Record<string, Answer> = {};
+    const selfChecks: Record<string, SelfScore> = {};
+    // все верно, кроме m7 (B1): неверный ответ
+    for (const t of TASKS) {
+      if (t.kind === 'numeric') answers[t.id] = { raw: String(t.numeric!.value).replace('.', ',') };
+      else if (t.kind === 'choice') answers[t.id] = { choice: t.correctIndex };
+      else selfChecks[t.id] = 1;
+    }
+    answers['m7'] = { raw: '20' };
+    state = {
+      ...state,
+      diagnostic: { ...state.diagnostic, completed: true, finishedAt: 5000, answers, selfChecks },
+    };
+    state = applyDiagnosticJournal(state, 5000);
+    const entries = Object.values(state.journal.entries);
+    expect(entries).toHaveLength(1);
+    expect(entries[0].taskId).toBe('m7');
+    expect(entries[0].context).toBe('diagnostic');
+    expect(entries[0].resolvedAt).toBeNull();
+  });
+});
+
+describe('пробники и устные билеты', () => {
+  it('два пробника: 8 задач и 120 минут у каждого', () => {
+    expect(MOCKS).toHaveLength(2);
+    for (const m of MOCKS) {
+      expect(m.taskIds).toHaveLength(8);
+      expect(m.durationMin).toBe(120);
+      expect(getMockTasks(m)).toHaveLength(8);
+    }
+    const m2023 = getMock('mock-2023')!;
+    expect(getMockTasks(m2023).filter((t) => t.kind === 'open')).toHaveLength(2);
+  });
+
+  it('полностью верный пробник 2023 даёт 8 из 8', () => {
+    const mock = getMock('mock-2023')!;
+    const answers: Record<string, Answer> = {};
+    const selfChecks: Record<string, SelfScore> = {};
+    for (const t of getMockTasks(mock)) {
+      if (t.kind === 'numeric') answers[t.id] = { raw: String(t.numeric!.value).replace('.', ',') };
+      else if (t.kind === 'choice') answers[t.id] = { choice: t.correctIndex };
+      else selfChecks[t.id] = 1;
+    }
+    const attempt: MockAttempt = {
+      mockId: mock.id,
+      startedAt: 0,
+      deadlineAt: 120 * 60 * 1000,
+      phase: 'done',
+      currentIndex: 0,
+      answers,
+      selfChecks,
+      finishedAt: 1,
+      timeSpentSec: 3600,
+    };
+    const res = scoreMock(mock, attempt);
+    expect(res.score).toBe(8);
+    expect(res.max).toBe(8);
+    expect(res.level).toBe('high');
+    expect(res.correct).toBe(8);
+
+    // без оценки развёрнутых — максимум 6
+    const partial = scoreMock(mock, { ...attempt, selfChecks: {} });
+    expect(partial.score).toBe(6);
+    expect(partial.level).toBe('high');
+  });
+
+  it('все задачи устных билетов существуют', () => {
+    expect(ORAL_TICKETS.length).toBeGreaterThanOrEqual(3);
+    for (const t of ORAL_TICKETS) {
+      expect(t.taskIds.length).toBeGreaterThanOrEqual(2);
+      for (const id of t.taskIds) {
+        expect(findAnyTask(id), `нет задачи ${id} для билета ${t.id}`).toBeDefined();
+      }
+      expect(t.questions.length).toBeGreaterThanOrEqual(2);
+    }
+  });
+});

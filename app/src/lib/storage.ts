@@ -26,6 +26,101 @@ export function createInitialState(): AppState {
       oralDone: {},
       startedAt: null,
     },
+    review: { items: {} },
+    journal: { entries: {} },
+    mocks: { attempts: {} },
+    oral: { history: [] },
+  };
+}
+
+function parseStateExtras(parsed: Partial<AppState>): Pick<
+  AppState,
+  'review' | 'journal' | 'mocks' | 'oral'
+> {
+  const reviewItems: AppState['review']['items'] = {};
+  const rIn = parsed.review?.items;
+  if (rIn && typeof rIn === 'object') {
+    for (const [id, item] of Object.entries(rIn)) {
+      if (!item || typeof item !== 'object') continue;
+      if (typeof item.dueAt !== 'number' || typeof item.intervalIndex !== 'number') continue;
+      reviewItems[id] = {
+        taskId: id,
+        intervalIndex: Math.max(0, Math.min(4, Math.floor(item.intervalIndex))),
+        dueAt: item.dueAt,
+        lastResult: item.lastResult === 'correct' ? 'correct' : 'wrong',
+        updatedAt: typeof item.updatedAt === 'number' ? item.updatedAt : item.dueAt,
+        mastered: Boolean(item.mastered),
+      };
+    }
+  }
+
+  const entries: AppState['journal']['entries'] = {};
+  const jIn = parsed.journal?.entries;
+  if (jIn && typeof jIn === 'object') {
+    for (const [id, e] of Object.entries(jIn)) {
+      if (!e || typeof e !== 'object') continue;
+      entries[id] = {
+        taskId: id,
+        context:
+          e.context === 'diagnostic' || e.context === 'mock' || e.context === 'practice'
+            ? e.context
+            : 'practice',
+        mockId: typeof e.mockId === 'string' ? e.mockId : undefined,
+        reason: typeof e.reason === 'string' ? e.reason : undefined,
+        createdAt: typeof e.createdAt === 'number' ? e.createdAt : 0,
+        lastWrongAt: typeof e.lastWrongAt === 'number' ? e.lastWrongAt : 0,
+        wrongCount: typeof e.wrongCount === 'number' ? e.wrongCount : 1,
+        resolvedAt: typeof e.resolvedAt === 'number' ? e.resolvedAt : null,
+      };
+    }
+  }
+
+  const attempts: AppState['mocks']['attempts'] = {};
+  const mIn = parsed.mocks?.attempts;
+  if (mIn && typeof mIn === 'object') {
+    for (const [id, a] of Object.entries(mIn)) {
+      if (!a || typeof a !== 'object') continue;
+      if (
+        typeof a.startedAt !== 'number' ||
+        typeof a.deadlineAt !== 'number' ||
+        (a.phase !== 'exam' && a.phase !== 'selfcheck' && a.phase !== 'done')
+      ) {
+        continue;
+      }
+      attempts[id] = {
+        mockId: id,
+        startedAt: a.startedAt,
+        deadlineAt: a.deadlineAt,
+        phase: a.phase,
+        currentIndex: typeof a.currentIndex === 'number' ? Math.max(0, Math.floor(a.currentIndex)) : 0,
+        answers: a.answers && typeof a.answers === 'object' ? a.answers : {},
+        selfChecks: a.selfChecks && typeof a.selfChecks === 'object' ? a.selfChecks : {},
+        finishedAt: typeof a.finishedAt === 'number' ? a.finishedAt : null,
+        timeSpentSec: typeof a.timeSpentSec === 'number' ? a.timeSpentSec : 0,
+      };
+    }
+  }
+
+  const history: AppState['oral']['history'] = [];
+  if (Array.isArray(parsed.oral?.history)) {
+    for (const a of parsed.oral.history) {
+      if (!a || typeof a !== 'object' || typeof a.ticketId !== 'string') continue;
+      history.push({
+        id: typeof a.id === 'string' ? a.id : String(a.date ?? Date.now()),
+        ticketId: a.ticketId,
+        date: typeof a.date === 'number' ? a.date : 0,
+        ratings: a.ratings && typeof a.ratings === 'object' ? a.ratings : {},
+        durationSec: typeof a.durationSec === 'number' ? a.durationSec : 0,
+        passed: Boolean(a.passed),
+      });
+    }
+  }
+
+  return {
+    review: { items: reviewItems },
+    journal: { entries },
+    mocks: { attempts },
+    oral: { history },
   };
 }
 
@@ -101,6 +196,7 @@ export function loadState(): AppState {
         startedAt:
           typeof tutorIn?.startedAt === 'number' ? tutorIn.startedAt : null,
       },
+      ...parseStateExtras(parsed),
       diagnostic: {
         startedAt: typeof diagIn.startedAt === 'number' ? diagIn.startedAt : null,
         finishedAt:

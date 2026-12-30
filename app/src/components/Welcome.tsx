@@ -3,6 +3,8 @@ import { ANALOG_TASKS } from '../data/analogs';
 import { SKILLS, TRACKS } from '../data/skills';
 import { TASKS } from '../data/tasks';
 import type { AppState, TrackId } from '../data/types';
+import { activeJournalEntries } from '../lib/journal';
+import { dueReviewItems } from '../lib/review';
 import type { DiagnosticResult } from '../lib/score';
 import { formatDate, formatDuration } from '../lib/storage';
 import { buildTutorPlan } from '../lib/tutor';
@@ -57,6 +59,10 @@ export function Welcome({
   onOpenPlan,
   onOpenPractice,
   onOpenTutor,
+  onOpenMocks,
+  onOpenOral,
+  onOpenReviewQueue,
+  onOpenJournal,
   onResetDiagnostic,
   onProfileChange,
 }: {
@@ -69,6 +75,10 @@ export function Welcome({
   onOpenPlan: () => void;
   onOpenPractice: () => void;
   onOpenTutor: () => void;
+  onOpenMocks: () => void;
+  onOpenOral: () => void;
+  onOpenReviewQueue: () => void;
+  onOpenJournal: () => void;
   onResetDiagnostic: () => void;
   onProfileChange: (patch: Partial<AppState['profile']>) => void;
 }) {
@@ -81,6 +91,8 @@ export function Welcome({
     (t) => state.practice.attempts[t.id]?.solved,
   ).length;
   const tutorPlan = completed ? buildTutorPlan(state) : null;
+  const dueReviewCount = dueReviewItems(state.review.items, Date.now()).length;
+  const activeErrors = activeJournalEntries(state.journal.entries).length;
 
   const landingInfo = (
     <>
@@ -395,6 +407,40 @@ export function Welcome({
                   onClick={onOpenReview}
                 >
                   Разобрать задачи диагностики
+                </button>
+                <button
+                  className="btn btn-secondary btn-lg btn-block"
+                  onClick={onOpenMocks}
+                >
+                  Пробник с таймером · 120 минут
+                </button>
+                <button
+                  className="btn btn-secondary btn-lg btn-block"
+                  onClick={onOpenOral}
+                >
+                  Устный экзамен с записью
+                </button>
+                <button
+                  className="btn btn-secondary btn-lg btn-block"
+                  onClick={onOpenReviewQueue}
+                >
+                  Повторение: интервалы 1–3–7–14–30
+                  {dueReviewCount > 0 && (
+                    <span className="btn-count btn-count-due">
+                      сегодня {dueReviewCount}
+                    </span>
+                  )}
+                </button>
+                <button
+                  className="btn btn-secondary btn-lg btn-block"
+                  onClick={onOpenJournal}
+                >
+                  Журнал ошибок
+                  {activeErrors > 0 && (
+                    <span className="btn-count btn-count-err">
+                      в работе {activeErrors}
+                    </span>
+                  )}
                 </button>
                 <button
                   className="btn btn-secondary btn-lg btn-block"

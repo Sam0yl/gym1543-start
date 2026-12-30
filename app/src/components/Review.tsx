@@ -259,6 +259,7 @@ export function Review({
   onBack,
   onPlan,
   onPracticeSkill,
+  initialTaskId,
 }: {
   state: AppState;
   result: DiagnosticResult;
@@ -266,6 +267,7 @@ export function Review({
   onBack: () => void;
   onPlan: () => void;
   onPracticeSkill: (skillId: string) => void;
+  initialTaskId?: string | null;
 }) {
   const answers = state.diagnostic.answers;
   const checks = state.diagnostic.selfChecks;
@@ -278,9 +280,11 @@ export function Review({
   const errorTasks = statuses.filter((s) => s.status !== 'correct');
   const firstErrorId = errorTasks[0]?.task.id ?? null;
   const [filter, setFilter] = useState<Filter>(
-    errorTasks.length > 0 ? 'errors' : 'all',
+    initialTaskId ? 'all' : errorTasks.length > 0 ? 'errors' : 'all',
   );
-  const [openId, setOpenId] = useState<string | null>(firstErrorId);
+  const [openId, setOpenId] = useState<string | null>(
+    initialTaskId ?? firstErrorId,
+  );
 
   const visible = statuses.filter(({ status }) => {
     if (filter === 'all') return true;

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BLOCKS, SKILLS } from '../data/skills';
-import type { Task } from '../data/types';
+import type { ErrorReason, Task } from '../data/types';
+import { ERROR_REASONS } from '../lib/journal';
 import { checkNumeric, parseNumeric } from '../lib/numeric';
 import { DifficultyDots } from './Bits';
 import {
@@ -26,6 +27,7 @@ export function PracticeRunner({
   onReveal,
   onNext,
   onExit,
+  onReason,
 }: {
   task: Task;
   position: { index: number; total: number };
@@ -35,12 +37,14 @@ export function PracticeRunner({
   onReveal: (hintsUsed: number) => void;
   onNext: () => void;
   onExit: () => void;
+  onReason?: (reason: ErrorReason) => void;
 }) {
   const [raw, setRaw] = useState('');
   const [choice, setChoice] = useState<number | null>(null);
   const [hintsShown, setHintsShown] = useState(0);
   const [result, setResult] = useState<Result>('idle');
   const [error, setError] = useState<string | null>(null);
+  const [reason, setReason] = useState<ErrorReason | undefined>(undefined);
 
   const hints = task.hints ?? [];
   const resolved = result === 'correct' || result === 'revealed';
@@ -261,6 +265,31 @@ export function PracticeRunner({
               <div>
                 <b>Пока не верно.</b> Проверь вычисления или открой следующую
                 подсказку. Можно попробовать ещё раз — попытки не ограничены.
+              </div>
+            </div>
+          )}
+
+          {result === 'wrong' && onReason && (
+            <div className="reason-box">
+              <span className="block-label">
+                Почему не получилось? Отметь причину — она попадёт в журнал
+                ошибок
+              </span>
+              <div className="reason-chips" role="group" aria-label="Причина ошибки">
+                {ERROR_REASONS.map((r) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    className={`reason-chip ${reason === r.id ? 'selected' : ''}`}
+                    aria-pressed={reason === r.id}
+                    onClick={() => {
+                      setReason((prev) => (prev === r.id ? undefined : r.id));
+                      onReason(r.id);
+                    }}
+                  >
+                    {r.label}
+                  </button>
+                ))}
               </div>
             </div>
           )}

@@ -107,6 +107,7 @@ export function Results({
   onPractice,
   onPracticeSkill,
   onTutor,
+  onMocks,
 }: {
   state: AppState;
   result: DiagnosticResult;
@@ -116,6 +117,7 @@ export function Results({
   onPractice: () => void;
   onPracticeSkill: (skillId: string) => void;
   onTutor: () => void;
+  onMocks: () => void;
 }) {
   const name = state.profile.name.trim();
   const diag = state.diagnostic;
@@ -331,6 +333,9 @@ export function Results({
           </button>
           <button className="btn btn-secondary btn-lg" onClick={onPractice}>
             Тренажёр: похожие задачи
+          </button>
+          <button className="btn btn-secondary btn-lg" onClick={onMocks}>
+            Пробник с таймером
           </button>
           <button className="btn btn-secondary btn-lg" onClick={onPlan}>
             План на 2 недели

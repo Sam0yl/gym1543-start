@@ -42,6 +42,8 @@ export function Tutor({
   onStartPractice,
   onOpenPrint,
   onDiagnostic,
+  onOpenMocks,
+  onOpenOral,
 }: {
   state: AppState;
   plan: TutorPlan;
@@ -52,6 +54,8 @@ export function Tutor({
   onStartPractice: (skillId: string) => void;
   onOpenPrint: () => void;
   onDiagnostic: () => void;
+  onOpenMocks: () => void;
+  onOpenOral: () => void;
 }) {
   const name = state.profile.name.trim();
   const diag = state.diagnostic;
@@ -235,6 +239,15 @@ export function Tutor({
               </p>
               <div className="btn-row">
                 <button
+                  className="btn btn-primary btn-lg"
+                  onClick={onOpenMocks}
+                >
+                  Пробник с таймером <IconArrowRight size={20} />
+                </button>
+                <button className="btn btn-secondary btn-lg" onClick={onOpenOral}>
+                  Устный экзамен с записью
+                </button>
+                <button
                   className="btn btn-secondary btn-lg"
                   onClick={onOpenPrint}
                 >
@@ -375,6 +388,26 @@ export function Tutor({
                 <IconPen size={18} /> Открыть тетрадь для печати
               </button>
             </div>
+          </div>
+        </section>
+
+        <section className="card card-pad tutor-extra-card">
+          <div>
+            <span className="eyebrow">Проверка в формате экзамена</span>
+            <h2>Пробник с таймером и устный экзамен</h2>
+            <p>
+              Когда будешь готов(а), проверь себя в реальном формате: письменный
+              пробник на 120 минут и устный билет с записью рассказа и
+              вопросами комиссии.
+            </p>
+          </div>
+          <div className="btn-row">
+            <button className="btn btn-secondary btn-lg" onClick={onOpenMocks}>
+              <IconClock size={18} /> Пробник с таймером
+            </button>
+            <button className="btn btn-secondary btn-lg" onClick={onOpenOral}>
+              <IconTarget size={18} /> Устный экзамен
+            </button>
           </div>
         </section>
 
