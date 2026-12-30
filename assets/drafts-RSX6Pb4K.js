@@ -1,0 +1,1 @@
+var e=`gym1543:draft:`;function t(t){try{return sessionStorage.getItem(e+t)??``}catch{return``}}function n(t,n){try{n?sessionStorage.setItem(e+t,n):sessionStorage.removeItem(e+t)}catch{}}function r(t){try{sessionStorage.removeItem(e+t)}catch{}}export{t as n,n as r,r as t};
