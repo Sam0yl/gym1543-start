@@ -2099,6 +2099,42 @@ export const MOCKS: MockDef[] = [
       'mk5-insert0',
     ],
   },
+  {
+    id: 'mock-phys5',
+    title: 'Физический пробник № 5 · объясни явление',
+    year: 'устная физика',
+    durationMin: 60,
+    description:
+      '8 качественных задач по физике: диффузия, тормозной путь, сообщающиеся сосуды, почему корабль плавает, рычаг, энергия на горке, теплоёмкость и тепловой баланс. 60 минут, все ответы развёрнутые — самопроверка по критериям (0 / 0,5 / 1).',
+    taskIds: [
+      'phys-open-diffusion',
+      'phys-open-safety-distance',
+      'phys-open-pressure-liquids',
+      'phys-open-steel-boat',
+      'phys-open-lever',
+      'phys-open-roller-coaster',
+      'phys-open-heat-capacity',
+      'phys-open-thermal-equilibrium',
+    ],
+  },
+  {
+    id: 'mock-phys6',
+    title: 'Физический пробник № 6 · физ-хим: явления и законы',
+    year: 'устная физика',
+    durationMin: 60,
+    description:
+      '8 качественных задач: кипение и давление, плавание льда, относительность движения, давление в сосудах разной формы, барометр, сила Архимеда на глубине, плавание в солёной воде, работа и мощность. 60 минут, развёрнутые ответы оцениваются по критериям.',
+    taskIds: [
+      'phys-open-boiling',
+      'phys-open-ice-float',
+      'phys-open-relativity',
+      'phys-open-hydrostatic-paradox',
+      'phys-open-barometer',
+      'phys-open-archimedes-depth',
+      'phys-open-swim',
+      'phys-open-power',
+    ],
+  },
 ];
 
 export function getMock(id: string): MockDef | undefined {

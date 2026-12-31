@@ -93,8 +93,8 @@ describe('практика → повторение → журнал ошибо�
 });
 
 describe('пробники и устные билеты', () => {
-  it('четырнадцать пробников: десять письменных (8–9 задач, 120 минут) и четыре физических', () => {
-    expect(MOCKS).toHaveLength(14);
+  it('шестнадцать пробников: десять письменных (8–9 задач, 120 минут) и шесть физических', () => {
+    expect(MOCKS).toHaveLength(16);
     for (const id of ['mock-1', 'mock-2023', 'mock-2', 'mock-3', 'mock-4', 'mock-5', 'mock-demo-mat', 'mock-2019', 'mock-demo-physchem']) {
       const m = getMock(id)!;
       expect(m.taskIds, id).toHaveLength(8);
@@ -150,10 +150,19 @@ describe('пробники и устные билеты', () => {
     expect(getMockTasks(m2023).filter((t) => t.kind === 'open')).toHaveLength(2);
     const m4 = getMock('mock-4')!;
     expect(getMockTasks(m4).filter((t) => t.kind === 'open')).toHaveLength(1);
+
+    for (const id of ['mock-phys5', 'mock-phys6']) {
+      const mp = getMock(id)!;
+      expect(mp.taskIds, id).toHaveLength(8);
+      expect(mp.durationMin, id).toBe(60);
+      const tasks = getMockTasks(mp);
+      expect(tasks, id).toHaveLength(8);
+      expect(tasks.every((t) => t.subject === 'physics' && t.kind === 'open'), id).toBe(true);
+    }
   });
 
   it('новые пробники (№ 2–№ 5 и физические) решаются на полный балл', () => {
-    for (const id of ['mock-2', 'mock-3', 'mock-4', 'mock-5', 'mock-demo-mat', 'mock-2019', 'mock-2022', 'mock-demo-physchem', 'mock-phys', 'mock-phys2', 'mock-phys3', 'mock-phys4']) {
+    for (const id of ['mock-2', 'mock-3', 'mock-4', 'mock-5', 'mock-demo-mat', 'mock-2019', 'mock-2022', 'mock-demo-physchem', 'mock-phys', 'mock-phys2', 'mock-phys3', 'mock-phys4', 'mock-phys5', 'mock-phys6']) {
       const mock = getMock(id)!;
       const answers: Record<string, Answer> = {};
       const selfChecks: Record<string, SelfScore> = {};
@@ -212,7 +221,7 @@ describe('пробники и устные билеты', () => {
   });
 
   it('все задачи устных билетов существуют', () => {
-    expect(ORAL_TICKETS.length).toBeGreaterThanOrEqual(18);
+    expect(ORAL_TICKETS.length).toBeGreaterThanOrEqual(20);
     expect(new Set(ORAL_TICKETS.map((t) => t.id)).size).toBe(ORAL_TICKETS.length);
     for (const t of ORAL_TICKETS) {
       expect(t.taskIds.length).toBeGreaterThanOrEqual(2);
@@ -223,9 +232,12 @@ describe('пробники и устные билеты', () => {
     }
     // в новых билетах 13–18 есть геометрия и физика
     const newTickets = ORAL_TICKETS.filter((t) => /^oral-(geo|phys)[5-8]$/.test(t.id));
-    expect(newTickets).toHaveLength(6);
+    expect(newTickets).toHaveLength(8);
     expect(newTickets.filter((t) => t.id.startsWith('oral-geo'))).toHaveLength(4);
-    expect(newTickets.filter((t) => t.id.startsWith('oral-phys'))).toHaveLength(2);
+    expect(newTickets.filter((t) => t.id.startsWith('oral-phys'))).toHaveLength(4);
+    // билеты 19–20 используют качественные задачи по физике
+    expect(ORAL_TICKETS.find((t) => t.id === 'oral-phys7')?.taskIds).toEqual(['phys-open-diffusion', 'phys-open-boiling']);
+    expect(ORAL_TICKETS.find((t) => t.id === 'oral-phys8')?.taskIds).toEqual(['phys-open-steel-boat', 'phys-open-swim']);
   });
 });
 

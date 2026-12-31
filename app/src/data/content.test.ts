@@ -111,10 +111,10 @@ describe('банк задач', () => {
     }
   });
 
-  it('банк физики корректен: 47 задач, у всех навыки F1–F4, у развёрнутых есть критерии', () => {
+  it('банк физики корректен: 65 задач, у всех навыки F1–F6, у развёрнутых есть критерии', () => {
     const list = Object.values(PHYSICS_TASKS);
-    expect(list).toHaveLength(47);
-    expect(new Set(list.map((t) => t.id)).size).toBe(47);
+    expect(list).toHaveLength(65);
+    expect(new Set(list.map((t) => t.id)).size).toBe(65);
     for (const t of list) {
       expect(t.subject, t.id).toBe('physics');
       expect(['F1', 'F2', 'F3', 'F4', 'F5', 'F6']).toContain(t.skill);
@@ -132,7 +132,17 @@ describe('банк задач', () => {
         expect(t.correctIndex).toBeLessThan(t.options!.length);
       }
     }
-    expect(list.filter((t) => t.kind === 'open').map((t) => t.id).sort()).toEqual(['phys-demo2', 'phys-demo6']);
+    const openIds = list.filter((t) => t.kind === 'open').map((t) => t.id);
+    expect(openIds.length).toBeGreaterThanOrEqual(20);
+    expect(openIds).toEqual(expect.arrayContaining(['phys-demo2', 'phys-demo6', 'phys-open-diffusion', 'phys-open-lever', 'phys-open-thermal-equilibrium']));
+    // новые качественные задачи: по 3 критерия, 3 подсказки и разбор
+    for (const id of openIds.filter((x) => x.startsWith('phys-open-'))) {
+      const t = list.find((x) => x.id === id)!;
+      expect(t.open?.criteria.length, id).toBeGreaterThanOrEqual(3);
+      expect(t.hints?.length, id).toBe(3);
+      expect(t.solution.length, id).toBeGreaterThanOrEqual(3);
+      expect(SKILLS[t.skill], id).toBeDefined();
+    }
   });
 
   it('каждый аналог — тренировочный: 3 подсказки, разбор, заголовок', () => {

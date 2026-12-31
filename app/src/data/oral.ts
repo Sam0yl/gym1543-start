@@ -218,6 +218,28 @@ export const ORAL_TICKETS: OralTicket[] = [
       LESSONS.F6.oralQuestions[0],
     ],
   },
+  {
+    id: 'oral-phys7',
+    title: 'Билет 19 · Физика: объясни явление (молекулы и тепло)',
+    subtitle: 'Диффузия в воздухе + кипение воды и атмосферное давление',
+    minutes: 40,
+    taskIds: ['phys-open-diffusion', 'phys-open-boiling'],
+    questions: [
+      ...LESSONS.F1.oralQuestions,
+      LESSONS.F6.oralQuestions[0],
+    ],
+  },
+  {
+    id: 'oral-phys8',
+    title: 'Билет 20 · Физика: Архимед и плавание',
+    subtitle: 'Почему стальной корабль плавает + плавание в солёной воде',
+    minutes: 40,
+    taskIds: ['phys-open-steel-boat', 'phys-open-swim'],
+    questions: [
+      ...LESSONS.F4.oralQuestions,
+      LESSONS.F3.oralQuestions[0],
+    ],
+  },
 ];
 
 export function getOralTicket(id: string): OralTicket | undefined {
