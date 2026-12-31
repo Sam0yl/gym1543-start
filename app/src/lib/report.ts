@@ -1,6 +1,7 @@
 import { MOCKS } from '../data/mocks';
 import type { AppState } from '../data/types';
 import { dayKey } from './activity';
+import { buildDynamics } from './history';
 import { activeJournalEntries, resolvedJournalEntries } from './journal';
 import { computeMastery } from './mastery';
 import { scoreMock } from './mock';
@@ -31,6 +32,12 @@ export interface WeeklyReport {
   dictationsDone: number;
   theoryMastered: number;
   masteryAvg: number;
+  history: {
+    attempts: number;
+    minutes: number;
+    cleanShare: number;
+    activeDays: number;
+  };
   weak: { skillId: string; title: string; mastery: number }[];
   strong: { skillId: string; title: string; mastery: number }[];
   recommendations: string[];
@@ -117,6 +124,7 @@ export function buildWeeklyReport(state: AppState, now: number = Date.now()): We
     .map((s) => ({ skillId: s.skillId, title: s.title, mastery: s.mastery }));
 
   const dueReviews = dueReviewItems(state.review.items, now).length;
+  const dynamics = buildDynamics(state, now);
   const timing = loadTiming();
   const avgTimeSec = timing.count > 0 ? Math.round(timing.totalSec / timing.count) : 0;
   let dictationsDone = 0;
@@ -196,6 +204,12 @@ export function buildWeeklyReport(state: AppState, now: number = Date.now()): We
     dictationsDone,
     theoryMastered,
     masteryAvg: mastery.average,
+    history: {
+      attempts: dynamics.attempts7,
+      minutes: dynamics.minutes7,
+      cleanShare: dynamics.cleanShare,
+      activeDays: dynamics.activeDays7,
+    },
     weak,
     strong,
     recommendations,
@@ -278,6 +292,13 @@ export function buildReportHtml(r: WeeklyReport): string {
     <div class="kpi"><b>${r.masteryAvg}%</b><span>среднее мастерство</span></div>
     <div class="kpi"><b>${r.streak}</b><span>серия дней</span></div>
   </div>
+  <h2>Динамика недели</h2>
+  <table><tbody>
+    <tr><td>Попыток в тренажёре за 7 дней</td><td><b>${r.history.attempts}</b></td></tr>
+    <tr><td>Время за задачами за 7 дней</td><td><b>${r.history.minutes > 0 ? `${r.history.minutes} мин` : '—'}</b></td></tr>
+    <tr><td>Решений без подсказок</td><td><b>${r.history.attempts > 0 ? `${r.history.cleanShare}%` : '—'}</b></td></tr>
+    <tr><td>Активных дней по истории</td><td><b>${r.history.activeDays} из 7</b></td></tr>
+  </tbody></table>
   <h2>Пробники за неделю</h2>
   <table><thead><tr><th>Вариант</th><th>Дата</th><th>Результат</th><th>Процент</th></tr></thead><tbody>${mockRows}</tbody></table>
   <h2>Практика и ошибки</h2>

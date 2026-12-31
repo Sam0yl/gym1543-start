@@ -11,6 +11,7 @@ import { Welcome } from './components/Welcome';
 
 // Тяжёлые экраны загружаются по требованию (code splitting), чтобы старт был быстрым
 const Admission = lazy(() => import('./components/Admission').then((m) => ({ default: m.Admission })));
+const Dynamics = lazy(() => import('./components/Dynamics').then((m) => ({ default: m.Dynamics })));
 const ExamPlan = lazy(() => import('./components/ExamPlan').then((m) => ({ default: m.ExamPlan })));
 const ExamHub = lazy(() => import('./components/ExamHub').then((m) => ({ default: m.ExamHub })));
 const LearnHub = lazy(() => import('./components/LearnHub').then((m) => ({ default: m.LearnHub })));
@@ -55,6 +56,7 @@ import type {
 import { touchActivity } from './lib/activity';
 import { pickNextTask } from './lib/adaptive';
 import { daysUntilExam } from './lib/examPlan';
+import { clearHistory, recordMockHistory, recordPracticeHistory } from './lib/history';
 import { setJournalReason, toggleJournalResolved } from './lib/journal';
 import { computeMastery } from './lib/mastery';
 import { getOpenMockTasks, scoreMock } from './lib/mock';
@@ -109,7 +111,8 @@ type Screen =
   | 'hub-learn'
   | 'hub-exam'
   | 'hub-progress'
-  | 'hub-more';
+  | 'hub-more'
+  | 'dynamics';
 
 type PracticeListBack = 'welcome' | 'results' | 'review' | 'plan' | 'today' | 'mastery' | 'learn';
 type PracticeReturn = 'practice' | 'module' | 'review' | 'journal' | 'today';
@@ -169,6 +172,7 @@ function AppInner() {
   const [reviewFocusTaskId, setReviewFocusTaskId] = useState<string | null>(null);
   const [activeMockId, setActiveMockId] = useState<string | null>(null);
   const [masteryOrigin, setMasteryOrigin] = useState<HubOrigin>('today');
+  const [dynamicsOrigin, setDynamicsOrigin] = useState<HubOrigin>('progress');
   const [mentorOrigin, setMentorOrigin] = useState<HubOrigin>('today');
   const [mentorTaskId, setMentorTaskId] = useState<string | null>(null);
   const [reportOrigin, setReportOrigin] = useState<HubOrigin>('today');
@@ -203,6 +207,25 @@ function AppInner() {
   const suppressPushRef = useRef(false);
   const diagCompletedRef = useRef(state.diagnostic.completed);
   diagCompletedRef.current = state.diagnostic.completed;
+
+  // Завершённые пробники попадают в дневную историю «Динамики» (с дедупликацией)
+  useEffect(() => {
+    for (const m of MOCKS) {
+      const a = state.mocks.attempts[m.id];
+      if (!a || a.phase !== 'done' || !a.finishedAt) continue;
+      const res = scoreMock(m, a);
+      recordMockHistory({
+        key: `${m.id}:${a.finishedAt}`,
+        at: a.finishedAt,
+        mockId: m.id,
+        title: m.title,
+        score: res.score,
+        max: res.max,
+        pct: res.pct,
+        timeSec: a.timeSpentSec,
+      });
+    }
+  }, [state.mocks.attempts]);
 
   // После диагностики главный экран — «Сегодня»
   useEffect(() => {
@@ -541,6 +564,7 @@ function AppInner() {
   /** Единая точка: попытка → повторение → журнал ошибок */
   const recordPractice = useCallback(
     (taskId: string, correct: boolean, hintsUsed: number) => {
+      recordPracticeHistory(correct, hintsUsed);
       setState((prev) => applyPracticeResult(prev, taskId, correct, hintsUsed));
     },
     [],
@@ -841,6 +865,11 @@ function AppInner() {
     setScreen('mastery');
   }, []);
 
+  const openDynamics = useCallback((origin: HubOrigin = 'progress') => {
+    setDynamicsOrigin(origin);
+    setScreen('dynamics');
+  }, []);
+
   const navigateTab = useCallback((tab: 'today' | 'learn' | 'exam' | 'progress' | 'more') => {
     setScreen(tab === 'today' ? 'today' : (`hub-${tab}` as Screen));
   }, []);
@@ -982,6 +1011,7 @@ function AppInner() {
 
   const resetAll = useCallback(() => {
     void clearPhotos(TASKS.map((t) => t.id));
+    clearHistory();
     setState(createInitialState());
     setScreen('welcome');
   }, []);
@@ -1103,6 +1133,7 @@ function AppInner() {
       <ProgressHub
         state={state}
         masteryAvg={mastery.average}
+        onOpenDynamics={() => openDynamics('progress')}
         onOpenMastery={() => openMastery('progress')}
         onOpenReviewQueue={() => openReviewQueue('progress')}
         onOpenJournal={() => openJournal('progress')}
@@ -1129,6 +1160,18 @@ function AppInner() {
         onImportState={importState}
         onResetAll={resetAll}
         onNavigate={navigateTab}
+      />
+    );
+  }
+
+  if (screen === 'dynamics') {
+    return (
+      <Dynamics
+        state={state}
+        backLabel={HUB_LABEL[dynamicsOrigin]}
+        onBack={() => setScreen(screenFor(dynamicsOrigin))}
+        onOpenTutor={() => openTutor('progress')}
+        onOpenReport={() => openReport('progress')}
       />
     );
   }

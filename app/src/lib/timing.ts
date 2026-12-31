@@ -1,3 +1,5 @@
+import { recordHistoryTime } from './history';
+
 /** Статистика времени решения задач (хранится локально, не в AppState). */
 
 export interface TimingStats {
@@ -44,6 +46,8 @@ export function recordTiming(taskId: string, skill: string, sec: number): void {
   } catch {
     // ignore
   }
+  // Дублируем время в дневную историю для экрана «Динамика»
+  recordHistoryTime(s);
 }
 
 export function avgSkillTime(stats: TimingStats, skill: string): number | null {

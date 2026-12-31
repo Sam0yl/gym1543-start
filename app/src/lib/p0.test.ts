@@ -72,6 +72,7 @@ describe('hash-роутер и валидация адреса API', () => {
       [{ screen: 'hub-exam' }, { screen: 'hub-exam' }],
       [{ screen: 'hub-progress' }, { screen: 'hub-progress' }],
       [{ screen: 'hub-more' }, { screen: 'hub-more' }],
+      [{ screen: 'dynamics' }, { screen: 'dynamics' }],
     ];
     for (const [state, expected] of cases) {
       const hash = buildHash(state);

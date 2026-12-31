@@ -1,5 +1,6 @@
 import type { AppState } from '../data/types';
 import { computeAchievements } from '../lib/achievements';
+import { buildDynamics } from '../lib/history';
 import { activeJournalEntries } from '../lib/journal';
 import { dueReviewItems } from '../lib/review';
 import { HubHeader, TabBar } from './TabBar';
@@ -9,6 +10,7 @@ import { IconArrowRight, IconCheck, IconFlag, IconList, IconPen, IconTarget, Ico
 export function ProgressHub({
   state,
   masteryAvg,
+  onOpenDynamics,
   onOpenMastery,
   onOpenReviewQueue,
   onOpenJournal,
@@ -20,6 +22,7 @@ export function ProgressHub({
 }: {
   state: AppState;
   masteryAvg: number;
+  onOpenDynamics: () => void;
   onOpenMastery: () => void;
   onOpenReviewQueue: () => void;
   onOpenJournal: () => void;
@@ -30,6 +33,7 @@ export function ProgressHub({
   onNavigate: (tab: TabId) => void;
 }) {
   const now = Date.now();
+  const dyn = buildDynamics(state, now);
   const due = dueReviewItems(state.review.items, now).length;
   const activeErrors = activeJournalEntries(state.journal.entries).length;
   const achievements = computeAchievements(state, now);
@@ -55,6 +59,31 @@ export function ProgressHub({
         </section>
 
         <div className="hub-grid">
+          <article className="card card-pad hub-card hub-card-main">
+            <div className="hub-card-icon">
+              <IconPen size={22} />
+            </div>
+            <span className="eyebrow">Динамика</span>
+            <h2>Что растёт за неделю</h2>
+            <p>
+              Активность по дням, время за задачами, решения без подсказок, тренд
+              пробников и фокус на следующую неделю.
+            </p>
+            <div className="hub-meta">
+              <span className="pill pill-soft">
+                {dyn.attempts7} попыток · {dyn.minutes7} мин за 7 дней
+              </span>
+              {dyn.mockTrend.length > 0 && (
+                <span className="pill pill-soft">
+                  пробник {Math.round(dyn.mockTrend[dyn.mockTrend.length - 1].pct)}%
+                </span>
+              )}
+            </div>
+            <button className="btn btn-primary btn-block" onClick={onOpenDynamics}>
+              Открыть динамику <IconArrowRight size={18} />
+            </button>
+          </article>
+
           <article className="card card-pad hub-card">
             <div className="hub-card-icon">
               <IconTarget size={22} />
@@ -62,8 +91,8 @@ export function ProgressHub({
             <span className="eyebrow">Навыки</span>
             <h2>Карта мастерства · {masteryAvg}%</h2>
             <p>25 навыков: диагностика, практика, повторение и статусы «освоено / закрепляется / пробел».</p>
-            <button className="btn btn-primary btn-block" onClick={onOpenMastery}>
-              Открыть карту навыков <IconArrowRight size={18} />
+            <button className="btn btn-secondary btn-block" onClick={onOpenMastery}>
+              Открыть карту навыков
             </button>
           </article>
 

@@ -212,6 +212,8 @@ describe('недельный отчёт родителю', () => {
     expect(r.weak.length).toBeGreaterThan(0);
     expect(r.recommendations.length).toBeGreaterThanOrEqual(2);
     expect(r.masteryAvg).toBeGreaterThan(0);
+    expect(r.history).toBeDefined();
+    expect(r.history.activeDays).toBeGreaterThanOrEqual(0);
   });
 
   it('HTML-отчёт автономный и содержит ключевые блоки', () => {
@@ -220,6 +222,7 @@ describe('недельный отчёт родителю', () => {
     expect(html).toContain('Недельный отчёт');
     expect(html).toContain('Иван');
     expect(html).toContain('Пробники за неделю');
+    expect(html).toContain('Динамика недели');
     expect(html).toContain('Слабые темы');
     expect(html).toContain('Что делать дальше');
     expect(html).toContain('@media print');

@@ -157,7 +157,7 @@ await mobile.waitForSelector('.welcome-setup');
 const cleanText = await mobile.locator('body').innerText();
 check(cleanText.includes('Начать диагностику'), 'clean landing should show start button');
 check(!cleanText.includes('Продолжим с того же места'), 'setup card should not show resume after reset');
-check(/версия 1\.8/.test(cleanText), 'app version should be shown in footer');
+check(/версия 1\.9/.test(cleanText), 'app version should be shown in footer');
 await mobile.screenshot({ path: path.join(outDir, '01c-clean-landing-mobile.png'), fullPage: true });
 
 // Основной сценарий: имя и старт диагностики с нуля
@@ -1177,6 +1177,18 @@ await v5.getByRole('button', { name: /К карте навыков/ }).click();
 await v5.waitForSelector('.mastery-summary-card');
 await v5.getByRole('button', { name: /К прогрессу/ }).first().click();
 await v5.waitForSelector('.hub-grid');
+
+// Динамика за 7 дней
+await v5.getByRole('button', { name: /Открыть динамику/ }).click();
+await v5.waitForSelector('.dynamics');
+const dynText = await v5.locator('body').innerText();
+check(/динамика/i.test(dynText) && /активность по дням/i.test(dynText), 'dynamics chart section missing');
+check(/решено без подсказок/i.test(dynText) && /пробники в динамике/i.test(dynText), 'dynamics KPI/mock sections missing');
+check(/фокус на следующую неделю/i.test(dynText), 'dynamics focus block missing');
+check((await v5.locator('.dyn-chart .dyn-day').count()) === 7, 'dynamics week should have 7 days');
+await v5.screenshot({ path: path.join(outDir, '45b-dynamics-mobile.png'), fullPage: true });
+await v5.getByRole('button', { name: /К прогрессу/ }).first().click();
+await v5.waitForSelector('.hub-grid');
 await goTab(v5, 'Ещё');
 await v5.waitForSelector('.data-tools');
 await v5.locator('details.data-disclosure', { hasText: 'Резервная копия и напоминания' }).locator('summary').click();
@@ -1193,6 +1205,7 @@ const backupObj = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
 check(backupObj.app === 'gym1543-start' && backupObj.state?.diagnostic?.completed === true, 'backup JSON invalid');
 check(backupObj.state.review?.items && backupObj.state.journal?.entries && backupObj.state.activity, 'backup misses sections');
 check(Boolean(backupObj.extras?.profiles?.list?.length) && Boolean(backupObj.extras?.profiles?.states?.default), 'backup extras (profiles) missing');
+check(Boolean(backupObj.extras?.history), 'backup extras (history) missing');
 const exportedState = backupObj.state;
 check(exportedState.activity.streak >= 1, 'exported activity streak missing');
 check(Boolean(exportedState.tutor.lessonDone['C1']), 'exported state misses C1 lesson done');
@@ -1372,6 +1385,7 @@ await v6.getByRole('button', { name: /Недельный отчёт родите
 await v6.waitForSelector('.report-kpis');
 const reportText = await v6.locator('body').innerText();
 check(reportText.includes('итоги недели'), 'report hero missing');
+check(reportText.includes('Динамика недели'), 'report dynamics section missing');
 check(reportText.includes('Пробники за неделю'), 'report mocks section missing');
 check(reportText.includes('Что делать дальше'), 'report recommendations missing');
 check(reportText.includes('Аудио-диктантов проверено') && reportText.includes('Карточек теории усвоено'), 'report should include russian/theory rows');
@@ -1382,6 +1396,7 @@ const [dlReport] = await Promise.all([
 check(/^1543-report-\d{4}-\d{2}-\d{2}\.html$/.test(dlReport.suggestedFilename()), 'report filename unexpected: ' + dlReport.suggestedFilename());
 const reportHtml = fs.readFileSync(await dlReport.path(), 'utf8');
 check(reportHtml.includes('<!doctype html>') && reportHtml.includes('Недельный отчёт') && reportHtml.includes('@media print'), 'report HTML invalid');
+check(reportHtml.includes('Динамика недели') && reportHtml.includes('Решений без подсказок'), 'report HTML should include dynamics section');
 check((await v6.locator('.today-data-msg, .report .today-data-msg').count()) >= 1, 'report download confirmation missing');
 await v6.screenshot({ path: path.join(outDir, '56-report-mobile.png'), fullPage: true });
 

@@ -35,6 +35,7 @@ const SIMPLE_SCREENS = new Set([
   'hub-exam',
   'hub-progress',
   'hub-more',
+  'dynamics',
 ]);
 
 export interface HashState {

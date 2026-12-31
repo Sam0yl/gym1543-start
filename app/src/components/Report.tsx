@@ -106,6 +106,30 @@ export function Report({
 
         <section className="card card-pad report-section">
           <h2 className="card-title">
+            <IconClock size={18} /> Динамика недели
+          </h2>
+          <ul className="report-list">
+            <li>
+              <span>Попыток в тренажёре за 7 дней</span>
+              <b>{report.history.attempts}</b>
+            </li>
+            <li>
+              <span>Время за задачами за 7 дней</span>
+              <b>{report.history.minutes > 0 ? `${report.history.minutes} мин` : '—'}</b>
+            </li>
+            <li>
+              <span>Решений без подсказок</span>
+              <b>{report.history.attempts > 0 ? `${report.history.cleanShare}%` : '—'}</b>
+            </li>
+            <li>
+              <span>Активных дней по истории</span>
+              <b>{report.history.activeDays} из 7</b>
+            </li>
+          </ul>
+        </section>
+
+        <section className="card card-pad report-section">
+          <h2 className="card-title">
             <IconList size={18} /> Пробники за неделю
           </h2>
           {report.mocks.length === 0 ? (

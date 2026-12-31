@@ -26,6 +26,7 @@ describe('резервная копия с дополнительными дан
     russian: JSON.stringify({ solved: { 'gap-1': true }, dictations: {} }),
     theory: JSON.stringify({ 'th-pow-mul': { intervalIndex: 1, dueAt: 123, mastered: false } }),
     timing: JSON.stringify({ totalSec: 120, count: 2, bySkill: {}, byTask: {} }),
+    history: JSON.stringify({ version: 1, days: { '2027-01-01': { date: '2027-01-01', attempts: 3, correct: 2, clean: 1, hints: 2, timeSec: 120 } }, mocks: [] }),
     parent: { goal: 'Написать пробник', notes: [{ id: 'n1', text: 'Занимались', date: 1 }] },
     prefs: { theme: 'dark', font: 'large' },
     profiles: {
@@ -52,6 +53,7 @@ describe('резервная копия с дополнительными дан
     expect(parsed!.extras!.russian).toBe(extras.russian);
     expect(parsed!.extras!.theory).toBe(extras.theory);
     expect(parsed!.extras!.timing).toBe(extras.timing);
+    expect(parsed!.extras!.history).toBe(extras.history);
     expect(parsed!.extras!.parent?.goal).toBe('Написать пробник');
     expect(parsed!.extras!.parent?.notes).toHaveLength(1);
     expect(parsed!.extras!.prefs).toEqual({ theme: 'dark', font: 'large' });
@@ -86,6 +88,7 @@ describe('резервная копия с дополнительными дан
       expect(mock.getItem('gym1543-start:russian')).toBe(extras.russian);
       expect(mock.getItem('gym1543-start:theory')).toBe(extras.theory);
       expect(mock.getItem('gym1543-start:timing')).toBe(extras.timing);
+      expect(mock.getItem('gym1543-start:history')).toBe(extras.history);
       const parent = JSON.parse(mock.getItem('gym1543-start:parent') || '{}');
       expect(parent.pin).toBe('4321');
       expect(parent.goal).toBe('Написать пробник');
