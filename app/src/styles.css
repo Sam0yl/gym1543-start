@@ -6,7 +6,7 @@
   --surface-2: #faf8f3;
   --ink: #16243a;
   --ink-2: #3d4c63;
-  --muted: #6b778a;
+  --muted: #5f6b7e;
   --line: #e3ded2;
   --line-strong: #d3ccbc;
   --navy: #1b3a6b;
@@ -16,17 +16,30 @@
   --orange: #dd7a31;
   --orange-ink: #a04d16;
   --orange-soft: #fbeee2;
-  --green: #1f8a5b;
+  --green: #17734b;
   --green-soft: #e4f4ec;
-  --amber: #b8740a;
+  --amber: #9a5f06;
   --amber-soft: #fbf1dc;
-  --red: #c2402f;
+  --red: #b33626;
   --red-soft: #fbebe7;
   --purple: #6a4cb0;
   --purple-soft: #efeaf8;
   --radius: 20px;
   --shadow: 0 1px 2px rgba(22, 36, 58, 0.05),
     0 14px 34px -18px rgba(22, 36, 58, 0.22);
+  /* Семантические токены дизайн-системы (см. docs/дизайн-система.md) */
+  --focus-ring: #2e63c7;
+  --green-line: #b9dfca;
+  --red-line: #f1cfc8;
+  --amber-line: #e6c98a;
+  --warn-bg: #fff8ec;
+  --warn-ink: #4e3b17;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --dur-fast: 120ms;
+  --dur: 180ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia,
     "Times New Roman", serif;
   --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI",
@@ -90,8 +103,15 @@ p {
 }
 
 :focus-visible {
-  outline: 3px solid rgba(46, 99, 199, 0.55);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 1px;
 }
 
 /* ───────────────────────────── Каркас ───────────────────────────── */
@@ -690,7 +710,7 @@ p {
   border: 1px solid #f1d3cc;
   border-radius: 14px;
   background: #fbf3f1;
-  color: #7b3a2e;
+  color: var(--red);
   font-size: 14px;
 }
 
@@ -1346,7 +1366,7 @@ p {
   border: 1px solid #f0ddb8;
   border-radius: 10px;
   background: var(--amber-soft);
-  color: #6b4a0e;
+  color: var(--amber);
   font-size: 13.5px;
   line-height: 1.45;
 }
@@ -1608,7 +1628,7 @@ p {
 }
 
 .level-text.level-medium {
-  color: #a96e10;
+  color: var(--amber);
 }
 
 .level-text.level-low {
@@ -1711,7 +1731,7 @@ p {
 
 .track-score.level-medium {
   background: var(--amber-soft);
-  color: #a96e10;
+  color: var(--amber);
 }
 
 .track-score.level-low {
@@ -1909,7 +1929,7 @@ p {
 
 .route-tag-partial {
   background: var(--amber-soft);
-  color: #a96e10;
+  color: var(--amber);
 }
 
 .results-actions {
@@ -2039,7 +2059,7 @@ p {
 
 .task-review.status-partial .review-index {
   background: var(--amber-soft);
-  color: #a96e10;
+  color: var(--amber);
 }
 
 .review-head-main {
@@ -2084,7 +2104,7 @@ p {
 
 .status-badge.status-partial {
   background: var(--amber-soft);
-  color: #a96e10;
+  color: var(--amber);
 }
 
 .status-badge.status-wrong,
@@ -2201,8 +2221,8 @@ p {
   padding: 13px 14px;
   border: 1px solid #f1dfc0;
   border-radius: 14px;
-  background: #fff8ec;
-  color: #4e3b17;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
   font-size: 14.5px;
   line-height: 1.5;
 }
@@ -2213,7 +2233,7 @@ p {
   height: 32px;
   border-radius: 10px;
   background: #f6e3c2;
-  color: #a96e10;
+  color: var(--amber);
   display: grid;
   place-items: center;
 }
@@ -2221,7 +2241,7 @@ p {
 .takeaway b {
   display: block;
   margin-bottom: 2px;
-  color: #a96e10;
+  color: var(--amber);
   font-size: 12px;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -2342,7 +2362,7 @@ p {
 
 .kind-review .plan-item-icon {
   background: var(--amber-soft);
-  color: #a96e10;
+  color: var(--amber);
 }
 
 .kind-checkpoint .plan-item-icon {
@@ -2749,14 +2769,14 @@ p {
   padding: 11px 13px;
   border: 1px solid #f0ddb8;
   border-radius: 12px;
-  background: #fff8ec;
-  color: #4e3b17;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
   font-size: 14.5px;
   line-height: 1.5;
 }
 
 .hint-label {
-  color: #a96e10;
+  color: var(--amber);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.07em;
@@ -2797,7 +2817,7 @@ p {
 .feedback-wrong {
   border: 1px solid #f1cfc8;
   background: var(--red-soft);
-  color: #7b3a2e;
+  color: var(--red);
 }
 
 .feedback-wrong .feedback-icon {
@@ -2813,7 +2833,7 @@ p {
 
 .feedback-revealed .feedback-icon {
   background: #f4e0bd;
-  color: #a96e10;
+  color: var(--amber);
 }
 
 .solution-card {
@@ -3194,7 +3214,7 @@ p {
 
 .diag-partial {
   background: var(--amber-soft);
-  color: #a96e10;
+  color: var(--amber);
 }
 
 .diag-maint {
@@ -3833,7 +3853,7 @@ p {
   margin: 10px 0;
   padding: 9px 11px;
   border-left: 3px solid #d08a1e;
-  background: #fff8ec;
+  background: var(--warn-bg);
   border-radius: 0 8px 8px 0;
   font-size: 14px;
   line-height: 1.5;
@@ -3863,7 +3883,7 @@ p {
   padding: 6px 9px;
   border-radius: 7px;
   background: var(--amber-soft);
-  color: #6b4a0e;
+  color: var(--amber);
   font-size: 13px;
   line-height: 1.45;
 }
@@ -3957,10 +3977,10 @@ p {
   margin: 6px 0;
   padding: 8px 11px;
   border-radius: 8px;
-  background: #fff8ec;
+  background: var(--warn-bg);
   font-size: 13.5px;
   line-height: 1.5;
-  color: #4e3b17;
+  color: var(--warn-ink);
 }
 
 .p-hints ol {
@@ -4103,7 +4123,7 @@ p {
 
 .btn-count-due {
   background: var(--amber-soft);
-  color: #a96e10;
+  color: var(--amber);
 }
 
 .btn-count-err {
@@ -4136,9 +4156,9 @@ p {
 }
 
 .practice-task-check.due {
-  border-color: #e6c98a;
+  border-color: var(--amber-line);
   background: var(--amber-soft);
-  color: #a96e10;
+  color: var(--amber);
 }
 
 .review-queue-right {
@@ -4277,7 +4297,7 @@ p {
 
 .ctx-practice {
   background: var(--amber-soft);
-  color: #a96e10;
+  color: var(--amber);
 }
 
 .ctx-mock {
@@ -4317,12 +4337,12 @@ p {
 
 .journal-answer {
   background: var(--green-soft);
-  color: #1d4d39;
+  color: var(--green);
 }
 
 .journal-idea {
-  background: #fff8ec;
-  color: #4e3b17;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
 }
 
 .journal-meta {
@@ -4435,7 +4455,7 @@ p {
 }
 
 .mock-meta-warn {
-  color: #a96e10;
+  color: var(--amber);
   font-weight: 650;
 }
 
@@ -4446,7 +4466,7 @@ p {
   padding: 9px 11px;
   border-radius: 11px;
   background: var(--green-soft);
-  color: #1d4d39;
+  color: var(--green);
   font-size: 13.5px;
   font-weight: 550;
 }
@@ -4464,9 +4484,9 @@ p {
 }
 
 .mock-timer.warn {
-  border-color: #e6c98a;
+  border-color: var(--amber-line);
   background: var(--amber-soft);
-  color: #8a5a0b;
+  color: var(--amber);
 }
 
 .mock-timer.danger {
@@ -4505,7 +4525,7 @@ p {
 }
 
 .mock-chip.answered {
-  border-color: #b9dfca;
+  border-color: var(--green-line);
   background: var(--green-soft);
   color: var(--green);
 }
@@ -4697,9 +4717,9 @@ p {
 }
 
 .timer-chip.warn {
-  border-color: #e6c98a;
+  border-color: var(--amber-line);
   background: var(--amber-soft);
-  color: #8a5a0b;
+  color: var(--amber);
 }
 
 .oral-task-prep {
@@ -5112,14 +5132,14 @@ p {
   padding: 9px 12px;
   border-radius: 11px;
   background: var(--green-soft);
-  color: #1d4d39;
+  color: var(--green);
   font-size: 13.5px;
   line-height: 1.45;
 }
 
 .today-data-msg.error {
   background: var(--red-soft);
-  color: #7b3a2e;
+  color: var(--red);
 }
 
 /* ───────────────────────────── Карта мастерства ───────────────────────────── */
@@ -5308,11 +5328,16 @@ p {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
   *,
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }
 
@@ -5491,7 +5516,7 @@ p {
   gap: 8px;
 }
 .proof-result.ok {
-  border-color: #b9dfca;
+  border-color: var(--green-line);
   background: var(--green-soft);
 }
 .proof-result.partial {
@@ -5741,7 +5766,7 @@ p {
 }
 .settings-msg.ok {
   background: var(--green-soft);
-  color: #155c3d;
+  color: var(--green);
 }
 .settings-msg.error {
   background: var(--red-soft);
@@ -5804,7 +5829,7 @@ p {
 
 .pill-verified {
   background: var(--green-soft);
-  color: #155c3d;
+  color: var(--green);
   font-size: 12px;
 }
 .pill-warn {
@@ -5878,7 +5903,7 @@ p {
 }
 .ru-feedback.ok {
   background: var(--green-soft);
-  color: #155c3d;
+  color: var(--green);
 }
 .ru-feedback.error {
   background: var(--red-soft);
@@ -6128,8 +6153,8 @@ p {
 }
 .goal-chip.done {
   background: var(--green-soft);
-  border-color: #b9dfca;
-  color: #155c3d;
+  border-color: var(--green-line);
+  color: var(--green);
 }
 .achievements-grid {
   display: grid;
@@ -6146,7 +6171,7 @@ p {
   font-size: 12px;
 }
 .achievement.unlocked {
-  border-color: #b9dfca;
+  border-color: var(--green-line);
   background: var(--green-soft);
 }
 .achievement.locked {
@@ -6301,6 +6326,12 @@ html[data-theme="dark"] {
   --purple: #a58be8;
   --purple-soft: #2c2645;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 14px 34px -18px rgba(0, 0, 0, 0.6);
+  --focus-ring: #8bb4ff;
+  --green-line: #2d6b51;
+  --red-line: #6b3a32;
+  --amber-line: #6b5626;
+  --warn-bg: #3a3120;
+  --warn-ink: #ffd9a8;
   color-scheme: dark;
 }
 html[data-theme="dark"] body {
