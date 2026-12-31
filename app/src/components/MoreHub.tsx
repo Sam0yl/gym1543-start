@@ -9,6 +9,7 @@ export function MoreHub({
   state,
   onOpenMentor,
   onOpenParent,
+  onOpenReport,
   onOpenSearch,
   onOpenSettings,
   onImportState,
@@ -18,6 +19,7 @@ export function MoreHub({
   state: AppState;
   onOpenMentor: () => void;
   onOpenParent: () => void;
+  onOpenReport: () => void;
   onOpenSearch: () => void;
   onOpenSettings: () => void;
   onImportState: (next: AppState) => void;
@@ -63,10 +65,15 @@ export function MoreHub({
             </div>
             <span className="eyebrow">Для родителей</span>
             <h2>Родительский режим</h2>
-            <p>PIN, статус «занимался сегодня», цель, заметки и несколько профилей детей.</p>
-            <button className="btn btn-secondary btn-block" onClick={onOpenParent}>
-              Родительский режим
-            </button>
+            <p>PIN, статус «занимался сегодня», цель, заметки, отчёт и несколько профилей детей.</p>
+            <div className="btn-row hub-card-actions">
+              <button className="btn btn-secondary btn-sm" onClick={onOpenParent}>
+                Родительский режим
+              </button>
+              <button className="btn btn-ghost btn-sm" onClick={onOpenReport}>
+                Отчёт родителю
+              </button>
+            </div>
           </article>
 
           <article className="card card-pad hub-card">

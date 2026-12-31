@@ -157,7 +157,7 @@ await mobile.waitForSelector('.welcome-setup');
 const cleanText = await mobile.locator('body').innerText();
 check(cleanText.includes('Начать диагностику'), 'clean landing should show start button');
 check(!cleanText.includes('Продолжим с того же места'), 'setup card should not show resume after reset');
-check(/версия 1\.15/.test(cleanText), 'app version should be shown in footer');
+check(/версия 1\.16/.test(cleanText), 'app version should be shown in footer');
 await mobile.screenshot({ path: path.join(outDir, '01c-clean-landing-mobile.png'), fullPage: true });
 
 // Основной сценарий: имя и старт диагностики с нуля
@@ -301,10 +301,10 @@ await mobile.screenshot({ path: path.join(outDir, '15-practice-list-after-mobile
 
 await mobile.getByRole('button', { name: /К учёбе/ }).click();
 await mobile.waitForSelector('.hub-grid');
+const learnHubText = await mobile.locator('body').innerText();
+check(learnHubText.includes('2 из 85'), 'learn hub should show practice progress 2/85');
 await goTab(mobile, 'Сегодня');
 await mobile.waitForSelector('.today-steps');
-const dashText = await mobile.locator('body').innerText();
-check(dashText.includes('2/85'), 'today should show practice progress 2/85');
 
 // ── Режим репетитора ─────────────────────────────────────────────────────────
 await goTab(mobile, 'Учиться');
@@ -471,7 +471,7 @@ await desktop.screenshot({ path: path.join(outDir, '10-dashboard-desktop.png'), 
 
 await goTab(desktop, 'Прогресс');
 await desktop.waitForSelector('.hub-grid');
-await desktop.getByRole('button', { name: /Результаты и треки/ }).click();
+await desktop.getByRole('button', { name: /Результаты диагностики/ }).click();
 await desktop.waitForSelector('.results-top');
 await desktop.screenshot({ path: path.join(outDir, '10b-results-desktop.png'), fullPage: true });
 
@@ -523,13 +523,13 @@ await hub.evaluate((s) => {
 }, hubStateRaw);
 await hub.reload({ waitUntil: 'networkidle' });
 await hub.waitForSelector('.today-steps');
-const today2 = await hub.locator('body').innerText();
-check(today2.includes('повторить: 1'), 'today should show 1 due review item: ' + today2.slice(0, 300));
 await hub.screenshot({ path: path.join(outDir, '29-dashboard-v04-mobile.png'), fullPage: true });
 
 // ── Очередь повторения ──
 await goTab(hub, 'Прогресс');
 await hub.waitForSelector('.hub-grid');
+const progDue = await hub.locator('body').innerText();
+check(progDue.includes('Повторить · 1 на сегодня'), 'progress should show 1 due review item: ' + progDue.slice(0, 300));
 await hub.getByRole('button', { name: /Повторение: интервалы/ }).click();
 await hub.waitForSelector('.review-due-card');
 let qText = await hub.locator('body').innerText();
@@ -1124,7 +1124,7 @@ await v5.reload({ waitUntil: 'networkidle' });
 await v5.waitForSelector('.today-steps');
 const dash5 = await v5.locator('body').innerText();
 check(dash5.includes('план на сегодня'), 'today hero missing after diagnostic');
-check(dash5.includes('мастерство:'), 'today should show mastery chip');
+check(dash5.includes('до экзамена:'), 'today should show exam countdown chip');
 await v5.screenshot({ path: path.join(outDir, '42-dashboard-v05-mobile.png'), fullPage: true });
 let todayText = await v5.locator('body').innerText();
 check(/серия: \d+/.test(todayText), 'today streak chip missing: ' + todayText.slice(0, 200));
@@ -1401,12 +1401,10 @@ for (let i = 0; i < genOptCount; i++) {
 check(genChoiceOk, 'generator choice task should be checkable');
 await v6.screenshot({ path: path.join(outDir, '55-mentor-generator-mobile.png'), fullPage: true });
 
-// назад в «Ещё» → недельный отчёт родителю (вкладка «Прогресс»)
+// назад в «Ещё» → недельный отчёт родителю (блок «Для родителей»)
 await v6.getByRole('button', { name: /К меню/ }).first().click();
 await v6.waitForSelector('.hub-grid');
-await goTab(v6, 'Прогресс');
-await v6.waitForSelector('.hub-grid');
-await v6.getByRole('button', { name: /Недельный отчёт родителю/ }).click();
+await v6.getByRole('button', { name: 'Отчёт родителю' }).click();
 await v6.waitForSelector('.report-kpis');
 const reportText = await v6.locator('body').innerText();
 check(reportText.includes('итоги недели'), 'report hero missing');
@@ -1426,9 +1424,8 @@ check((await v6.locator('.today-data-msg, .report .today-data-msg').count()) >= 
 await v6.screenshot({ path: path.join(outDir, '56-report-mobile.png'), fullPage: true });
 
 // облачная синхронизация (GitHub Gist замокан) — в «Ещё»
-await v6.getByRole('button', { name: /К прогрессу/ }).first().click();
+await v6.getByRole('button', { name: /К меню/ }).first().click();
 await v6.waitForSelector('.hub-grid');
-await goTab(v6, 'Ещё');
 await v6.waitForSelector('.today-cloud-card');
 await v6.locator('.today-cloud-card summary').click();
 await v6.waitForTimeout(150);

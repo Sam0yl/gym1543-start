@@ -1144,7 +1144,6 @@ function AppInner() {
         onOpenMastery={() => openMastery('progress')}
         onOpenReviewQueue={() => openReviewQueue('progress')}
         onOpenJournal={() => openJournal('progress')}
-        onOpenReport={() => openReport('progress')}
         onOpenResults={() => setScreen('results')}
         onOpenReview={() => {
           setReviewFocusTaskId(null);
@@ -1162,6 +1161,7 @@ function AppInner() {
         state={state}
         onOpenMentor={() => openMentor('more')}
         onOpenParent={() => openParent('more')}
+        onOpenReport={() => openReport('more')}
         onOpenSearch={() => openSearch('more')}
         onOpenSettings={() => openSettings('more')}
         onImportState={importState}

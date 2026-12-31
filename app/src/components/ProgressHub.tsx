@@ -5,7 +5,7 @@ import { activeJournalEntries } from '../lib/journal';
 import { dueReviewItems } from '../lib/review';
 import { HubHeader, TabBar } from './TabBar';
 import type { TabId } from './TabBar';
-import { IconArrowRight, IconCheck, IconFlag, IconList, IconPen, IconTarget, IconX } from './Icons';
+import { IconArrowRight, IconCheck, IconFlag, IconPen, IconTarget, IconX } from './Icons';
 
 export function ProgressHub({
   state,
@@ -14,7 +14,6 @@ export function ProgressHub({
   onOpenMastery,
   onOpenReviewQueue,
   onOpenJournal,
-  onOpenReport,
   onOpenResults,
   onOpenReview,
   onOpenSettings,
@@ -26,7 +25,6 @@ export function ProgressHub({
   onOpenMastery: () => void;
   onOpenReviewQueue: () => void;
   onOpenJournal: () => void;
-  onOpenReport: () => void;
   onOpenResults: () => void;
   onOpenReview: () => void;
   onOpenSettings: () => void;
@@ -54,7 +52,7 @@ export function ProgressHub({
           <p className="lead">
             Среднее мастерство — <b>{masteryAvg}%</b>. Серия занятий —{' '}
             {streak} {plural(streak, 'день', 'дня', 'дней')}. Здесь же навыки,
-            повторение, ошибки, отчёт родителю и достижения.
+            повторение, ошибки и достижения.
           </p>
         </section>
 
@@ -120,34 +118,15 @@ export function ProgressHub({
             </button>
           </article>
 
-          <article className="card card-pad hub-card">
-            <div className="hub-card-icon">
-              <IconPen size={22} />
-            </div>
-            <span className="eyebrow">Родителю</span>
-            <h2>Недельный отчёт</h2>
-            <p>Активные дни, пробники, ошибки, русский и теория, рекомендации. Скачивается HTML для печати.</p>
-            <button className="btn btn-secondary btn-block" onClick={onOpenReport}>
-              Недельный отчёт родителю
-            </button>
-          </article>
+        </div>
 
-          <article className="card card-pad hub-card">
-            <div className="hub-card-icon">
-              <IconList size={22} />
-            </div>
-            <span className="eyebrow">Диагностика</span>
-            <h2>Результаты и разбор</h2>
-            <p>Баллы по двум вертикалям, полный разбор каждой задачи и план на 2 недели.</p>
-            <div className="btn-row">
-              <button className="btn btn-secondary btn-sm" onClick={onOpenResults}>
-                Результаты и треки
-              </button>
-              <button className="btn btn-ghost btn-sm" onClick={onOpenReview}>
-                Разобрать задачи
-              </button>
-            </div>
-          </article>
+        <div className="progress-more-links">
+          <button className="btn btn-ghost btn-sm" onClick={onOpenResults}>
+            Результаты диагностики
+          </button>
+          <button className="btn btn-ghost btn-sm" onClick={onOpenReview}>
+            Разобрать задачи диагностики
+          </button>
         </div>
 
         <details className="card card-pad motivation-card data-disclosure">
