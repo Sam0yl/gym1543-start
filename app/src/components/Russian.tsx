@@ -82,6 +82,8 @@ export function Russian({ backLabel, onBack }: { backLabel: string; onBack: () =
   const [dictResult, setDictResult] = useState<DictationCheck | null>(null);
   const [speechMsg, setSpeechMsg] = useState<string | null>(null);
   const [showText, setShowText] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [audioPlaying, setAudioPlaying] = useState(false);
   const startedAt = useRef(Date.now());
   const [elapsed, setElapsed] = useState(0);
 
@@ -96,7 +98,14 @@ export function Russian({ backLabel, onBack }: { backLabel: string; onBack: () =
   const dict = AUDIO_DICTATIONS.find((d) => d.id === dictId) ?? AUDIO_DICTATIONS[0];
   const dictDone = progress.dictations[dictId];
 
-  useEffect(() => () => stopSpeak(), []);
+  useEffect(
+    () => () => {
+      const a = audioRef.current;
+      if (a) a.pause();
+      stopSpeak();
+    },
+    [],
+  );
 
   useEffect(() => {
     if (tab !== 'dictation' || dictResult) return;
@@ -124,18 +133,68 @@ export function Russian({ backLabel, onBack }: { backLabel: string; onBack: () =
     }
   }
 
+  function stopAudio() {
+    const a = audioRef.current;
+    if (a) {
+      a.pause();
+      try {
+        a.currentTime = 0;
+      } catch {
+        // ignore
+      }
+    }
+    setAudioPlaying(false);
+  }
+
+  function stopEverything() {
+    stopAudio();
+    stopSpeak();
+  }
+
+  function playAudio(rate: number) {
+    stopSpeak();
+    const a = audioRef.current;
+    if (!a) {
+      speakDictation();
+      return;
+    }
+    try {
+      a.pause();
+      a.currentTime = 0;
+      a.playbackRate = rate;
+      setSpeechMsg(
+        rate < 1
+          ? 'Читаю встроенную запись медленнее — слушай и записывай.'
+          : 'Читаю встроенную запись диктанта. Слушай и записывай в поле ниже.',
+      );
+      const p = a.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => setAudioPlaying(true)).catch(() => {
+          setAudioPlaying(false);
+          setSpeechMsg('Не удалось включить аудио — попробуй «Озвучка браузера».');
+        });
+      } else {
+        setAudioPlaying(true);
+      }
+    } catch {
+      setAudioPlaying(false);
+      setSpeechMsg('Не удалось включить аудио — попробуй «Озвучка браузера».');
+    }
+  }
+
   function speakDictation() {
+    stopAudio();
     if (!isSpeechSynthesisSupported()) {
       setSpeechMsg('Озвучка не поддерживается этим браузером — текст можно показать кнопкой «Показать текст» (для самопроверки).');
       return;
     }
     stopSpeak();
     const ok = speak(dict.text);
-    setSpeechMsg(ok ? 'Читаю диктант. Слушай и записывай в поле ниже, затем проверь.' : 'Не удалось запустить озвучку.');
+    setSpeechMsg(ok ? 'Читаю диктант голосом браузера. Слушай и записывай в поле ниже, затем проверь.' : 'Не удалось запустить озвучку.');
   }
 
   function checkDictation() {
-    stopSpeak();
+    stopEverything();
     if (dictText.trim().length === 0) {
       setSpeechMsg('Сначала запиши текст диктанта в поле ниже.');
       return;
@@ -157,7 +216,7 @@ export function Russian({ backLabel, onBack }: { backLabel: string; onBack: () =
     setShowText(false);
     startedAt.current = Date.now();
     setElapsed(0);
-    stopSpeak();
+    stopEverything();
   }
 
   const dictList = useMemo(() => AUDIO_DICTATIONS, []);
@@ -176,9 +235,9 @@ export function Russian({ backLabel, onBack }: { backLabel: string; onBack: () =
           <span className="eyebrow">Русский язык · диктант и правила</span>
           <h1 className="display h2">Готовимся к диктанту по-настоящему</h1>
           <p className="lead">
-            Правила 7 класса, тренажёр пропусков и аудио-диктанты: приложение
-            читает текст вслух, а затем проверяет твою запись и показывает
-            пропущенные и лишние слова.
+            Правила 7 класса, тренажёр пропусков и аудио-диктанты: встроенная
+            запись читает текст вслух даже без интернета, а затем приложение
+            проверяет твою запись и показывает пропущенные и лишние слова.
           </p>
         </section>
 
@@ -197,7 +256,7 @@ export function Russian({ backLabel, onBack }: { backLabel: string; onBack: () =
               aria-selected={tab === id}
               className={`seg-btn ${tab === id ? 'active' : ''}`}
               onClick={() => {
-                stopSpeak();
+                stopEverything();
                 setTab(id);
               }}
             >
@@ -308,10 +367,12 @@ export function Russian({ backLabel, onBack }: { backLabel: string; onBack: () =
                 ))}
               </div>
               <p className="field-hint">
-                Нажми «Озвучить диктант» и запиши текст в поле. Слушать можно
-                несколько раз (обычно диктант читают 2–3 раза). Проверка
-                сравнивает слова без учёта регистра и знаков препинания; за
-                пунктуацию сверяйся с эталоном.
+                Нажми «Слушать диктант» — включится встроенная запись, которая
+                работает офлайн. Слушать можно несколько раз (обычно диктант
+                читают 2–3 раза); кнопка «Медленнее» замедляет чтение, а
+                «Озвучка браузера» — запасной вариант голосом устройства.
+                Проверка сравнивает слова без учёта регистра и знаков
+                препинания; за пунктуацию сверяйся с эталоном.
               </p>
               <details className="ru-criteria">
                 <summary>Критерии оценивания диктанта (ориентировочно)</summary>
@@ -328,11 +389,17 @@ export function Russian({ backLabel, onBack }: { backLabel: string; onBack: () =
                 </p>
               </details>
               <div className="btn-row">
-                <button className="btn btn-primary" onClick={speakDictation}>
-                  Озвучить диктант
+                <button className="btn btn-primary" onClick={() => playAudio(1)}>
+                  Слушать диктант
                 </button>
-                <button className="btn btn-secondary" onClick={() => stopSpeak()}>
+                <button className="btn btn-secondary" onClick={() => playAudio(0.82)}>
+                  Медленнее
+                </button>
+                <button className="btn btn-secondary" onClick={stopEverything}>
                   Остановить чтение
+                </button>
+                <button className="btn btn-ghost" onClick={speakDictation}>
+                  Озвучка браузера
                 </button>
                 <button className="btn btn-ghost" onClick={() => setShowText((v) => !v)}>
                   {showText ? 'Скрыть эталон' : 'Показать эталон'}
@@ -343,7 +410,26 @@ export function Russian({ backLabel, onBack }: { backLabel: string; onBack: () =
                   </button>
                 )}
               </div>
-              {speechMsg && <p className="field-hint">{speechMsg}</p>}
+              <audio
+                ref={audioRef}
+                src={`${import.meta.env.BASE_URL}audio/${dict.id}.m4a`}
+                preload="none"
+                className="visually-hidden"
+                onEnded={() => {
+                  setAudioPlaying(false);
+                  setSpeechMsg('Чтение закончено. Проверь записанный текст.');
+                }}
+                onError={() => {
+                  setAudioPlaying(false);
+                  setSpeechMsg('Встроенная запись не загрузилась — попробуй «Озвучка браузера».');
+                }}
+              />
+              {speechMsg && (
+                <p className="field-hint">
+                  {speechMsg}
+                  {audioPlaying ? ' · идёт чтение…' : ''}
+                </p>
+              )}
               {showText && <p className="ru-dict-ref">{dict.text}</p>}
             </section>
 

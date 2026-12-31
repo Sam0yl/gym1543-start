@@ -157,7 +157,7 @@ await mobile.waitForSelector('.welcome-setup');
 const cleanText = await mobile.locator('body').innerText();
 check(cleanText.includes('Начать диагностику'), 'clean landing should show start button');
 check(!cleanText.includes('Продолжим с того же места'), 'setup card should not show resume after reset');
-check(/версия 1\.12/.test(cleanText), 'app version should be shown in footer');
+check(/версия 1\.13/.test(cleanText), 'app version should be shown in footer');
 await mobile.screenshot({ path: path.join(outDir, '01c-clean-landing-mobile.png'), fullPage: true });
 
 // Основной сценарий: имя и старт диагностики с нуля
@@ -1647,6 +1647,18 @@ await v7.waitForSelector('.ru-feedback.ok');
 await v7.getByRole('button', { name: /Следующее задание/ }).click();
 await v7.getByRole('tab', { name: /Аудио-диктант/ }).click();
 await v7.waitForSelector('.ru-dict');
+const audioAsset = await v7.evaluate(async () => {
+  const r = await fetch('./audio/dict-winter.m4a');
+  const b = await r.arrayBuffer();
+  return { ok: r.ok, size: b.byteLength };
+});
+check(audioAsset.ok && audioAsset.size > 1000, 'offline dictation audio missing or empty: ' + JSON.stringify(audioAsset));
+check(((await v7.locator('.ru-dict audio').getAttribute('src')) || '').includes('dict-winter.m4a'), 'dictation audio element src missing');
+await v7.getByRole('button', { name: 'Слушать диктант' }).click();
+await v7.waitForTimeout(250);
+await v7.getByRole('button', { name: 'Остановить чтение' }).click();
+check(await v7.evaluate(() => document.querySelector('.ru-dict audio')?.paused === true), 'dictation audio should pause on stop');
+check(/встроенн|аудио|Озвучка/i.test(await v7.locator('.ru-dict').innerText()), 'dictation audio hint missing');
 await v7.getByRole('button', { name: 'Показать эталон' }).click();
 await v7.waitForSelector('.ru-dict-ref');
 await v7.locator('.ru-dict textarea').fill('Утром мы отправились в зимний лес. Сонце освещало верхушки сосен.');
