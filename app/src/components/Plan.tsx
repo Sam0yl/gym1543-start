@@ -141,7 +141,7 @@ export function Plan({
 
         <div className="results-actions">
           <button className="btn btn-primary btn-lg" onClick={onTutor}>
-            Режим репетитора: план обучения{' '}
+            Мой план: обучение{' '}
             <IconArrowRight size={20} />
           </button>
           <button className="btn btn-secondary btn-lg" onClick={onReview}>

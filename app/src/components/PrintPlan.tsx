@@ -41,7 +41,7 @@ function YourAnswer({
   return answer.raw?.trim() ? (
     <span>{answer.raw}</span>
   ) : (
-    <span>— (решал(а) на бумаге)</span>
+    <span>— (решал на бумаге)</span>
   );
 }
 

@@ -35,7 +35,7 @@ const RATE_OPTIONS: {
 }[] = [
   {
     value: 1,
-    label: 'Решил(а) полностью',
+    label: 'Решил полностью',
     hint: 'Получилось, все ключевые шаги на месте',
     icon: <IconCheck size={18} />,
   },
@@ -47,8 +47,8 @@ const RATE_OPTIONS: {
   },
   {
     value: 0,
-    label: 'Не решил(а)',
-    hint: 'Не получилось или не знал(а), с чего начать',
+    label: 'Не решил',
+    hint: 'Не получилось или не знал, с чего начать',
     icon: <IconX size={18} />,
   },
 ];
@@ -74,7 +74,7 @@ function YourAnswer({
   return answer.raw?.trim() ? (
     <span>{answer.raw}</span>
   ) : (
-    <span className="muted">— (решал(а) на бумаге)</span>
+    <span className="muted">— (решал на бумаге)</span>
   );
 }
 
@@ -790,7 +790,7 @@ function ResultPhase({
                                     ? 'полностью'
                                     : attempt.selfChecks[t.id] === 0.5
                                       ? 'частично'
-                                      : 'не решил(а)'}
+                                      : 'не решил'}
                                 </div>
                               )}
                           </div>

@@ -90,12 +90,12 @@ export function Report({
           <div className="card card-pad report-kpi">
             <IconCheck size={18} />
             <b>{report.solvedPractice}</b>
-            <span>решено аналогов</span>
+            <span>решено похожих задач</span>
           </div>
           <div className="card card-pad report-kpi">
             <IconTarget size={18} />
             <b>{pctStr(report.masteryAvg)}</b>
-            <span>среднее мастерство</span>
+            <span>освоено тем</span>
           </div>
           <div className="card card-pad report-kpi">
             <IconPen size={18} />

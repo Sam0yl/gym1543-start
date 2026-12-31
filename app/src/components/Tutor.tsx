@@ -71,13 +71,13 @@ export function Tutor({
         </header>
         <main className="container narrow">
           <section className="hero compact">
-            <span className="eyebrow">Режим репетитора</span>
+            <span className="eyebrow">Мой план</span>
             <h1 className="display h2">Сначала — проверить знания</h1>
             <p className="lead">
-              Режим репетитора строит персональный план по результатам
-              диагностики: находит пробелы, выбирает, с чего начать, и ведёт по
-              шагам — урок → практика → устный ответ. Без диагностики план
-              получится «средним», а нам нужен твой.
+              Мой план строится по результатам диагностики: находит пробелы,
+              выбирает, с чего начать, и ведёт по шагам — урок → практика →
+              устный ответ. Без диагностики план получится «средним», а нам
+              нужен твой.
             </p>
           </section>
 
@@ -166,7 +166,7 @@ export function Tutor({
       <main className="container narrow">
         <section className="hero compact">
           <span className="eyebrow">
-            Режим репетитора · по диагностике от {formatDate(diag.finishedAt)}
+            Мой план · по диагностике от {formatDate(diag.finishedAt)}
           </span>
           <h1 className="display h2">
             {name ? `${name}, твой план обучения` : 'Твой план обучения'}
@@ -396,7 +396,7 @@ export function Tutor({
             <span className="eyebrow">Проверка в формате экзамена</span>
             <h2>Пробник с таймером и устный экзамен</h2>
             <p>
-              Когда будешь готов(а), проверь себя в реальном формате: письменный
+              Когда будешь готов, проверь себя в реальном формате: письменный
               пробник на 120 минут и устный билет с записью рассказа и
               вопросами комиссии.
             </p>

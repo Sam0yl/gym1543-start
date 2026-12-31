@@ -53,8 +53,8 @@ export function LearnHub({
             <div className="hub-card-icon">
               <IconTarget size={22} />
             </div>
-            <span className="eyebrow">Мой план</span>
-            <h2>Режим репетитора</h2>
+            <span className="eyebrow">План обучения</span>
+            <h2>Мой план</h2>
             <p>
               {currentModuleTitle
                 ? `Следующий модуль: ${currentModuleTitle}. Урок → практика → устный вопрос.`

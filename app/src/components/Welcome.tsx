@@ -45,7 +45,7 @@ const STEPS = [
   {
     icon: <IconSpark size={20} />,
     title: 'Получаешь разбор, план и уроки',
-    text: 'Режим репетитора строит персональный план: урок → практика → устный вопрос. А рабочую тетрадь можно распечатать и заниматься без компьютера.',
+    text: 'Мой план строит персональный план: урок → практика → устный вопрос. А рабочую тетрадь можно распечатать и заниматься без компьютера.',
   },
 ];
 
@@ -349,7 +349,7 @@ export function Welcome({
                   <p>
                     Сбросить прогресс диагностики и вернуться к главной
                     странице? Ответы и время диагностики будут удалены;
-                    прогресс тренажёра и режима репетитора сохранится.
+                    прогресс тренажёра и плана сохранится.
                   </p>
                   <div className="btn-row">
                     <button
@@ -387,7 +387,7 @@ export function Welcome({
               </h1>
               <p className="lead">
                 Диагностика разобрана, персональный план обучения готов. Открой
-                режим репетитора: уроки, практика и устные вопросы по слабым
+                мой план: уроки, практика и устные вопросы по слабым
                 темам — по шагам. А можно распечатать рабочую тетрадь и
                 заниматься без компьютера.
               </p>
@@ -440,7 +440,7 @@ export function Welcome({
                   className="btn btn-secondary btn-lg btn-block"
                   onClick={onOpenTutor}
                 >
-                  Режим репетитора: мой план{' '}
+                  Мой план{' '}
                   {tutorPlan && tutorPlan.total > 0 && (
                     <span className="btn-count">
                       {tutorPlan.doneCount}/{tutorPlan.total}
@@ -451,7 +451,7 @@ export function Welcome({
                   className="btn btn-secondary btn-lg btn-block"
                   onClick={onOpenMastery}
                 >
-                  Карта мастерства · {masteryAvg}%
+                  Карта навыков · {masteryAvg}%
                 </button>
                 <button
                   className="btn btn-secondary btn-lg btn-block"
@@ -511,7 +511,7 @@ export function Welcome({
                   className="btn btn-secondary btn-lg btn-block"
                   onClick={onOpenReviewQueue}
                 >
-                  Повторение: интервалы 1–3–7–14–30
+                  Повторение
                   {dueReviewCount > 0 && (
                     <span className="btn-count btn-count-due">
                       сегодня {dueReviewCount}
@@ -602,7 +602,7 @@ export function Welcome({
 
       <footer className="footer">
         <span>1543 · Старт · версия {APP_VERSION}</span>
-        <span>Диагностика · разбор · режим репетитора · тренажёр</span>
+        <span>Диагностика · разбор · мой план · тренажёр</span>
       </footer>
     </div>
   );

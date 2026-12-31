@@ -208,7 +208,7 @@ export function stepQuestion(task: Task, stepIndex: number): string {
   if (!step) return 'Расскажи, что у тебя уже получилось, и что осталось сделать.';
   const hint = task.hints?.[stepIndex + 1];
   return [
-    `Шаг ${stepIndex + 1}. ${hint ?? 'Попробуй сделать следующий шаг сам(а), а потом сверься.'}`,
+    `Шаг ${stepIndex + 1}. ${hint ?? 'Попробуй сделать следующий шаг сам, а потом сверься.'}`,
     `Подсказка-правило: ${step.why}`,
   ].join('\n\n');
 }

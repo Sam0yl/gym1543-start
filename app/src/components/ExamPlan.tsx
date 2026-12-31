@@ -55,7 +55,7 @@ export function ExamPlan({
               <IconClock size={16} /> {plan.weeklyHours}
             </span>
             <span className="meta-chip">
-              <IconTarget size={16} /> мастерство {plan.masteryAvg}% из цели 80%
+              <IconTarget size={16} /> освоено тем {plan.masteryAvg}% из цели 80%
             </span>
           </div>
         </section>

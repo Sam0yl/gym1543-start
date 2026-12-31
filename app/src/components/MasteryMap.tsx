@@ -53,14 +53,13 @@ export function MasteryMap({
 
       <main className="container narrow">
         <section className="hero compact">
-          <span className="eyebrow">Карта мастерства · 23 навыка</span>
+          <span className="eyebrow">Карта навыков · 25 тем</span>
           <h1 className="display h2">Видно, что уже освоено, а что — нет</h1>
           <p className="lead">
-            Мастерство навыка — от 0 до 100%. Оно растёт, когда ты решаешь
-            задачи сам(а): диагностика даёт стартовый срез (вес 0,6), каждый
-            решённый аналог — 1,0 без подсказок, 0,85 с одной подсказкой, 0,7 с
-            двумя и более. Пройденные интервалы повторения закрепляют результат,
-            а без практики дольше двух недель мастерство мягко снижается.
+            Уровень темы — от 0 до 100%. Он растёт, когда ты решаешь задачи сам:
+            диагностика даёт стартовый срез, каждая верная похожая задача —
+            новый шаг, а повторение закрепляет результат. Без практики дольше
+            двух недель уровень мягко снижается.
           </p>
           <div className="meta-row">
             <span className="meta-chip">
@@ -76,7 +75,7 @@ export function MasteryMap({
         <section className="card card-pad mastery-summary-card">
           <div className="mastery-big">
             <div className="mastery-big-num">{summary.average}%</div>
-            <div className="mastery-big-label">среднее мастерство по всем навыкам</div>
+            <div className="mastery-big-label">освоено в среднем по всем темам</div>
             <div className="bar mastery-big-bar">
               <div
                 className={`bar-fill ${

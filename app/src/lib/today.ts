@@ -136,7 +136,7 @@ export function buildTodayPlan(
     steps.push({
       id: 'learn',
       kind: 'learn',
-      title: 'План репетитора пройден',
+      title: 'План на сегодня пройден',
       detail: `${tutor.total} ${plural(tutor.total, 'модуль', 'модуля', 'модулей')} позади. Закрепляй результат пробниками и устными билетами или повтори любой модуль.`,
       done: true,
       action: null,
@@ -169,7 +169,7 @@ export function buildTodayPlan(
       id: 'extra',
       kind: 'extra',
       title: 'Одна задача для закрепления',
-      detail: `${suggested.skillTitle} · «${suggested.title}». Сначала попробуй сам(а), подсказки — по одной.`,
+      detail: `${suggested.skillTitle} · «${suggested.title}». Сначала попробуй решить, подсказки — по одной.`,
       done: false,
       action: { type: 'task', taskId: suggested.taskId },
       button: 'Решить задачу',

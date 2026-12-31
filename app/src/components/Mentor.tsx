@@ -396,7 +396,7 @@ export function Mentor({
       .slice(0, 3)
       .map((s) => `${s.title} (${s.mastery}%)`)
       .join(', ');
-    const context = `среднее мастерство ${mastery.average}%, слабые темы: ${weak}; ошибок в работе: ${activeEntries.length}.`;
+    const context = `освоено тем ${mastery.average}%, слабые темы: ${weak}; ошибок в работе: ${activeEntries.length}.`;
     const system: ChatMessage = { role: 'system', content: buildSystemPrompt(task, context) };
     const apiHistory: ChatMessage[] = history.map((m, i) => {
       if (photoForRequest && i === history.length - 1 && typeof m.content === 'string') {
@@ -547,7 +547,7 @@ export function Mentor({
                     </option>
                   ))}
               </optgroup>
-              <optgroup label="Остальные аналоги">
+              <optgroup label="Другие задачи">
                 {otherAnalogs.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.title} · {SKILLS[t.skill]?.title ?? t.skill}
@@ -592,7 +592,7 @@ export function Mentor({
               ['local', 'Разбор по шагам'],
               ['proof', 'Проверка доказательства'],
               ['ai', 'AI-диалог'],
-              ['generator', 'Генератор аналогов'],
+              ['generator', 'Генератор задач'],
             ] as [Tab, string][]
           ).map(([id, label]) => (
             <button
@@ -985,7 +985,7 @@ export function Mentor({
                     rows={2}
                     value={aiInput}
                     onChange={(e) => setAiInput(e.target.value)}
-                    placeholder="Напиши, что уже пробовал(а), или задай вопрос… Можно приложить фото решения."
+                    placeholder="Напиши, что уже пробовал, или задай вопрос… Можно приложить фото решения."
                   />
                   <div className="btn-row">
                     <button
@@ -1043,10 +1043,10 @@ export function Mentor({
 
         {tab === 'generator' && (
           <section className="card card-pad mentor-panel">
-            <h2 className="card-title">Генератор аналогов под слабое место</h2>
+            <h2 className="card-title">Новая задача под слабое место</h2>
             <p className="field-hint">
               Каждый раз — новые числа и новый ответ. Выбери навык, получи задачу,
-              реши её сам(а), а потом сверься с подсказками и разбором.
+              реши её сам, а потом сверься с подсказками и разбором.
             </p>
             <div className="mentor-gen-controls">
               <label className="field">

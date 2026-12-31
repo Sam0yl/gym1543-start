@@ -168,7 +168,7 @@ await mobile.waitForSelector('.welcome-setup');
 const cleanText = await mobile.locator('body').innerText();
 check(cleanText.includes('Начать диагностику'), 'clean landing should show start button');
 check(!cleanText.includes('Продолжим с того же места'), 'setup card should not show resume after reset');
-check(/версия 1\.17/.test(cleanText), 'app version should be shown in footer');
+check(/версия 1\.18/.test(cleanText), 'app version should be shown in footer');
 await mobile.screenshot({ path: path.join(outDir, '01c-clean-landing-mobile.png'), fullPage: true });
 
 // Основной сценарий: имя и старт диагностики с нуля
@@ -341,7 +341,7 @@ check(/как узнать этот тип задач/i.test(modText), 'module l
 check(/типичные ошибки/i.test(modText), 'module mistakes missing');
 check(/вопросы для самопроверки/i.test(modText), 'module questions missing');
 
-await mobile.getByRole('button', { name: /Урок разобран\(а\) — к практике/ }).click();
+await mobile.getByRole('button', { name: /Урок разобран — к практике/ }).click();
 await mobile.waitForTimeout(800);
 await mobile.screenshot({ path: path.join(outDir, '21-module-practice-mobile.png'), fullPage: false });
 
@@ -389,7 +389,7 @@ await mobile.screenshot({ path: path.join(outDir, '23-tutor-progress-mobile.png'
 // Отметка устного ответа в первом модуле (повторно открываем B1)
 await mobile.getByRole('button', { name: /Проценты и остатки/ }).click();
 await mobile.waitForSelector('.module-oral');
-await mobile.getByRole('button', { name: 'Я рассказал(а) вслух' }).click();
+await mobile.getByRole('button', { name: 'Я рассказал вслух' }).click();
 await mobile.waitForTimeout(200);
 check((await mobile.getByRole('button', { name: /Устный ответ отмечен/ }).count()) > 0, 'oral done toggle failed');
 await mobile.getByRole('button', { name: /К плану/ }).first().click();
@@ -541,7 +541,7 @@ await goTab(hub, 'Прогресс');
 await hub.waitForSelector('.hub-grid');
 const progDue = await hub.locator('body').innerText();
 check(progDue.includes('Повторить · 1 на сегодня'), 'progress should show 1 due review item: ' + progDue.slice(0, 300));
-await hub.getByRole('button', { name: /Повторение: интервалы/ }).click();
+await hub.getByRole('button', { name: 'Открыть повторение' }).click();
 await hub.waitForSelector('.review-due-card');
 let qText = await hub.locator('body').innerText();
 check(qText.includes('1 задача на сегодня'), 'review queue should show 1 due task');
@@ -680,7 +680,7 @@ for (const [kind, val] of mock2023) {
 await hub.waitForSelector('.selfcheck-card');
 const scCards = hub.locator('.selfcheck-card');
 check((await scCards.count()) === 2, 'mock 2023 selfcheck should have 2 open tasks');
-await scCards.nth(0).getByRole('button', { name: /Решил\(а\) полностью/ }).click();
+await scCards.nth(0).getByRole('button', { name: /Решил полностью/ }).click();
 await scCards.nth(1).getByRole('button', { name: /Частично/ }).click();
 await hub.screenshot({ path: path.join(outDir, '36-mock-selfcheck-mobile.png'), fullPage: true });
 await hub.getByRole('button', { name: /Показать результат/ }).click();
@@ -777,7 +777,7 @@ for (const [kind, val] of mock4) {
 }
 await hub.waitForSelector('.selfcheck-card');
 check((await hub.locator('.selfcheck-card').count()) === 1, 'mock 4 selfcheck should have 1 open task');
-await hub.locator('.selfcheck-card').first().getByRole('button', { name: /Решил\(а\) полностью/ }).click();
+await hub.locator('.selfcheck-card').first().getByRole('button', { name: /Решил полностью/ }).click();
 await hub.getByRole('button', { name: /Показать результат/ }).click();
 await hub.waitForSelector('.mock-result-card');
 const resMock4 = await hub.locator('body').innerText();
@@ -844,7 +844,7 @@ for (const [kind, val] of physMock2) {
 await hub.waitForSelector('.selfcheck-card');
 check((await hub.locator('.selfcheck-card').count()) === 2, 'physics mock 2 selfcheck should have 2 open tasks');
 for (let i = 0; i < 2; i++) {
-  await hub.locator('.selfcheck-card').nth(i).getByRole('button', { name: /Решил\(а\) полностью/ }).click();
+  await hub.locator('.selfcheck-card').nth(i).getByRole('button', { name: /Решил полностью/ }).click();
 }
 await hub.getByRole('button', { name: /Показать результат/ }).click();
 await hub.waitForSelector('.mock-result-card');
@@ -914,7 +914,7 @@ for (const [kind, val] of demoMat) {
 await hub.waitForSelector('.selfcheck-card');
 check((await hub.locator('.selfcheck-card').count()) === 2, 'demo mat selfcheck should have 2 open tasks');
 for (let i = 0; i < 2; i++) {
-  await hub.locator('.selfcheck-card').nth(i).getByRole('button', { name: /Решил\(а\) полностью/ }).click();
+  await hub.locator('.selfcheck-card').nth(i).getByRole('button', { name: /Решил полностью/ }).click();
 }
 await hub.getByRole('button', { name: /Показать результат/ }).click();
 await hub.waitForSelector('.mock-result-card');
@@ -946,7 +946,7 @@ for (const [kind, val] of mock2019) {
   await hub.waitForTimeout(120);
 }
 await hub.waitForSelector('.selfcheck-card');
-await hub.locator('.selfcheck-card').nth(0).getByRole('button', { name: /Решил\(а\) полностью/ }).click();
+await hub.locator('.selfcheck-card').nth(0).getByRole('button', { name: /Решил полностью/ }).click();
 await hub.getByRole('button', { name: /Показать результат/ }).click();
 await hub.waitForSelector('.mock-result-card');
 let resNew = await hub.locator('body').innerText();
@@ -976,7 +976,7 @@ for (const [kind, val] of mock2022) {
   await hub.getByRole('button', { name: /^Ответить и далее|^Завершить пробник/ }).click();
 }
 await hub.waitForSelector('.selfcheck-card');
-await hub.locator('.selfcheck-card').nth(0).getByRole('button', { name: /Решил\(а\) полностью/ }).click();
+await hub.locator('.selfcheck-card').nth(0).getByRole('button', { name: /Решил полностью/ }).click();
 await hub.getByRole('button', { name: /Показать результат/ }).click();
 await hub.waitForSelector('.mock-result-card');
 resNew = await hub.locator('body').innerText();
@@ -1021,7 +1021,7 @@ for (let i = 0; i < 8; i++) {
 await hub.waitForSelector('.selfcheck-card');
 check((await hub.locator('.selfcheck-card').count()) === 8, 'physics mock 5 selfcheck should have 8 open tasks');
 for (let i = 0; i < 8; i++) {
-  await hub.locator('.selfcheck-card').nth(i).getByRole('button', { name: /Решил\(а\) полностью/ }).click();
+  await hub.locator('.selfcheck-card').nth(i).getByRole('button', { name: /Решил полностью/ }).click();
 }
 await hub.getByRole('button', { name: /Показать результат/ }).click();
 await hub.waitForSelector('.mock-result-card');
@@ -1096,7 +1096,7 @@ oText = await oral.locator('body').innerText();
 check(/Осталось: \d{2}:\d{2}/.test(oText), 'oral prep timer missing');
 check(oText.includes('Докажите, что'), 'oral prep task prompt missing');
 await oral.screenshot({ path: path.join(outDir, '39-oral-prep-mobile.png'), fullPage: true });
-await oral.getByRole('button', { name: /Я готов\(а\) отвечать/ }).click();
+await oral.getByRole('button', { name: /Я готов отвечать/ }).click();
 await oral.waitForSelector('.oral-recorder');
 
 await oral.getByRole('button', { name: /Начать запись/ }).click();
@@ -1112,7 +1112,7 @@ await oral.getByRole('button', { name: /Показать эталон/ }).click(
 check((await oral.locator('.solution-step').count()) >= 3, 'oral reference solution not revealed');
 oText = await oral.locator('body').innerText();
 check(/вопросы комиссии/i.test(oText), 'committee questions missing');
-await oral.getByRole('button', { name: /Рассказал\(а\) полностью/ }).click();
+await oral.getByRole('button', { name: /Рассказал полностью/ }).click();
 await oral.getByRole('button', { name: /Следующая задача/ }).click();
 await oral.waitForSelector('.oral-recorder');
 await oral.getByRole('button', { name: /С подсказками/ }).click();
@@ -1191,7 +1191,7 @@ check((await learnStep.innerText()).includes('Углы: считаем по це
 await learnStep.getByRole('button', { name: /Открыть урок/ }).click();
 await v5.waitForSelector('.module-lesson');
 check((await v5.locator('h1').first().innerText()).includes('Углы: считаем по цепочке'), 'today lesson should open C1 module');
-await v5.getByRole('button', { name: /Урок разобран\(а\) — к практике/ }).click();
+await v5.getByRole('button', { name: /Урок разобран — к практике/ }).click();
 await v5.waitForTimeout(600);
 await v5.getByRole('button', { name: /К плану/ }).first().click();
 await v5.waitForSelector('.tutor-modules');
@@ -1206,9 +1206,9 @@ await v5.waitForSelector('.hub-grid');
 await v5.getByRole('button', { name: /Открыть карту навыков/ }).click();
 await v5.waitForSelector('.mastery-summary-card');
 let mastText = await v5.locator('body').innerText();
-check(/карта мастерства/i.test(mastText), 'mastery hero missing');
+check(/карта навыков/i.test(mastText), 'mastery hero missing');
 check(mastText.includes('Проценты, доли, смеси'), 'mastery should list skills');
-check(mastText.includes('среднее мастерство'), 'mastery summary missing');
+check(mastText.includes('освоено в среднем'), 'mastery summary missing');
 check(mastText.includes('Практика 4/4'), 'mastery should show solved practice for B1');
 await v5.screenshot({ path: path.join(outDir, '45-mastery-mobile.png'), fullPage: true });
 // «Тренировать» из карты мастерства → список тренажёра по навыку → назад
@@ -1390,7 +1390,7 @@ check(aiCalls === 2, 'AI should be called twice, got ' + aiCalls);
 await v6.screenshot({ path: path.join(outDir, '54-mentor-ai-mobile.png'), fullPage: true });
 
 // генератор аналогов
-await v6.getByRole('tab', { name: 'Генератор аналогов' }).click();
+await v6.getByRole('tab', { name: 'Генератор задач' }).click();
 await v6.locator('.mentor-gen-controls select').first().selectOption('B1');
 await v6.getByRole('button', { name: /Сгенерировать задачу/ }).click();
 await v6.waitForSelector('.mentor-gen-task');
@@ -1622,7 +1622,7 @@ await v7.reload({ waitUntil: 'networkidle' });
 await v7.waitForSelector('.onboarding-card');
 check((await v7.locator('.onboarding-card').innerText()).includes('Диагностика без оценок'), 'onboarding first slide missing');
 await v7.screenshot({ path: path.join(outDir, '59-onboarding-mobile.png'), fullPage: true });
-for (let i = 0; i < 3; i++) {
+for (let i = 0; i < 2; i++) {
   await v7.getByRole('button', { name: /Далее/ }).click();
 }
 await v7.getByRole('button', { name: /Понятно, начать/ }).click();

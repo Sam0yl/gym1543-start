@@ -267,7 +267,7 @@ export function ModuleScreen({
           <div className="lesson-actions">
             {!m.lessonDone ? (
               <button className="btn btn-primary btn-lg" onClick={handleLessonDone}>
-                <IconCheck size={18} /> Урок разобран(а) — к практике
+                <IconCheck size={18} /> Урок разобран — к практике
               </button>
             ) : (
               <>
@@ -307,10 +307,10 @@ export function ModuleScreen({
             <div className="progress-bar" style={{ width: `${practicePct}%` }} />
           </div>
           <p className="field-hint module-practice-hint">
-            Задачи-аналоги: их не было на экзамене, но они тренируют тот же
+            Похожие задачи: их не было на экзамене, но они тренируют тот же
             приём. Сначала попробуй сам; подсказки открываются по одной, а
             полное решение — после попытки. Задача засчитывается, когда ты
-            проверил(а) верный ответ.
+            проверил верный ответ.
           </p>
 
           <div className="practice-task-list module-task-list">
@@ -402,7 +402,7 @@ export function ModuleScreen({
                   <IconCheck size={18} /> Устный ответ отмечен
                 </>
               ) : (
-                'Я рассказал(а) вслух'
+                'Я рассказал вслух'
               )}
             </button>
           </div>

@@ -68,21 +68,21 @@ export function computeAchievements(state: AppState, now: number = Date.now()): 
   const defs: Omit<Achievement, 'unlocked'>[] = [
     { id: 'diag', title: 'Диагностика пройдена', description: 'Первый честный срез готов', icon: '🎯', progress: state.diagnostic.completed ? '1/1' : '0/1' },
     { id: 'first', title: 'Первый шаг', description: 'Решена первая задача тренажёра', icon: '🌱', progress: `${Math.min(solvedAnalogs, 1)}/1` },
-    { id: 'ten', title: 'Десятка', description: '10 решённых аналогов', icon: '🔟', progress: `${Math.min(solvedAnalogs, 10)}/10` },
-    { id: 'thirty', title: 'Тридцать задач', description: '30 решённых аналогов', icon: '💪', progress: `${Math.min(solvedAnalogs, 30)}/30` },
+    { id: 'ten', title: 'Десятка', description: '10 решённых похожих задач', icon: '🔟', progress: `${Math.min(solvedAnalogs, 10)}/10` },
+    { id: 'thirty', title: 'Тридцать задач', description: '30 решённых похожих задач', icon: '💪', progress: `${Math.min(solvedAnalogs, 30)}/30` },
     { id: 'streak3', title: 'Три дня подряд', description: 'Серия занятий 3 дня', icon: '🔥', progress: `${Math.min(state.activity.bestStreak, 3)}/3` },
     { id: 'streak7', title: 'Неделя без пропусков', description: 'Серия занятий 7 дней', icon: '🏆', progress: `${Math.min(state.activity.bestStreak, 7)}/7` },
     { id: 'mock', title: 'Первый пробник', description: 'Завершён пробник с таймером', icon: '⏱️', progress: `${Math.min(mocksDone, 1)}/1` },
     { id: 'mock70', title: 'Пробник на 70%+', description: 'Уверенный результат пробника', icon: '🚀', progress: mockPassed(state, 70) ? '1/1' : '0/1' },
     { id: 'oral', title: 'Устный экзамен сдан', description: 'Билет рассказан на 75%+', icon: '🎤', progress: `${Math.min(oralPassed, 1)}/1` },
     { id: 'errors5', title: 'Работа над ошибками', description: 'Разобрано 5 ошибок', icon: '🧩', progress: `${Math.min(resolved, 5)}/5` },
-    { id: 'lesson', title: 'Первый урок', description: 'Изучен урок в режиме репетитора', icon: '📘', progress: `${Math.min(lessonsDone, 1)}/1` },
-    { id: 'master50', title: 'Половина пути', description: 'Среднее мастерство 50%', icon: '📈', progress: `${Math.min(mastery, 50)}/50` },
-    { id: 'master80', title: 'Готовность 80%', description: 'Среднее мастерство 80%', icon: '🥇', progress: `${Math.min(mastery, 80)}/80` },
+    { id: 'lesson', title: 'Первый урок', description: 'Изучен урок в «Моём плане»', icon: '📘', progress: `${Math.min(lessonsDone, 1)}/1` },
+    { id: 'master50', title: 'Половина пути', description: 'Освоено тем на 50%', icon: '📈', progress: `${Math.min(mastery, 50)}/50` },
+    { id: 'master80', title: 'Готовность 80%', description: 'Освоено тем на 80%', icon: '🥇', progress: `${Math.min(mastery, 80)}/80` },
     { id: 'theory10', title: 'Теория на 10', description: '10 карточек теории усвоено', icon: '🧠', progress: `${Math.min(theoryMastered, 10)}/10` },
     { id: 'dictation', title: 'Первый диктант', description: 'Проверен хотя бы один аудио-диктант', icon: '✍️', progress: `${Math.min(dictations.count, 1)}/1` },
     { id: 'dictation90', title: 'Диктант на 90%+', description: 'Лучший результат диктанта — 90% и выше', icon: '📝', progress: `${Math.min(dictations.best, 90)}/90` },
-    { id: 'today3', title: 'Три задачи за день', description: '3 решённых аналога за сегодня', icon: '⚡', progress: `${Math.min(todaySolved, 3)}/3` },
+    { id: 'today3', title: 'Три задачи за день', description: '3 решённых похожих задачи за сегодня', icon: '⚡', progress: `${Math.min(todaySolved, 3)}/3` },
   ];
 
   return defs.map((d) => {

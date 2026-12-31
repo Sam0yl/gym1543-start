@@ -52,7 +52,7 @@ export function MoreHub({
             <h2>Наставник</h2>
             <p>
               Сократический разбор задачи, проверка доказательства, генератор
-              аналогов, озвучка и AI-диалог (по желанию).
+              похожих задач, озвучка и AI-диалог (по желанию).
             </p>
             <button className="btn btn-primary btn-block" onClick={onOpenMentor}>
               Наставник: разбор по шагам <IconArrowRight size={18} />
@@ -82,7 +82,7 @@ export function MoreHub({
             </div>
             <span className="eyebrow">Поиск</span>
             <h2>Найти по курсу</h2>
-            <p>Задачи, аналоги, пробники, физика, уроки, теория и правила русского языка.</p>
+            <p>Задачи, похожие задачи, пробники, физика, уроки, теория и правила русского языка.</p>
             <button className="btn btn-secondary btn-block" onClick={onOpenSearch}>
               Поиск по задачам и урокам
             </button>

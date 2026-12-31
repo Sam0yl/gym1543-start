@@ -97,7 +97,7 @@ export function Theory({ backLabel, onBack }: { backLabel: string; onBack: () =>
 
       <main className="container narrow theory">
         <section className="hero compact">
-          <span className="eyebrow">Устная теория · карточки с интервалами</span>
+          <span className="eyebrow">Устная теория · карточки</span>
           <h1 className="display h2">Определения, теоремы и формулы</h1>
           <p className="lead">
             {THEORY_CARDS.length} карточек по математике и физике. Отвечай вслух,
@@ -192,7 +192,7 @@ export function Theory({ backLabel, onBack }: { backLabel: string; onBack: () =>
           <section className="card card-pad theory-empty">
             <h2 className="card-title">На сегодня всё повторено!</h2>
             <p className="field-hint">
-              Карточки вернутся по расписанию интервалов. Можно снять галочку
+              Карточки вернутся, когда придёт время повторить. Можно снять галочку
               «Только карточки, которые пора повторить» и потренироваться
               дополнительно.
             </p>

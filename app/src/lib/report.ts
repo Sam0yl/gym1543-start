@@ -148,7 +148,7 @@ export function buildWeeklyReport(state: AppState, now: number = Date.now()): We
   const recommendations: string[] = [];
   if (weak.length > 0) {
     recommendations.push(
-      `Слабые темы недели: ${weak.map((w) => `${w.title} (${w.mastery}%)`).join(', ')}. Начни с модуля «${weak[0].title}» в режиме репетитора.`,
+      `Слабые темы недели: ${weak.map((w) => `${w.title} (${w.mastery}%)`).join(', ')}. Начни с модуля «${weak[0].title}» в «Моём плане».`,
     );
   } else {
     recommendations.push('Все темы не ниже 80% — поддерживай форму пробниками и повторением.');
@@ -172,7 +172,7 @@ export function buildWeeklyReport(state: AppState, now: number = Date.now()): We
     recommendations.push('Есть несданный устный билет — повтори эталон и пересдай.');
   }
   if (dueReviews > 0) {
-    recommendations.push(`Сегодня пора повторить ${dueReviews} задач(и) — интервальное повторение не даст забыть материал.`);
+    recommendations.push(`Сегодня пора повторить ${dueReviews} — повторение не даст забыть материал.`);
   }
 
   return {
@@ -288,8 +288,8 @@ export function buildReportHtml(r: WeeklyReport): string {
   <div class="meta">Период: ${esc(fmtDate(r.from))} — ${esc(fmtDate(r.to))} · Подготовка: ${esc(r.track)}</div>
   <div class="grid">
     <div class="kpi"><b>${r.activeDays}</b><span>активных дней из 7</span></div>
-    <div class="kpi"><b>${r.solvedPractice}</b><span>решено аналогов</span></div>
-    <div class="kpi"><b>${r.masteryAvg}%</b><span>среднее мастерство</span></div>
+    <div class="kpi"><b>${r.solvedPractice}</b><span>решено похожих задач</span></div>
+    <div class="kpi"><b>${r.masteryAvg}%</b><span>освоено тем</span></div>
     <div class="kpi"><b>${r.streak}</b><span>серия дней</span></div>
   </div>
   <h2>Динамика недели</h2>

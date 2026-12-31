@@ -74,7 +74,7 @@ export function Practice({
 
       <main className="container narrow">
         <section className="hero compact">
-          <span className="eyebrow">Тренажёр · задачи-аналоги</span>
+          <span className="eyebrow">Тренажёр · похожие задачи</span>
           <h1 className="display h2">Готовиться не к задачам, а к экзамену</h1>
           <p className="lead">
             {total} тренировочных задач, которых не было на экзаменах 1543.
@@ -84,7 +84,7 @@ export function Practice({
           </p>
           <div className="meta-row">
             <span className="meta-chip">
-              <IconTarget size={16} /> {total} задач-аналогов
+              <IconTarget size={16} /> {total} похожих задач
             </span>
             <span className="meta-chip">
               <IconSpark size={16} /> {ANALOG_SKILL_ORDER.length} навыков
@@ -125,8 +125,8 @@ export function Practice({
                 {nextPick.skillTitle}: «{nextPick.title}»
               </h2>
               <p className="muted">
-                Задача выбрана по твоему мастерству, повторениям и журналу
-                ошибок — начни с неё, если не знаешь, что решать.
+                Задача выбрана по твоему уровню, повторениям и журналу ошибок —
+                начни с неё, если не знаешь, что решать.
               </p>
             </div>
             <button className="btn btn-primary btn-sm" onClick={() => onOpenTask(nextPick.taskId)}>
@@ -245,7 +245,7 @@ export function Practice({
         )}
 
         <p className="micro center practice-foot">
-          Задачи-аналоги не входят в диагностику и не меняют её баллы. Это
+          Похожие задачи не входят в диагностику и не меняют её баллы. Это
           свободный тренажёр: возвращайся к нему после уроков и разборов.
         </p>
       </main>

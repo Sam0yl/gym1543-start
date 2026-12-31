@@ -50,7 +50,7 @@ export function ProgressHub({
           <span className="eyebrow">Прогресс</span>
           <h1 className="display h2">Видно, что уже получается</h1>
           <p className="lead">
-            Среднее мастерство — <b>{masteryAvg}%</b>. Серия занятий —{' '}
+            Освоено тем — <b>{masteryAvg}%</b>. Серия занятий —{' '}
             {streak} {plural(streak, 'день', 'дня', 'дней')}. Здесь же навыки,
             повторение, ошибки и достижения.
           </p>
@@ -87,8 +87,8 @@ export function ProgressHub({
               <IconTarget size={22} />
             </div>
             <span className="eyebrow">Навыки</span>
-            <h2>Карта мастерства · {masteryAvg}%</h2>
-            <p>25 навыков: диагностика, практика, повторение и статусы «освоено / закрепляется / пробел».</p>
+            <h2>Карта навыков · {masteryAvg}%</h2>
+            <p>25 тем: диагностика, практика, повторение и статусы «освоено / закрепляется / пробел».</p>
             <button className="btn btn-secondary btn-block" onClick={onOpenMastery}>
               Открыть карту навыков
             </button>
@@ -100,9 +100,9 @@ export function ProgressHub({
             </div>
             <span className="eyebrow">Повторение</span>
             <h2>Повторить · {due} на сегодня</h2>
-            <p>Интервалы 1–3–7–14–30 дней: задачи возвращаются ровно тогда, когда пора освежить.</p>
+            <p>Задачи возвращаются через 1, 3, 7, 14 и 30 дней — когда пора освежить.</p>
             <button className="btn btn-secondary btn-block" onClick={onOpenReviewQueue}>
-              Повторение: интервалы 1–3–7–14–30
+              Открыть повторение
             </button>
           </article>
 

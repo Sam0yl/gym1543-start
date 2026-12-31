@@ -25,9 +25,9 @@ import { MathText } from './MathText';
 type Stage = 'select' | 'prep' | 'defend' | 'result';
 
 const RATING_OPTIONS: { value: SelfScore; label: string; icon: ReactNode }[] = [
-  { value: 1, label: 'Рассказал(а) полностью', icon: <IconCheck size={16} /> },
+  { value: 1, label: 'Рассказал полностью', icon: <IconCheck size={16} /> },
   { value: 0.5, label: 'С подсказками / не всё', icon: <IconMinus size={16} /> },
-  { value: 0, label: 'Не смог(ла)', icon: <IconX size={16} /> },
+  { value: 0, label: 'Не смог', icon: <IconX size={16} /> },
 ];
 
 function fmtScore(v: number): string {
@@ -262,7 +262,7 @@ export function Oral({
               на бумаге, 40 минут. 2) Ответ: рассказываешь решение вслух — можно
               записать себя на микрофон и послушать. 3) Сверка: открываешь
               эталон, чек-лист и вопросы комиссии. 4) Самооценка: полностью /
-              с подсказками / не смог(ла). Экзамен сдан, если набрано не меньше
+              с подсказками / не смог. Экзамен сдан, если набрано не меньше
               75% баллов.
             </div>
           </div>
@@ -389,7 +389,7 @@ export function Oral({
               <IconArrowLeft size={18} /> Другой билет
             </button>
             <button className="btn btn-primary btn-lg" onClick={startDefend}>
-              Я готов(а) отвечать <IconArrowRight size={20} />
+              Я готов отвечать <IconArrowRight size={20} />
             </button>
           </div>
         </main>
@@ -541,7 +541,7 @@ export function Oral({
           </section>
 
           <section className="card card-pad oral-rating">
-            <h3 className="block-label">Как ты ответил(а) на эту задачу?</h3>
+            <h3 className="block-label">Как ты ответил на эту задачу?</h3>
             <div className="rate-row" role="group" aria-label="Самооценка устного ответа">
               {RATING_OPTIONS.map((o) => (
                 <button
@@ -661,7 +661,7 @@ export function Oral({
                       ? 'полностью'
                       : r === 0.5
                         ? 'частично'
-                        : 'не смог(ла)'}
+                        : 'не смог'}
                   </span>
                 </div>
               );
@@ -804,7 +804,7 @@ function Recorder() {
         <div className="rec-playback">
           <audio controls src={url} />
           <p className="field-hint">
-            Послушай себя: всё ли объяснил(а) словами? Понятно ли, почему
+            Послушай себя: всё ли объяснил словами? Понятно ли, почему
             каждый шаг верен?
           </p>
         </div>

@@ -1,10 +1,10 @@
 import type { ErrorReason, JournalEntry } from '../data/types';
 
 export const ERROR_REASONS: { id: ErrorReason; label: string }[] = [
-  { id: 'formula', label: 'Не знал(а) формулу или правило' },
+  { id: 'formula', label: 'Не знал формулу или правило' },
   { id: 'calculation', label: 'Вычислительная ошибка' },
-  { id: 'condition', label: 'Не понял(а) условие' },
-  { id: 'unfinished', label: 'Не довёл(а) до конца' },
+  { id: 'condition', label: 'Не понял условие' },
+  { id: 'unfinished', label: 'Не довёл до конца' },
   { id: 'time', label: 'Не хватило времени' },
   { id: 'careless', label: 'Невнимательность' },
 ];
