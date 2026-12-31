@@ -157,7 +157,7 @@ await mobile.waitForSelector('.welcome-setup');
 const cleanText = await mobile.locator('body').innerText();
 check(cleanText.includes('Начать диагностику'), 'clean landing should show start button');
 check(!cleanText.includes('Продолжим с того же места'), 'setup card should not show resume after reset');
-check(/версия 1\.6/.test(cleanText), 'app version should be shown in footer');
+check(/версия 1\.7/.test(cleanText), 'app version should be shown in footer');
 await mobile.screenshot({ path: path.join(outDir, '01c-clean-landing-mobile.png'), fullPage: true });
 
 // Основной сценарий: имя и старт диагностики с нуля
@@ -1085,6 +1085,8 @@ await v5.getByRole('button', { name: /К прогрессу/ }).first().click();
 await v5.waitForSelector('.hub-grid');
 await goTab(v5, 'Ещё');
 await v5.waitForSelector('.data-tools');
+await v5.locator('details.data-disclosure', { hasText: 'Резервная копия и напоминания' }).locator('summary').click();
+await v5.waitForTimeout(150);
 
 // Резервная копия: экспорт
 const [dlJson] = await Promise.all([
@@ -1135,6 +1137,8 @@ await v5.waitForSelector('.today-steps');
 check((await v5.locator('h1').first().innerText()).includes('Импорт'), 'imported name should update UI');
 await goTab(v5, 'Ещё');
 await v5.waitForSelector('.data-tools');
+await v5.locator('details.data-disclosure', { hasText: 'Резервная копия и напоминания' }).locator('summary').click();
+await v5.waitForTimeout(150);
 const importedRussian = await v5.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:russian') || '{}'));
 check(importedRussian.solved?.['gap-2'] === true, 'backup extras (russian) did not restore');
 // повреждённый файл отклоняется
@@ -1292,6 +1296,8 @@ await v6.getByRole('button', { name: /К прогрессу/ }).first().click();
 await v6.waitForSelector('.hub-grid');
 await goTab(v6, 'Ещё');
 await v6.waitForSelector('.today-cloud-card');
+await v6.locator('.today-cloud-card summary').click();
+await v6.waitForTimeout(150);
 let cloudGistContent = null;
 const cloudUpdated = '2026-12-30T12:00:00Z';
 await v6.route(/^https:\/\/api\.github\.com\//, async (route) => {
@@ -1646,6 +1652,8 @@ check(syncLocalAfterSave.token === '' && syncSessionAfterSave.token === 'ghp_ses
 await v7.getByRole('button', { name: /К меню/ }).first().click();
 await v7.waitForSelector('.hub-grid');
 await v7.waitForSelector('.today-cloud-card');
+await v7.locator('.today-cloud-card summary').click();
+await v7.waitForTimeout(150);
 await v7.route(/^https:\/\/api\.github\.com\/gists$/, async (route) => {
   await route.fulfill({
     status: 201,

@@ -6593,3 +6593,345 @@ html[data-theme="dark"] .search-result-icon {
 html[data-theme="dark"] .tab.active {
   color: #cfe0ff;
 }
+
+/* ───────────────────────────── v1.7: компактнее, спокойнее, понятнее ───────────────────────────── */
+
+/* Раскрывающиеся блоки «Данные и облако» */
+.data-disclosure {
+  padding: 0;
+  overflow: hidden;
+}
+
+.data-summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px;
+  user-select: none;
+}
+
+.data-summary::-webkit-details-marker {
+  display: none;
+}
+
+.data-summary:hover {
+  background: var(--surface-2);
+}
+
+.data-summary-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.data-summary-text .eyebrow {
+  justify-self: start;
+  font-size: 11px;
+  padding: 4px 10px;
+}
+
+.data-summary-title {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.data-summary-hint {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.data-chevron {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform 0.18s ease;
+  margin-right: 4px;
+}
+
+.data-disclosure[open] .data-chevron {
+  transform: rotate(-135deg);
+}
+
+.data-disclosure[open] .data-summary {
+  border-bottom: 1px solid var(--line);
+}
+
+.data-body {
+  padding: 14px 18px 18px;
+  display: grid;
+  gap: 12px;
+}
+
+.data-lead {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.data-body .today-data-actions {
+  margin-top: 0;
+}
+
+.data-body .today-data-msg {
+  margin-top: 0;
+}
+
+/* Хабы: компактные карточки и спокойная типографика */
+.hub .hero.compact {
+  padding: 12px 0 10px;
+  margin-bottom: 0;
+}
+
+.hub .hero.compact .display.h2 {
+  font-size: clamp(26px, 4.6vw, 34px);
+  margin: 10px 0 8px;
+}
+
+.hub .lead {
+  font-size: 15px;
+  line-height: 1.5;
+  max-width: 560px;
+}
+
+.hub-grid {
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.hub-card {
+  padding: 16px 18px;
+  gap: 7px;
+  border-radius: 18px;
+}
+
+.hub-card-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+
+.hub-card h2 {
+  font-size: 19px;
+}
+
+.hub-card p {
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.hub-card .eyebrow {
+  font-size: 11px;
+  padding: 4px 10px;
+}
+
+.hub-card .btn {
+  margin-top: 3px;
+}
+
+.hub-note {
+  padding: 0 2px;
+}
+
+.hub-section .section-title {
+  font-size: 21px;
+}
+
+/* «Сегодня»: один ведущий шаг, компактные карточки */
+.today-progress-card.card-pad {
+  padding: 14px 18px;
+}
+
+.today-progress-hint {
+  margin-top: 8px;
+  font-size: 12.5px;
+}
+
+.today-steps {
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.today-step.card-pad {
+  padding: 16px 18px;
+  gap: 10px;
+}
+
+.today-step {
+  border-left-color: var(--line-strong);
+}
+
+.today-step.is-next {
+  border-left-color: var(--blue);
+  background: linear-gradient(120deg, var(--surface) 0%, var(--blue-soft) 140%);
+}
+
+.today-step.done {
+  background: linear-gradient(120deg, var(--surface) 0%, var(--green-soft) 130%);
+}
+
+.today-step-body h2 {
+  font-size: clamp(19px, 2.7vw, 23px);
+}
+
+.today-step-body p {
+  font-size: 14px;
+}
+
+.today-step.is-next .today-step-icon {
+  background: var(--navy);
+  color: #ffffff;
+}
+
+.today-step-btn {
+  min-height: 44px;
+}
+
+@media (max-width: 640px) {
+  .today-step-actions {
+    padding-left: 0;
+  }
+
+  .today-step-btn {
+    width: 100%;
+  }
+
+  .today-step-head {
+    gap: 10px;
+  }
+}
+
+/* Панель вкладок: лёгкая полупрозрачность и чёткий активный пункт */
+.tabbar {
+  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 93%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.tab {
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.tab.active .tab-icon {
+  transform: translateY(-1px);
+}
+
+.tab-icon {
+  transition: transform 0.15s ease;
+}
+
+.tab:focus-visible,
+.data-summary:focus-visible,
+.hub-card .btn:focus-visible,
+.today-step-btn:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* Достижения: компактная сетка */
+.achievements-grid {
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 7px;
+}
+
+.achievement {
+  padding: 7px 9px;
+  border-radius: 11px;
+}
+
+.achievement-icon {
+  font-size: 18px;
+}
+
+.achievement b {
+  font-size: 12.5px;
+  line-height: 1.25;
+}
+
+/* Тёмная тема: убираем светлые заливки и чиним контраст */
+html[data-theme="dark"] .tabbar {
+  background: rgba(24, 34, 53, 0.94);
+  box-shadow: 0 -8px 24px -16px rgba(0, 0, 0, 0.6);
+}
+
+html[data-theme="dark"] .today-step.done {
+  background: linear-gradient(120deg, var(--surface) 0%, var(--green-soft) 130%);
+}
+
+html[data-theme="dark"] .today-step.is-next {
+  background: linear-gradient(120deg, var(--surface) 0%, var(--blue-soft) 130%);
+}
+
+html[data-theme="dark"] .today-step.is-next .today-step-icon {
+  background: var(--blue);
+  color: #0f1726;
+}
+
+html[data-theme="dark"] .today-data-msg {
+  color: #8fe6bd;
+}
+
+html[data-theme="dark"] .today-data-msg.error {
+  color: #ffb3a8;
+}
+
+html[data-theme="dark"] .achievement.unlocked {
+  border-color: #2d6b51;
+}
+
+html[data-theme="dark"] .hub-card.hub-card-main {
+  border-left-color: var(--blue);
+}
+
+html[data-theme="dark"] .data-summary:hover {
+  background: var(--surface-2);
+}
+
+html[data-theme="dark"] .btn-secondary {
+  background: var(--surface-2);
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+html[data-theme="dark"] .btn-secondary:hover:not(:disabled) {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+
+html[data-theme="dark"] .btn-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+html[data-theme="dark"] .meta-chip {
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+
+html[data-theme="dark"] .hero.compact .eyebrow,
+html[data-theme="dark"] .hub-card .eyebrow,
+html[data-theme="dark"] .data-summary .eyebrow {
+  color: var(--orange-ink);
+}
+
+html[data-theme="dark"] .today-data-msg {
+  background: var(--green-soft);
+}
+
+html[data-theme="dark"] .today-data-msg.error {
+  background: var(--red-soft);
+}
+
+html[data-theme="dark"] .progress {
+  background: var(--line);
+}

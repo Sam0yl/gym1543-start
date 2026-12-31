@@ -171,24 +171,29 @@ export function DataTools({
 
   return (
     <div className="data-tools">
-      <section className="card card-pad today-data-card">
-        <div className="today-data-head">
-          <div className="today-side-icon">
+      <details className="card card-pad today-data-card data-disclosure">
+        <summary className="data-summary">
+          <span className="today-side-icon">
             <IconPen size={20} />
-          </div>
-          <div>
+          </span>
+          <span className="data-summary-text">
             <span className="eyebrow">Данные и режим</span>
-            <h2>Резервная копия и напоминания</h2>
-            <p>
-              Прогресс хранится на этом устройстве. Экспортируй его в файл,
-              чтобы перенести на другое устройство или не потерять при очистке
-              браузера. В копию входят диагностика, тренажёр, пробники, устные,
-              русский язык, теория, время, цели и заметки родителя, настройки и
-              все профили детей. Не входят: фото решений, ключи AI и токены.
-            </p>
-          </div>
-        </div>
-        <div className="btn-row today-data-actions">
+            <span className="data-summary-title">Резервная копия и напоминания</span>
+            <span className="data-summary-hint">
+              Экспорт в файл, импорт, календарь .ics и сброс прогресса
+            </span>
+          </span>
+          <span className="data-chevron" aria-hidden="true" />
+        </summary>
+        <div className="data-body">
+          <p className="data-lead">
+            Прогресс хранится на этом устройстве. Экспортируй его в файл, чтобы
+            перенести на другое устройство или не потерять при очистке браузера.
+            В копию входят диагностика, тренажёр, пробники, устные, русский язык,
+            теория, время, цели и заметки родителя, настройки и все профили детей.
+            Не входят: фото решений, ключи AI и токены.
+          </p>
+          <div className="btn-row today-data-actions">
           <button className="btn btn-secondary btn-sm" onClick={handleExport}>
             Экспортировать прогресс
           </button>
@@ -278,24 +283,34 @@ export function DataTools({
             </div>
           </div>
         )}
-      </section>
-
-      <section className="card card-pad today-data-card today-cloud-card">
-        <div className="today-data-head">
-          <div className="today-side-icon">
-            <IconRefresh size={20} />
-          </div>
-          <div>
-            <span className="eyebrow">Облачная синхронизация · GitHub Gist</span>
-            <h2>Сохранить прогресс в облако</h2>
-            <p>
-              Нужен токен GitHub с правом создания gist (classic token, галочка
-              «gist»). На первом устройстве нажми «Сохранить в облако» —
-              появится id гиста; на втором вставь тот же токен и id и нажми
-              «Загрузить из облака».
-            </p>
-          </div>
         </div>
+      </details>
+
+      <details className="card card-pad today-data-card today-cloud-card data-disclosure">
+        <summary className="data-summary">
+          <span className="today-side-icon">
+            <IconRefresh size={20} />
+          </span>
+          <span className="data-summary-text">
+            <span className="eyebrow">Облачная синхронизация · GitHub Gist</span>
+            <span className="data-summary-title">Сохранить прогресс в облако</span>
+            <span className="data-summary-hint">
+              {sync.lastSyncAt
+                ? `Последняя синхронизация: ${formatDate(sync.lastSyncAt)}`
+                : syncToken || syncGistId
+                  ? 'Токен сохранён — можно сохранить прогресс в облако'
+                  : 'Бесплатно и по желанию: перенос прогресса между устройствами'}
+            </span>
+          </span>
+          <span className="data-chevron" aria-hidden="true" />
+        </summary>
+        <div className="data-body">
+          <p className="data-lead">
+            Нужен токен GitHub с правом создания gist (classic token, галочка
+            «gist»). На первом устройстве нажми «Сохранить в облако» — появится
+            id гиста; на втором вставь тот же токен и id и нажми «Загрузить из
+            облака».
+          </p>
         <div className="cloud-form">
           <label className="field">
             <span className="field-label">Токен GitHub</span>
@@ -382,7 +397,8 @@ export function DataTools({
             </div>
           </div>
         )}
-      </section>
+        </div>
+      </details>
     </div>
   );
 }
