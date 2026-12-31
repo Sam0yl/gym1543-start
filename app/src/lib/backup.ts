@@ -18,6 +18,8 @@ export interface BackupExtras {
   timing?: string;
   /** Дневная история активности и тренд пробников (JSON-строка) */
   history?: string;
+  /** Настройка напоминаний о занятиях (JSON-строка) */
+  reminders?: string;
   /** Цели и заметки родителя (PIN не экспортируется) */
   parent?: { goal?: string; notes?: unknown[] };
   /** Тема и размер шрифта */
@@ -31,6 +33,7 @@ const EXTRA_KEYS = {
   theory: 'gym1543-start:theory',
   timing: 'gym1543-start:timing',
   history: 'gym1543-start:history',
+  reminders: 'gym1543-start:reminders',
 } as const;
 
 const PARENT_KEY = 'gym1543-start:parent';

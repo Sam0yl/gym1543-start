@@ -1,8 +1,9 @@
 import type { AppState } from '../data/types';
 import { DataTools } from './DataTools';
+import { Reminders } from './Reminders';
 import { HubHeader, TabBar } from './TabBar';
 import type { TabId } from './TabBar';
-import { IconArrowRight, IconInfo, IconList, IconPen, IconSpark, IconTarget } from './Icons';
+import { IconArrowRight, IconClock, IconInfo, IconList, IconPen, IconSpark, IconTarget } from './Icons';
 
 export function MoreHub({
   state,
@@ -92,6 +93,13 @@ export function MoreHub({
             </button>
           </article>
         </div>
+
+        <section className="hub-section">
+          <h2 className="section-title">
+            <IconClock size={18} /> Напоминания
+          </h2>
+          <Reminders />
+        </section>
 
         <section className="hub-section">
           <h2 className="section-title">

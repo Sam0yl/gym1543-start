@@ -157,7 +157,7 @@ await mobile.waitForSelector('.welcome-setup');
 const cleanText = await mobile.locator('body').innerText();
 check(cleanText.includes('Начать диагностику'), 'clean landing should show start button');
 check(!cleanText.includes('Продолжим с того же места'), 'setup card should not show resume after reset');
-check(/версия 1\.9/.test(cleanText), 'app version should be shown in footer');
+check(/версия 1\.10/.test(cleanText), 'app version should be shown in footer');
 await mobile.screenshot({ path: path.join(outDir, '01c-clean-landing-mobile.png'), fullPage: true });
 
 // Основной сценарий: имя и старт диагностики с нуля
@@ -1666,9 +1666,27 @@ await v7.screenshot({ path: path.join(outDir, '62-exam-plan-mobile.png'), fullPa
 await v7.getByRole('button', { name: /К экзамену/ }).first().click();
 await v7.waitForSelector('.hub-grid');
 
-// Поиск + deep link + черновик + кнопка «Назад» браузера
+// Напоминания о занятиях: дни, время, проверка баннера
 await goTab(v7, 'Ещё');
 await v7.waitForSelector('.hub-grid');
+await v7.locator('details.reminders summary').click();
+await v7.waitForSelector('.reminders .rem-days');
+check((await v7.locator('.reminders .rem-day').count()) === 7, 'reminders should show 7 days');
+await v7.locator('.rem-time input[type=time]').fill('17:00');
+await v7.locator('.rem-check input[type=checkbox]').check();
+await v7.waitForTimeout(150);
+const remSaved = await v7.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:reminders') || '{}'));
+check(remSaved.enabled === true && remSaved.time === '17:00' && Array.isArray(remSaved.days) && remSaved.days.length === 4, 'reminders config not saved');
+await v7.screenshot({ path: path.join(outDir, '66-reminders-mobile.png'), fullPage: true });
+await v7.getByRole('button', { name: 'Проверить напоминание' }).click();
+await v7.waitForSelector('.reminder-banner');
+const remBanner = await v7.locator('.reminder-banner').innerText();
+check(remBanner.includes('Пора заниматься') && remBanner.includes('Так будет выглядеть'), 'reminder test banner missing');
+await v7.screenshot({ path: path.join(outDir, '66b-reminder-banner-mobile.png'), fullPage: true });
+await v7.locator('.reminder-close').click();
+await v7.waitForSelector('.reminder-banner', { state: 'detached' });
+
+// Поиск + deep link + черновик + кнопка «Назад» браузера
 await v7.getByRole('button', { name: 'Поиск по задачам и урокам' }).click();
 await v7.waitForSelector('.search-page');
 await v7.locator('.search-box input').fill('Порядок действий');

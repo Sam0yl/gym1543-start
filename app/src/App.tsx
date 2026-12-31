@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Onboarding } from './components/Onboarding';
+import { ReminderHost } from './components/ReminderHost';
 import { applyUpdate, UPDATE_AVAILABLE_EVENT } from './lib/pwa';
 import type { Route } from './lib/router';
 import { buildHash, parseHash } from './lib/router';
@@ -1650,6 +1651,7 @@ function OnboardingGate({ children }: { children: ReactNode }) {
     <>
       {children}
       {tour && <Onboarding onClose={closeTour} />}
+      <ReminderHost />
     </>
   );
 }
