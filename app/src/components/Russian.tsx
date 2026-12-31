@@ -353,19 +353,31 @@ export function Russian({ backLabel, onBack }: { backLabel: string; onBack: () =
         {tab === 'dictation' && (
           <div className="ru-dict">
             <section className="card card-pad">
-              <div className="btn-row ru-dict-pick">
-                {dictList.map((d) => (
-                  <button
-                    key={d.id}
-                    type="button"
-                    className={`btn btn-sm ${d.id === dictId ? 'btn-primary' : 'btn-secondary'}`}
-                    onClick={() => resetDictation(d.id)}
-                  >
-                    {d.title}
-                    {progress.dictations[d.id] ? ` · ${progress.dictations[d.id].accuracy}%` : ''}
-                  </button>
-                ))}
-              </div>
+              <details className="ru-dict-picker">
+                <summary>
+                  <span>
+                    <b>Диктант:</b> {dict.title}
+                    {dictDone ? ` · ${dictDone.accuracy}%` : ''}
+                  </span>
+                  <span className="ru-dict-picker-right">
+                    <span className="muted small">{dictList.length} текстов · сменить</span>
+                    <span className="data-chevron" aria-hidden="true" />
+                  </span>
+                </summary>
+                <div className="btn-row ru-dict-pick">
+                  {dictList.map((d) => (
+                    <button
+                      key={d.id}
+                      type="button"
+                      className={`btn btn-sm ${d.id === dictId ? 'btn-primary' : 'btn-secondary'}`}
+                      onClick={() => resetDictation(d.id)}
+                    >
+                      {d.title}
+                      {progress.dictations[d.id] ? ` · ${progress.dictations[d.id].accuracy}%` : ''}
+                    </button>
+                  ))}
+                </div>
+              </details>
               <p className="field-hint">
                 Нажми «Слушать диктант» — включится встроенная запись, которая
                 работает офлайн. Слушать можно несколько раз (обычно диктант

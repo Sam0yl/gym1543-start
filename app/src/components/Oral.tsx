@@ -173,47 +173,86 @@ export function Oral({
           </section>
 
           <div className="oral-tickets">
-            {ORAL_TICKETS.map((t) => {
-              const tTickets = t.taskIds
-                .map((id) => findAnyTask(id))
-                .filter((x): x is NonNullable<typeof x> => Boolean(x));
+            {(() => {
+              const passedIds = new Set(history.filter((a) => a.passed).map((a) => a.ticketId));
+              const recommendedTicket =
+                ORAL_TICKETS.find((t) => !passedIds.has(t.id)) ?? ORAL_TICKETS[0];
               return (
-                <article className="card card-pad oral-ticket" key={t.id}>
-                  <div className="oral-ticket-head">
-                    <div>
-                      <span className="eyebrow">Билет</span>
-                      <h2>{t.title}</h2>
-                      <p className="oral-ticket-sub">{t.subtitle}</p>
-                    </div>
-                    <div className="oral-ticket-time">
-                      <IconClock size={15} /> {t.minutes} мин
-                    </div>
-                  </div>
-                  <ul className="oral-ticket-tasks">
-                    {tTickets.map((task) => (
-                      <li key={task.id}>
-                        <span className="pill pill-soft">{task.source}</span>
-                        <span>
-                          {task.title ?? SKILLS[task.skill]?.title}
-                        </span>
-                        <DifficultyDots n={task.difficulty} />
-                      </li>
-                    ))}
-                  </ul>
+                <section className="card card-pad oral-next" aria-label="Рекомендуемый билет">
+                  <span className="eyebrow">Рекомендуемый следующий</span>
+                  <h2>{recommendedTicket.title}</h2>
+                  <p className="oral-ticket-sub">{recommendedTicket.subtitle}</p>
                   <div className="oral-ticket-foot">
                     <span className="muted small">
-                      Вопросы комиссии: {t.questions.length}
+                      {recommendedTicket.minutes} мин · 2 задачи + вопросы комиссии
                     </span>
                     <button
                       className="btn btn-primary btn-lg"
-                      onClick={() => chooseTicket(t)}
+                      onClick={() => chooseTicket(recommendedTicket)}
                     >
                       Взять билет <IconArrowRight size={20} />
                     </button>
                   </div>
-                </article>
+                </section>
               );
-            })}
+            })()}
+
+            {[
+              { from: 0, to: 10, label: 'Билеты 1–10', hint: 'Основные темы' },
+              { from: 10, to: 20, label: 'Билеты 11–20', hint: 'Геометрия, физика и числа' },
+            ].map((group) => (
+              <details className="card card-pad oral-group" key={group.label}>
+                <summary className="oral-group-summary">
+                  <span className="oral-group-text">
+                    <span className="eyebrow">{group.label}</span>
+                    <b>{group.hint}</b>
+                    <small>{group.to - group.from} билетов</small>
+                  </span>
+                  <span className="data-chevron" aria-hidden="true" />
+                </summary>
+                <div className="oral-tickets-inner">
+                  {ORAL_TICKETS.slice(group.from, group.to).map((t) => {
+                    const tTickets = t.taskIds
+                      .map((id) => findAnyTask(id))
+                      .filter((x): x is NonNullable<typeof x> => Boolean(x));
+                    return (
+                      <article className="card card-pad oral-ticket" key={t.id}>
+                        <div className="oral-ticket-head">
+                          <div>
+                            <span className="eyebrow">Билет</span>
+                            <h2>{t.title}</h2>
+                            <p className="oral-ticket-sub">{t.subtitle}</p>
+                          </div>
+                          <div className="oral-ticket-time">
+                            <IconClock size={15} /> {t.minutes} мин
+                          </div>
+                        </div>
+                        <ul className="oral-ticket-tasks">
+                          {tTickets.map((task) => (
+                            <li key={task.id}>
+                              <span className="pill pill-soft">{task.source}</span>
+                              <span>{task.title ?? SKILLS[task.skill]?.title}</span>
+                              <DifficultyDots n={task.difficulty} />
+                            </li>
+                          ))}
+                        </ul>
+                        <div className="oral-ticket-foot">
+                          <span className="muted small">
+                            Вопросы комиссии: {t.questions.length}
+                          </span>
+                          <button
+                            className="btn btn-primary btn-lg"
+                            onClick={() => chooseTicket(t)}
+                          >
+                            Взять билет <IconArrowRight size={20} />
+                          </button>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              </details>
+            ))}
           </div>
 
           <div className="note note-info review-note">

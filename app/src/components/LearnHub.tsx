@@ -44,13 +44,12 @@ export function LearnHub({
           <span className="eyebrow">Учиться</span>
           <h1 className="display h2">Четыре спокойных шага к цели</h1>
           <p className="lead">
-            План обучения, тренажёр, теория и русский язык. Начни с того, что
-            подсказывает план, — остальное всегда под рукой.
+            Начни с плана — остальное всегда под рукой.
           </p>
         </section>
 
-        <div className="hub-grid">
-          <article className="card card-pad hub-card hub-card-main">
+        <div className="hub-grid hub-rows">
+          <article className="card card-pad hub-card hub-card-main hub-feature">
             <div className="hub-card-icon">
               <IconTarget size={22} />
             </div>
@@ -71,55 +70,56 @@ export function LearnHub({
             </button>
           </article>
 
-          <article className="card card-pad hub-card">
-            <div className="hub-card-icon">
-              <IconSpark size={22} />
-            </div>
-            <span className="eyebrow">Практика</span>
-            <h2>Тренажёр</h2>
-            <p>Задачи-аналоги с подсказками и умным подбором следующей задачи.</p>
-            <div className="hub-progress">
-              <div className="progress">
-                <div className="progress-bar" style={{ width: `${pct}%` }} />
-              </div>
-              <span className="muted small">
-                Решено {solvedAnalogs} из {totalAnalogs}
-              </span>
-            </div>
-            <button className="btn btn-secondary btn-block" onClick={onOpenPractice}>
-              Тренажёр: похожие задачи
-            </button>
-          </article>
+          <button
+            type="button"
+            className="card hub-row"
+            onClick={onOpenPractice}
+            aria-label="Тренажёр: похожие задачи"
+          >
+            <span className="hub-row-icon">
+              <IconSpark size={20} />
+            </span>
+            <span className="hub-row-text">
+              <b>Тренажёр</b>
+              <small>
+                Похожие задачи с подсказками · решено {solvedAnalogs} из {totalAnalogs}
+              </small>
+            </span>
+            <span className="hub-row-meta">{pct}%</span>
+            <IconArrowRight size={18} />
+          </button>
 
-          <article className="card card-pad hub-card">
-            <div className="hub-card-icon">
-              <IconList size={22} />
-            </div>
-            <span className="eyebrow">Устная часть</span>
-            <h2>Теория</h2>
-            <p>Карточки определений, теорем и формул с интервалами повторения.</p>
-            <div className="hub-meta">
-              <span className="pill pill-soft">Усвоено {theoryMastered} карточек</span>
-            </div>
-            <button className="btn btn-secondary btn-block" onClick={onOpenTheory}>
-              Устная теория: карточки
-            </button>
-          </article>
+          <button
+            type="button"
+            className="card hub-row"
+            onClick={onOpenTheory}
+            aria-label="Устная теория: карточки"
+          >
+            <span className="hub-row-icon">
+              <IconList size={20} />
+            </span>
+            <span className="hub-row-text">
+              <b>Теория</b>
+              <small>Карточки определений, теорем и формул · усвоено {theoryMastered}</small>
+            </span>
+            <IconArrowRight size={18} />
+          </button>
 
-          <article className="card card-pad hub-card">
-            <div className="hub-card-icon">
-              <IconPen size={22} />
-            </div>
-            <span className="eyebrow">Русский язык</span>
-            <h2>Правила и диктант</h2>
-            <p>Правила, пропуски и аудио-диктанты с проверкой по словам и буквам.</p>
-            <div className="hub-meta">
-              <span className="pill pill-soft">Диктантов проверено: {dictationsDone}</span>
-            </div>
-            <button className="btn btn-secondary btn-block" onClick={onOpenRussian}>
-              Русский язык: правила и диктант
-            </button>
-          </article>
+          <button
+            type="button"
+            className="card hub-row"
+            onClick={onOpenRussian}
+            aria-label="Русский язык: правила и диктант"
+          >
+            <span className="hub-row-icon">
+              <IconPen size={20} />
+            </span>
+            <span className="hub-row-text">
+              <b>Русский язык</b>
+              <small>Правила, пропуски и аудио-диктанты · проверено: {dictationsDone}</small>
+            </span>
+            <IconArrowRight size={18} />
+          </button>
         </div>
 
         <div className="hub-note">

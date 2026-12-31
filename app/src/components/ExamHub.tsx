@@ -1,6 +1,6 @@
 import { HubHeader, TabBar } from './TabBar';
 import type { TabId } from './TabBar';
-import { IconArrowRight, IconClock, IconFlag, IconInfo, IconList, IconPen, IconTarget } from './Icons';
+import { IconArrowRight, IconClock, IconFlag, IconInfo, IconList, IconTarget } from './Icons';
 
 export function ExamHub({
   daysLeft,
@@ -36,20 +36,20 @@ export function ExamHub({
           <h1 className="display h2">Проверка в формате 1543</h1>
           <p className="lead">
             {daysLeft > 0
-              ? `До экзамена ${daysLeft} ${plural(daysLeft, 'день', 'дня', 'дней')}. Пробники с таймером, устный экзамен и план подготовки.`
-              : 'Экзаменационный день. Пробники с таймером, устный экзамен и план подготовки.'}
+              ? `До экзамена ${daysLeft} ${plural(daysLeft, 'день', 'дня', 'дней')}. Пробники, устный экзамен и план подготовки.`
+              : 'Экзаменационный день. Пробники, устный экзамен и план подготовки.'}
           </p>
         </section>
 
-        <div className="hub-grid">
-          <article className="card card-pad hub-card hub-card-main">
+        <div className="hub-grid hub-rows">
+          <article className="card card-pad hub-card hub-card-main hub-feature">
             <div className="hub-card-icon">
               <IconClock size={22} />
             </div>
             <span className="eyebrow">Письменная часть</span>
             <h2>Пробники с таймером</h2>
             <p>
-              {mocksCount} вариантов: письменные по 8 задач на 120 минут и
+              {mocksCount} вариантов: письменные по 8–9 задач на 120 минут и
               физические. Автопроверка, разбор и ориентир по школьной шкале.
             </p>
             <button className="btn btn-primary btn-block" onClick={onOpenMocks}>
@@ -57,49 +57,58 @@ export function ExamHub({
             </button>
           </article>
 
-          <article className="card card-pad hub-card">
-            <div className="hub-card-icon">
-              <IconTarget size={22} />
-            </div>
-            <span className="eyebrow">Устная часть</span>
-            <h2>Устный экзамен</h2>
-            <p>
-              {oralCount} билетов: подготовка 40 минут, запись рассказа,
-              вопросы комиссии и самооценка.
-            </p>
-            <button className="btn btn-secondary btn-block" onClick={onOpenOral}>
-              Устный экзамен с записью
-            </button>
-          </article>
+          <button
+            type="button"
+            className="card hub-row"
+            onClick={onOpenOral}
+            aria-label="Устный экзамен с записью"
+          >
+            <span className="hub-row-icon">
+              <IconTarget size={20} />
+            </span>
+            <span className="hub-row-text">
+              <b>Устный экзамен</b>
+              <small>{oralCount} билетов · подготовка 40 минут и рассказ с записью</small>
+            </span>
+            <IconArrowRight size={18} />
+          </button>
 
-          <article className="card card-pad hub-card">
-            <div className="hub-card-icon">
-              <IconFlag size={22} />
-            </div>
-            <span className="eyebrow">План и дата</span>
-            <h2>План до экзамена</h2>
-            <p>Обратный отсчёт, недельный план с вехами, «план Б» и чек-лист дня экзамена.</p>
-            <button className="btn btn-secondary btn-block" onClick={onOpenExamPlan}>
-              План до экзамена
-            </button>
-          </article>
+          <button
+            type="button"
+            className="card hub-row"
+            onClick={onOpenExamPlan}
+            aria-label="План до экзамена"
+          >
+            <span className="hub-row-icon">
+              <IconFlag size={20} />
+            </span>
+            <span className="hub-row-text">
+              <b>План до экзамена</b>
+              <small>Недели, вехи, план Б и чек-лист дня экзамена</small>
+            </span>
+            <IconArrowRight size={18} />
+          </button>
 
-          <article className="card card-pad hub-card">
-            <div className="hub-card-icon">
-              <IconInfo size={22} />
-            </div>
-            <span className="eyebrow">Правила и ссылки</span>
-            <h2>Поступление в 1543</h2>
-            <p>Что сдают, как считают баллы, сроки и официальные демоверсии.</p>
-            <button className="btn btn-secondary btn-block" onClick={onOpenAdmission}>
-              Поступление в 1543: правила и ссылки
-            </button>
-          </article>
+          <button
+            type="button"
+            className="card hub-row"
+            onClick={onOpenAdmission}
+            aria-label="Поступление в 1543: правила и ссылки"
+          >
+            <span className="hub-row-icon">
+              <IconInfo size={20} />
+            </span>
+            <span className="hub-row-text">
+              <b>Поступление в 1543</b>
+              <small>Правила, сроки, официальные ссылки и демоверсии</small>
+            </span>
+            <IconArrowRight size={18} />
+          </button>
         </div>
 
         <div className="hub-note">
-          <IconList size={16} /> В пробниках каждая задача весит 1 балл; школьная шкала ≈ 4 балла за задачу
-          показывается как ориентир. <IconPen size={16} /> Разбор ошибок после пробника обязателен.
+          <IconList size={16} /> Письменные пробники — 120 минут, физические — 45–60 минут.
+          Цифры на экране — ориентир, точную разбалловку уточняй у школы.
         </div>
       </main>
       <TabBar active="exam" onNavigate={onNavigate} />
