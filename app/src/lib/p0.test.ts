@@ -8,8 +8,8 @@ import { buildHash, parseHash } from './router';
 describe('русский язык: правила, пропуски и диктанты', () => {
   it('правила, задания с пропусками и аудио-диктанты заполнены корректно', () => {
     expect(RUSSIAN_RULES.length).toBeGreaterThanOrEqual(15);
-    expect(GAP_TASKS.length).toBeGreaterThanOrEqual(25);
-    expect(AUDIO_DICTATIONS.length).toBeGreaterThanOrEqual(6);
+    expect(GAP_TASKS.length).toBeGreaterThanOrEqual(38);
+    expect(AUDIO_DICTATIONS.length).toBeGreaterThanOrEqual(14);
     const ruleIds = new Set(RUSSIAN_RULES.map((r) => r.id));
     expect(ruleIds.size).toBe(RUSSIAN_RULES.length);
     for (const r of RUSSIAN_RULES) {
@@ -28,6 +28,8 @@ describe('русский язык: правила, пропуски и дикт�
       expect(g.correctIndex).toBeLessThan(g.options.length);
       expect(g.explanation.length).toBeGreaterThan(15);
     }
+    // правильные варианты стоят не только на первом месте (плюс перемешиваются в UI)
+    expect(new Set(GAP_TASKS.map((g) => g.correctIndex)).size).toBeGreaterThan(1);
     for (const d of AUDIO_DICTATIONS) {
       expect(d.title.length).toBeGreaterThan(2);
       expect(d.text.length).toBeGreaterThan(100);

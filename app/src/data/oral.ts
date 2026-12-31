@@ -152,6 +152,72 @@ export const ORAL_TICKETS: OralTicket[] = [
       LESSONS.F6.oralQuestions[0],
     ],
   },
+  {
+    id: 'oral-geo5',
+    title: 'Билет 13 · Геометрия: биссектрисы и медиана',
+    subtitle: 'Биссектрисы в треугольнике + медиана равнобедренного треугольника',
+    minutes: 40,
+    taskIds: ['mk4-bisector', 'an-C1-3'],
+    questions: [
+      ...LESSONS.C1.oralQuestions,
+      LESSONS.C2.oralQuestions[0],
+    ],
+  },
+  {
+    id: 'oral-geo6',
+    title: 'Билет 14 · Геометрия: доказательство и равнобедренные треугольники',
+    subtitle: 'Четырёхугольник и окружности + медиана, перпендикулярная стороне',
+    minutes: 40,
+    taskIds: ['mk2019-proof', 'an-C2-3'],
+    questions: [
+      ...LESSONS.C2.oralQuestions,
+      LESSONS.C1.oralQuestions[0],
+    ],
+  },
+  {
+    id: 'oral-geo7',
+    title: 'Билет 15 · Геометрия: квадрат, высота и площади',
+    subtitle: 'Доказательство с высотой + площадь после отрезания квадрата',
+    minutes: 40,
+    taskIds: ['mk4-proof', 'an-C5-3'],
+    questions: [
+      ...LESSONS.C2.oralQuestions,
+      LESSONS.C5.oralQuestions[0],
+    ],
+  },
+  {
+    id: 'oral-geo8',
+    title: 'Билет 16 · Геометрия: прямоугольный треугольник и внешний угол',
+    subtitle: 'Медиана и высота + внешний угол треугольника',
+    minutes: 40,
+    taskIds: ['m2-median', 'an-C1-4'],
+    questions: [
+      ...LESSONS.C1.oralQuestions,
+      LESSONS.C7.oralQuestions[0],
+    ],
+  },
+  {
+    id: 'oral-phys5',
+    title: 'Билет 17 · Физика: давление и Архимедова сила',
+    subtitle: 'Давление жидкости + выталкивающая сила',
+    minutes: 40,
+    taskIds: ['an-F3-3', 'an-F4-4'],
+    questions: [
+      ...LESSONS.F3.oralQuestions,
+      LESSONS.F4.oralQuestions[0],
+    ],
+  },
+  {
+    id: 'oral-phys6',
+    title: 'Билет 18 · Физика: работа, мощность и теплота',
+    subtitle: 'Работа и мощность + тепловой баланс при нагревании',
+    minutes: 40,
+    taskIds: ['ph-f5-2', 'ph-f6-4'],
+    questions: [
+      ...LESSONS.F5.oralQuestions,
+      LESSONS.F6.oralQuestions[0],
+    ],
+  },
 ];
 
 export function getOralTicket(id: string): OralTicket | undefined {

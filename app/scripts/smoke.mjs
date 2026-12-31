@@ -157,7 +157,7 @@ await mobile.waitForSelector('.welcome-setup');
 const cleanText = await mobile.locator('body').innerText();
 check(cleanText.includes('Начать диагностику'), 'clean landing should show start button');
 check(!cleanText.includes('Продолжим с того же места'), 'setup card should not show resume after reset');
-check(/версия 1\.7/.test(cleanText), 'app version should be shown in footer');
+check(/версия 1\.8/.test(cleanText), 'app version should be shown in footer');
 await mobile.screenshot({ path: path.join(outDir, '01c-clean-landing-mobile.png'), fullPage: true });
 
 // Основной сценарий: имя и старт диагностики с нуля
@@ -600,10 +600,13 @@ check(
     mText.includes('Физический пробник № 2 · демо и расчётные') &&
     mText.includes('Физический пробник № 3 · расчётный') &&
     mText.includes('Физический пробник № 4 · работа, мощность, теплота') &&
-    mText.includes('Демоверсия маткласса · с сайта школы'),
+    mText.includes('Демоверсия маткласса · с сайта школы') &&
+    mText.includes('Пробник · вариант 2019 года') &&
+    mText.includes('Пробник · вариант 2022 года') &&
+    mText.includes('Демоверсия физ-хим · математика'),
   'mocks list cards missing',
 );
-check((await hub.locator('.mock-card').count()) === 11, 'mocks list should contain 11 cards');
+check((await hub.locator('.mock-card').count()) === 14, 'mocks list should contain 14 cards');
 check(mText.includes('Критерии оценивания'), 'mocks criteria block missing');
 await hub.screenshot({ path: path.join(outDir, '33-mocks-mobile.png'), fullPage: true });
 
@@ -898,6 +901,88 @@ check(resDemo.includes('Ориентир по школьной шкале') && /
 await hub.getByRole('button', { name: /^К пробникам/ }).first().click();
 await hub.waitForSelector('.mock-list');
 
+// ── Официальный вариант 2019 года (8 задач, 1 развёрнутая) ──
+await hub.locator('.mock-card', { hasText: 'вариант 2019 года' }).getByRole('button', { name: /Начать пробник/ }).click();
+await hub.waitForSelector('.mock-chips');
+const mock2019 = [
+  ['numeric', '1,44'], // сумма кубов
+  ['numeric', '0,6'], // степени
+  ['numeric', '-25'], // уравнение с модулем
+  ['numeric', '60'], // средние массы
+  ['numeric', '60'], // пароход и яхта
+  ['numeric', '550'], // торт
+  ['open', 'Треугольники AEB и CED равны по двум сторонам и углу между ними.'],
+  ['choice', 1], // рёбра куба: нельзя
+];
+for (const [kind, val] of mock2019) {
+  if (kind === 'numeric') await hub.locator('#mock-answer').fill(val);
+  else if (kind === 'choice') await hub.locator('.option').nth(Number(val)).click();
+  else await hub.locator('#mock-open').fill(val);
+  await hub.getByRole('button', { name: /^Ответить и далее|^Завершить пробник/ }).click();
+  await hub.waitForTimeout(120);
+}
+await hub.waitForSelector('.selfcheck-card');
+await hub.locator('.selfcheck-card').nth(0).getByRole('button', { name: /Решил\(а\) полностью/ }).click();
+await hub.getByRole('button', { name: /Показать результат/ }).click();
+await hub.waitForSelector('.mock-result-card');
+let resNew = await hub.locator('body').innerText();
+check(/8\s*из\s*8/.test(resNew.replace(/\s+/g, ' ')), 'mock 2019 result should show 8 из 8');
+await hub.getByRole('button', { name: /^К пробникам/ }).first().click();
+await hub.waitForSelector('.mock-list');
+
+// ── Официальный вариант 2022 года (9 задач, 1 развёрнутая) ──
+await hub.locator('.mock-card', { hasText: 'вариант 2022 года' }).getByRole('button', { name: /Начать пробник/ }).click();
+await hub.waitForSelector('.mock-chips');
+const mock2022 = [
+  ['numeric', '4'], // кубическое уравнение
+  ['choice', 0], // упрощение выражения
+  ['numeric', '425'], // лук на семена
+  ['numeric', '5/7'], // длинное выражение
+  ['numeric', '66'], // биссектрисы
+  ['numeric', '90'], // средние оценки
+  ['open', 'Высота DH вдвое короче CE: DH = CE/2.'],
+  ['numeric', '7'], // разрезание 5×6
+  ['choice', 1], // делители 100500
+];
+for (const [kind, val] of mock2022) {
+  if (kind === 'numeric') await hub.locator('#mock-answer').fill(val);
+  else if (kind === 'choice') await hub.locator('.option').nth(Number(val)).click();
+  else await hub.locator('#mock-open').fill(val);
+  await hub.getByRole('button', { name: /^Ответить и далее|^Завершить пробник/ }).click();
+}
+await hub.waitForSelector('.selfcheck-card');
+await hub.locator('.selfcheck-card').nth(0).getByRole('button', { name: /Решил\(а\) полностью/ }).click();
+await hub.getByRole('button', { name: /Показать результат/ }).click();
+await hub.waitForSelector('.mock-result-card');
+resNew = await hub.locator('body').innerText();
+check(/9\s*из\s*9/.test(resNew.replace(/\s+/g, ' ')), 'mock 2022 result should show 9 из 9');
+await hub.getByRole('button', { name: /^К пробникам/ }).first().click();
+await hub.waitForSelector('.mock-list');
+
+// ── Демоверсия физ-хим класса по математике (8 задач) ──
+await hub.locator('.mock-card', { hasText: 'Демоверсия физ-хим' }).getByRole('button', { name: /Начать пробник/ }).click();
+await hub.waitForSelector('.mock-chips');
+const demoPhysChem = [
+  ['numeric', '-9800'],
+  ['numeric', '1000000'],
+  ['choice', 0],
+  ['numeric', '75'],
+  ['numeric', '10,5'],
+  ['numeric', '25'],
+  ['choice', 0],
+  ['numeric', '4'],
+];
+for (const [kind, val] of demoPhysChem) {
+  if (kind === 'numeric') await hub.locator('#mock-answer').fill(val);
+  else await hub.locator('.option').nth(Number(val)).click();
+  await hub.getByRole('button', { name: /^Ответить и далее|^Завершить пробник/ }).click();
+}
+await hub.waitForSelector('.mock-result-card');
+resNew = await hub.locator('body').innerText();
+check(/8\s*из\s*8/.test(resNew.replace(/\s+/g, ' ')), 'demo physchem result should show 8 из 8');
+await hub.getByRole('button', { name: /^К пробникам/ }).first().click();
+await hub.waitForSelector('.mock-list');
+
 const afterMocks = await hub.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:v1')));
 check(afterMocks.mocks.attempts['mock-1']?.phase === 'done', 'mock-1 attempt not saved');
 check(afterMocks.mocks.attempts['mock-2023']?.phase === 'done', 'mock-2023 attempt not saved');
@@ -909,6 +994,9 @@ check(afterMocks.mocks.attempts['mock-phys2']?.phase === 'done', 'mock-phys2 att
 check(afterMocks.mocks.attempts['mock-phys3']?.phase === 'done', 'mock-phys3 attempt not saved');
 check(afterMocks.mocks.attempts['mock-phys4']?.phase === 'done', 'mock-phys4 attempt not saved');
 check(afterMocks.mocks.attempts['mock-demo-mat']?.phase === 'done', 'mock-demo-mat attempt not saved');
+check(afterMocks.mocks.attempts['mock-2019']?.phase === 'done', 'mock-2019 attempt not saved');
+check(afterMocks.mocks.attempts['mock-2022']?.phase === 'done', 'mock-2022 attempt not saved');
+check(afterMocks.mocks.attempts['mock-demo-physchem']?.phase === 'done', 'mock-demo-physchem attempt not saved');
 check(afterMocks.journal.entries['mk-2023-6']?.context === 'mock', 'partial open mock task should be in journal');
 
 // ── Устный экзамен с записью (fake media) ──
@@ -948,10 +1036,16 @@ check(
     oText.includes('Билет 9') &&
     oText.includes('Билет 10') &&
     oText.includes('Билет 11') &&
-    oText.includes('Билет 12'),
+    oText.includes('Билет 12') &&
+    oText.includes('Билет 13') &&
+    oText.includes('Билет 14') &&
+    oText.includes('Билет 15') &&
+    oText.includes('Билет 16') &&
+    oText.includes('Билет 17') &&
+    oText.includes('Билет 18'),
   'oral tickets missing',
 );
-check((await oral.locator('.oral-ticket').count()) === 12, 'oral should have 12 tickets');
+check((await oral.locator('.oral-ticket').count()) === 18, 'oral should have 18 tickets');
 await oral.screenshot({ path: path.join(outDir, '38-oral-tickets-mobile.png'), fullPage: true });
 
 await oral.locator('.oral-ticket').first().getByRole('button', { name: /Взять билет/ }).click();
@@ -1507,7 +1601,7 @@ check(ruText.includes('-ТСЯ и -ТЬСЯ'), 'russian rules missing');
 check((await v7.locator('.ru-rule').count()) >= 15, 'russian rules count too small');
 await v7.getByRole('tab', { name: /Пропуски/ }).click();
 await v7.waitForSelector('.ru-gap');
-await v7.locator('.ru-gap .option').first().click();
+await v7.locator('.ru-gap .option', { has: v7.locator('.option-text', { hasText: /^ься$/ }) }).click();
 await v7.getByRole('button', { name: 'Проверить' }).click();
 await v7.waitForSelector('.ru-feedback.ok');
 await v7.getByRole('button', { name: /Следующее задание/ }).click();

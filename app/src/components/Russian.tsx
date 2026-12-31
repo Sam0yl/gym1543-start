@@ -86,6 +86,11 @@ export function Russian({ backLabel, onBack }: { backLabel: string; onBack: () =
   const [elapsed, setElapsed] = useState(0);
 
   const gap = GAP_TASKS[gapIndex];
+  const optionOrder = useMemo(() => {
+    const seed = [...gap.id].reduce((a, ch) => a + ch.charCodeAt(0), 0);
+    const shift = seed % gap.options.length;
+    return gap.options.map((_, i) => (i + shift) % gap.options.length);
+  }, [gap.id, gap.options]);
   const rule = RUSSIAN_RULES.find((r) => r.id === gap.ruleId);
   const solvedCount = Object.values(progress.solved).filter(Boolean).length;
   const dict = AUDIO_DICTATIONS.find((d) => d.id === dictId) ?? AUDIO_DICTATIONS[0];
@@ -234,21 +239,24 @@ export function Russian({ backLabel, onBack }: { backLabel: string; onBack: () =
             {rule && <span className="pill pill-soft">{rule.title}</span>}
             <p className="ru-gap-sentence">{gap.sentence}</p>
             <div className="options">
-              {gap.options.map((opt, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  className={`option ${choice === i ? 'selected' : ''}`}
-                  onClick={() => {
-                    setChoice(i);
-                    if (gapResult !== 'idle') setGapResult('idle');
-                  }}
-                  disabled={gapResult === 'correct'}
-                >
-                  <span className="option-letter">{['А', 'Б', 'В'][i] ?? i + 1}</span>
-                  <span className="option-text">{opt.trim()}</span>
-                </button>
-              ))}
+              {optionOrder.map((optIndex, pos) => {
+                const opt = gap.options[optIndex];
+                return (
+                  <button
+                    key={optIndex}
+                    type="button"
+                    className={`option ${choice === optIndex ? 'selected' : ''}`}
+                    onClick={() => {
+                      setChoice(optIndex);
+                      if (gapResult !== 'idle') setGapResult('idle');
+                    }}
+                    disabled={gapResult === 'correct'}
+                  >
+                    <span className="option-letter">{['А', 'Б', 'В'][pos] ?? pos + 1}</span>
+                    <span className="option-text">{opt.trim()}</span>
+                  </button>
+                );
+              })}
             </div>
             {gapResult === 'correct' && (
               <p className="ru-feedback ok">
