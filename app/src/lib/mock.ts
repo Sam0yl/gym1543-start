@@ -68,3 +68,17 @@ export function mockLevelLabel(level: MockResult['level']): string {
   if (level === 'medium') return 'есть база';
   return 'нужно подтянуть';
 }
+
+/** Ориентир по школьной шкале: в старом описании 1543 каждая задача ≈ 4 балла (неофициально). */
+export const SCHOOL_POINTS_PER_TASK = 4;
+
+export function schoolStyleEstimate(
+  score: number,
+  max: number,
+  tasksCount: number,
+): { points: number; maxPoints: number } {
+  const maxPoints = tasksCount * SCHOOL_POINTS_PER_TASK;
+  if (max <= 0) return { points: 0, maxPoints };
+  const points = Math.round((score / max) * maxPoints * 10) / 10;
+  return { points, maxPoints };
+}

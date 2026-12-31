@@ -11,6 +11,7 @@ export function ExamPlan({
   onOpenMocks,
   onOpenOral,
   onOpenToday,
+  onOpenAdmission,
   backLabel,
   onBack,
 }: {
@@ -19,6 +20,7 @@ export function ExamPlan({
   onOpenMocks: () => void;
   onOpenOral: () => void;
   onOpenToday: () => void;
+  onOpenAdmission: () => void;
   backLabel: string;
   onBack: () => void;
 }) {
@@ -111,6 +113,9 @@ export function ExamPlan({
             </button>
             <button className="btn btn-ghost btn-sm" onClick={onOpenToday}>
               План на сегодня
+            </button>
+            <button className="btn btn-ghost btn-sm" onClick={onOpenAdmission}>
+              Поступление в 1543: правила и ссылки
             </button>
           </div>
         </section>

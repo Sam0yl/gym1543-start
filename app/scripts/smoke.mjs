@@ -152,7 +152,7 @@ await mobile.waitForSelector('.welcome-setup');
 const cleanText = await mobile.locator('body').innerText();
 check(cleanText.includes('Начать диагностику'), 'clean landing should show start button');
 check(!cleanText.includes('Продолжим с того же места'), 'setup card should not show resume after reset');
-check(/версия 1\.4/.test(cleanText), 'app version should be shown in footer');
+check(/версия 1\.5/.test(cleanText), 'app version should be shown in footer');
 await mobile.screenshot({ path: path.join(outDir, '01c-clean-landing-mobile.png'), fullPage: true });
 
 // Основной сценарий: имя и старт диагностики с нуля
@@ -580,10 +580,11 @@ check(
     mText.includes('Физический пробник') &&
     mText.includes('Физический пробник № 2 · демо и расчётные') &&
     mText.includes('Физический пробник № 3 · расчётный') &&
-    mText.includes('Физический пробник № 4 · работа, мощность, теплота'),
+    mText.includes('Физический пробник № 4 · работа, мощность, теплота') &&
+    mText.includes('Демоверсия маткласса · с сайта школы'),
   'mocks list cards missing',
 );
-check((await hub.locator('.mock-card').count()) === 10, 'mocks list should contain 10 cards');
+check((await hub.locator('.mock-card').count()) === 11, 'mocks list should contain 11 cards');
 check(mText.includes('Критерии оценивания'), 'mocks criteria block missing');
 await hub.screenshot({ path: path.join(outDir, '33-mocks-mobile.png'), fullPage: true });
 
@@ -842,6 +843,42 @@ check(resPhys4.includes('Отличный результат!'), 'physics mock 4
 await hub.getByRole('button', { name: /^К пробникам/ }).first().click();
 await hub.waitForSelector('.mock-list');
 
+// ── Официальная демоверсия маткласса с сайта школы (8 задач, 2 развёрнутых) ──
+await hub.locator('.mock-card', { hasText: 'Демоверсия маткласса' }).getByRole('button', { name: /Начать пробник/ }).click();
+await hub.waitForSelector('.mock-chips');
+const demoMat = [
+  ['numeric', '5'],
+  ['numeric', '310,34'],
+  ['numeric', '36'],
+  ['open', 'Первая 56/3 ч, вторая 14 ч, третья 24 ч'],
+  ['numeric', '28'],
+  ['numeric', '11'],
+  ['choice', 0],
+  ['open', 'n — степень двойки'],
+];
+for (const [kind, val] of demoMat) {
+  if (kind === 'numeric') {
+    await hub.locator('#mock-answer').fill(val);
+  } else if (kind === 'choice') {
+    await hub.locator('.option').nth(Number(val)).click();
+  } else {
+    await hub.locator('#mock-open').fill(val);
+  }
+  await hub.getByRole('button', { name: /^Ответить и далее|^Завершить пробник/ }).click();
+}
+await hub.waitForSelector('.selfcheck-card');
+check((await hub.locator('.selfcheck-card').count()) === 2, 'demo mat selfcheck should have 2 open tasks');
+for (let i = 0; i < 2; i++) {
+  await hub.locator('.selfcheck-card').nth(i).getByRole('button', { name: /Решил\(а\) полностью/ }).click();
+}
+await hub.getByRole('button', { name: /Показать результат/ }).click();
+await hub.waitForSelector('.mock-result-card');
+const resDemo = await hub.locator('body').innerText();
+check(/8\s*из\s*8/.test(resDemo.replace(/\s+/g, ' ')), 'demo mat result should show 8 из 8');
+check(resDemo.includes('Ориентир по школьной шкале') && /32\s*из\s*32/.test(resDemo.replace(/\s+/g, ' ')), 'school-style estimate missing');
+await hub.getByRole('button', { name: /^К пробникам/ }).first().click();
+await hub.waitForSelector('.mock-list');
+
 const afterMocks = await hub.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:v1')));
 check(afterMocks.mocks.attempts['mock-1']?.phase === 'done', 'mock-1 attempt not saved');
 check(afterMocks.mocks.attempts['mock-2023']?.phase === 'done', 'mock-2023 attempt not saved');
@@ -852,6 +889,7 @@ check(afterMocks.mocks.attempts['mock-5']?.phase === 'done', 'mock-5 attempt not
 check(afterMocks.mocks.attempts['mock-phys2']?.phase === 'done', 'mock-phys2 attempt not saved');
 check(afterMocks.mocks.attempts['mock-phys3']?.phase === 'done', 'mock-phys3 attempt not saved');
 check(afterMocks.mocks.attempts['mock-phys4']?.phase === 'done', 'mock-phys4 attempt not saved');
+check(afterMocks.mocks.attempts['mock-demo-mat']?.phase === 'done', 'mock-demo-mat attempt not saved');
 check(afterMocks.journal.entries['mk-2023-6']?.context === 'mock', 'partial open mock task should be in journal');
 
 // ── Устный экзамен с записью (fake media) ──
@@ -1403,6 +1441,19 @@ for (let i = 0; i < 3; i++) {
 await v7.getByRole('button', { name: /Понятно, начать/ }).click();
 await v7.waitForSelector('.onboarding-card', { state: 'detached' });
 check((await v7.evaluate(() => localStorage.getItem('gym1543-start:onboarded'))) === '1', 'onboarding flag not saved');
+
+// Поступление в 1543: правила, ссылки, дисклеймер
+await v7.getByRole('button', { name: 'Поступление в 1543: правила и ссылки' }).click();
+await v7.waitForSelector('.admission');
+await checkA11y(v7, 'admission');
+const admText = await v7.locator('body').innerText();
+check(/что сдают в 8 класс/i.test(admText) && /официальной поразрядной разбалловки/i.test(admText), 'admission facts missing');
+check(admText.includes('nabor.1543.msk.ru') && /неофициальный/i.test(admText), 'admission disclaimer/cabinet info missing');
+check((await v7.locator('.admission a[href*="gym1543.mskobr.ru"]').count()) >= 1, 'official school link missing');
+check((await v7.locator('.admission a[href*="v_8_mat_pism_DEMO.pdf"]').count()) >= 1, 'official demo PDF link missing');
+await v7.screenshot({ path: path.join(outDir, '65-admission-mobile.png'), fullPage: true });
+await v7.getByRole('button', { name: /На главную/ }).first().click();
+await v7.waitForSelector('.dash-grid');
 
 // Русский язык: правила, пропуски, аудио-диктант
 await v7.getByRole('button', { name: 'Русский язык: правила и диктант' }).click();

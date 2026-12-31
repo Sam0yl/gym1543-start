@@ -8,6 +8,7 @@ import { SelfCheck } from './components/SelfCheck';
 import { Welcome } from './components/Welcome';
 
 // Тяжёлые экраны загружаются по требованию (code splitting), чтобы старт был быстрым
+const Admission = lazy(() => import('./components/Admission').then((m) => ({ default: m.Admission })));
 const ExamPlan = lazy(() => import('./components/ExamPlan').then((m) => ({ default: m.ExamPlan })));
 const Journal = lazy(() => import('./components/Journal').then((m) => ({ default: m.Journal })));
 const Parent = lazy(() => import('./components/Parent').then((m) => ({ default: m.Parent })));
@@ -95,7 +96,8 @@ type Screen =
   | 'theory'
   | 'exam'
   | 'parent'
-  | 'search';
+  | 'search'
+  | 'admission';
 
 type PracticeListBack = 'welcome' | 'results' | 'review' | 'plan' | 'today' | 'mastery';
 type PracticeReturn = 'practice' | 'module' | 'review' | 'journal' | 'today';
@@ -151,6 +153,7 @@ function AppInner() {
   const [examOrigin, setExamOrigin] = useState<HubOrigin>('welcome');
   const [parentOrigin, setParentOrigin] = useState<HubOrigin>('welcome');
   const [searchOrigin, setSearchOrigin] = useState<HubOrigin>('welcome');
+  const [admissionOrigin, setAdmissionOrigin] = useState<HubOrigin>('welcome');
   const [activeProfileId, setActiveProfileIdState] = useState(() => getActiveProfileId());
   const [, setProfilesTick] = useState(0);
   const [timedMode, setTimedMode] = useState(() => {
@@ -846,6 +849,11 @@ function AppInner() {
     setScreen('search');
   }, []);
 
+  const openAdmission = useCallback((origin: HubOrigin = 'welcome') => {
+    setAdmissionOrigin(origin);
+    setScreen('admission');
+  }, []);
+
   const openSearchTask = useCallback((taskId: string) => {
     if (getAnalog(taskId)) {
       setReviewSessionIds([taskId]);
@@ -1010,6 +1018,7 @@ function AppInner() {
         onOpenExam={() => openExam('today')}
         onOpenParent={() => openParent('today')}
         onOpenSearch={() => openSearch('today')}
+        onOpenAdmission={() => openAdmission('today')}
         onImportState={importState}
         onResetAll={resetAll}
       />
@@ -1024,6 +1033,7 @@ function AppInner() {
         onOpenMocks={() => openMocks('today')}
         onOpenOral={() => openOral('today')}
         onOpenToday={openToday}
+        onOpenAdmission={() => openAdmission('today')}
         backLabel={HUB_LABEL[examOrigin]}
         onBack={() => setScreen(examOrigin)}
       />
@@ -1071,6 +1081,15 @@ function AppInner() {
       <Settings
         backLabel={HUB_LABEL[settingsOrigin]}
         onBack={() => setScreen(settingsOrigin)}
+      />
+    );
+  }
+
+  if (screen === 'admission') {
+    return (
+      <Admission
+        backLabel={HUB_LABEL[admissionOrigin]}
+        onBack={() => setScreen(admissionOrigin)}
       />
     );
   }
@@ -1447,6 +1466,7 @@ function AppInner() {
       onOpenExam={() => openExam('welcome')}
       onOpenParent={() => openParent('welcome')}
       onOpenSearch={() => openSearch('welcome')}
+      onOpenAdmission={() => openAdmission('welcome')}
       onResetDiagnostic={resetDiagnostic}
       onProfileChange={updateProfile}
     />

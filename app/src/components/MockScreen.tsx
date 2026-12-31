@@ -7,6 +7,7 @@ import {
   getMockTasks,
   getOpenMockTasks,
   mockLevelLabel,
+  schoolStyleEstimate,
   scoreMock,
 } from '../lib/mock';
 import { formatClock, formatDuration } from '../lib/storage';
@@ -693,6 +694,15 @@ function ResultPhase({
               <span className="track-score-num">{Math.round(res.pct)}%</span>
               <span className="track-score-label">{mockLevelLabel(res.level)}</span>
             </div>
+            {(() => {
+              const school = schoolStyleEstimate(res.score, res.max, mock.taskIds.length);
+              return (
+                <p className="field-hint school-estimate">
+                  Ориентир по школьной шкале: <b>≈ {fmt(school.points)} из {school.maxPoints} баллов</b>{' '}
+                  (если каждая задача ≈ 4 балла; официальные критерии школа не публикует).
+                </p>
+              );
+            })()}
             <div className="mock-result-stats">
               <div>
                 <b>

@@ -76,6 +76,7 @@ export function Welcome({
   onOpenExam,
   onOpenParent,
   onOpenSearch,
+  onOpenAdmission,
   onResetDiagnostic,
   onProfileChange,
 }: {
@@ -102,6 +103,7 @@ export function Welcome({
   onOpenExam: () => void;
   onOpenParent: () => void;
   onOpenSearch: () => void;
+  onOpenAdmission: () => void;
   onResetDiagnostic: () => void;
   onProfileChange: (patch: Partial<AppState['profile']>) => void;
 }) {
@@ -519,6 +521,12 @@ export function Welcome({
                   onClick={onOpenParent}
                 >
                   Родительский режим
+                </button>
+                <button
+                  className="btn btn-secondary btn-lg btn-block"
+                  onClick={onOpenAdmission}
+                >
+                  Поступление в 1543: правила и ссылки
                 </button>
                 <button
                   className="btn btn-secondary btn-lg btn-block"

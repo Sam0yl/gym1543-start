@@ -30,6 +30,7 @@ const SIMPLE_SCREENS = new Set([
   'parent',
   'search',
   'mentor',
+  'admission',
 ]);
 
 export interface HashState {

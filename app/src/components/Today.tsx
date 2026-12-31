@@ -71,6 +71,7 @@ export function Today({
   onOpenExam,
   onOpenParent,
   onOpenSearch,
+  onOpenAdmission,
   onImportState,
   onResetAll,
 }: {
@@ -90,6 +91,7 @@ export function Today({
   onOpenExam: () => void;
   onOpenParent: () => void;
   onOpenSearch: () => void;
+  onOpenAdmission: () => void;
   onImportState: (next: AppState) => void;
   onResetAll: () => void;
 }) {
@@ -607,6 +609,9 @@ export function Today({
                   </button>
                   <button className="btn btn-ghost btn-sm" onClick={onOpenSearch}>
                     Поиск по задачам
+                  </button>
+                  <button className="btn btn-ghost btn-sm" onClick={onOpenAdmission}>
+                    Поступление в 1543
                   </button>
                 </div>
               </div>

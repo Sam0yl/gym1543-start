@@ -3,7 +3,7 @@ import { MOCKS, getMock } from '../data/mocks';
 import { ORAL_TICKETS } from '../data/oral';
 import { TASKS } from '../data/tasks';
 import type { Answer, AppState, MockAttempt, SelfScore } from '../data/types';
-import { getMockTasks, scoreMock } from './mock';
+import { getMockTasks, schoolStyleEstimate, scoreMock } from './mock';
 import { applyDiagnosticJournal, applyPracticeResult } from './progress';
 import { DAY_MS, dueReviewItems, scheduleReview } from './review';
 import { createInitialState } from './storage';
@@ -93,9 +93,9 @@ describe('практика → повторение → журнал ошибо�
 });
 
 describe('пробники и устные билеты', () => {
-  it('десять пробников: пять письменных (8 задач, 120 минут) и пять физических', () => {
-    expect(MOCKS).toHaveLength(10);
-    for (const id of ['mock-1', 'mock-2023', 'mock-2', 'mock-3', 'mock-4', 'mock-5']) {
+  it('одиннадцать пробников: шесть письменных (8 задач, 120 минут) и пять физических', () => {
+    expect(MOCKS).toHaveLength(11);
+    for (const id of ['mock-1', 'mock-2023', 'mock-2', 'mock-3', 'mock-4', 'mock-5', 'mock-demo-mat']) {
       const m = getMock(id)!;
       expect(m.taskIds, id).toHaveLength(8);
       expect(m.durationMin, id).toBe(120);
@@ -121,6 +121,13 @@ describe('пробники и устные билеты', () => {
     expect(getMockTasks(mphys3)).toHaveLength(8);
     expect(getMockTasks(mphys3).every((t) => t.subject === 'physics' && t.kind === 'numeric')).toBe(true);
 
+    const demo = getMock('mock-demo-mat')!;
+    expect(demo.title).toContain('Демоверсия');
+    expect(getMockTasks(demo)).toHaveLength(8);
+    expect(getMockTasks(demo).filter((t) => t.kind === 'open')).toHaveLength(2);
+    expect(getMockTasks(demo).filter((t) => t.kind === 'choice')).toHaveLength(1);
+    expect(getMockTasks(demo).filter((t) => t.kind === 'numeric')).toHaveLength(5);
+
     const mphys4 = getMock('mock-phys4')!;
     expect(mphys4.taskIds).toHaveLength(8);
     expect(mphys4.durationMin).toBe(45);
@@ -134,7 +141,7 @@ describe('пробники и устные билеты', () => {
   });
 
   it('новые пробники (№ 2–№ 5 и физические) решаются на полный балл', () => {
-    for (const id of ['mock-2', 'mock-3', 'mock-4', 'mock-5', 'mock-phys', 'mock-phys2', 'mock-phys3', 'mock-phys4']) {
+    for (const id of ['mock-2', 'mock-3', 'mock-4', 'mock-5', 'mock-demo-mat', 'mock-phys', 'mock-phys2', 'mock-phys3', 'mock-phys4']) {
       const mock = getMock(id)!;
       const answers: Record<string, Answer> = {};
       const selfChecks: Record<string, SelfScore> = {};
@@ -202,5 +209,14 @@ describe('пробники и устные билеты', () => {
       }
       expect(t.questions.length).toBeGreaterThanOrEqual(2);
     }
+  });
+});
+
+describe('школьная шкала (ориентир)', () => {
+  it('переводит баллы пробника в ориентир ≈4 балла за задачу', () => {
+    expect(schoolStyleEstimate(8, 8, 8)).toEqual({ points: 32, maxPoints: 32 });
+    expect(schoolStyleEstimate(7.5, 8, 8)).toEqual({ points: 30, maxPoints: 32 });
+    expect(schoolStyleEstimate(4, 8, 8)).toEqual({ points: 16, maxPoints: 32 });
+    expect(schoolStyleEstimate(0, 0, 8)).toEqual({ points: 0, maxPoints: 32 });
   });
 });
