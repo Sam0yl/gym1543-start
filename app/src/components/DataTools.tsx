@@ -12,13 +12,16 @@ import { buildReminderIcs } from '../lib/ics';
 import { formatDate } from '../lib/storage';
 import type { SyncConfig } from '../lib/sync';
 import {
+  analyzeCloudPull,
   isSessionOnlySync,
+  loadLocalChange,
   loadSyncConfig,
   pullFromCloud,
   pushToCloud,
   saveSyncConfig,
 } from '../lib/sync';
-import { IconPen, IconRefresh } from './Icons';
+import type { CloudPullRisk } from '../lib/sync';
+import { IconInfo, IconPen, IconRefresh } from './Icons';
 
 /**
  * Данные и облако: резервная копия, импорт, напоминание .ics, сброс,
@@ -47,6 +50,8 @@ export function DataTools({
   const [pullCandidate, setPullCandidate] = useState<{
     state: AppState;
     extras: BackupExtras | null;
+    updatedAt: number;
+    risk: CloudPullRisk;
   } | null>(null);
 
   function handleExport() {
@@ -155,7 +160,8 @@ export function DataTools({
         login: sync.login,
       };
       const res = await pullFromCloud(cfg);
-      setPullCandidate({ state: res.state, extras: res.extras });
+      const risk = analyzeCloudPull(loadLocalChange(), sync.lastSyncAt, res.updatedAt);
+      setPullCandidate({ state: res.state, extras: res.extras, updatedAt: res.updatedAt, risk });
       setSyncMsg({
         text: `В облаке найден прогресс от ${formatDate(res.updatedAt)}. Подтверди загрузку ниже.`,
       });
@@ -364,11 +370,24 @@ export function DataTools({
         )}
         {pullCandidate && (
           <div className="confirm-box">
+            {pullCandidate.risk !== 'none' && (
+              <p className="cloud-warning" role="alert">
+                <IconInfo size={16} />{' '}
+                {pullCandidate.risk === 'conflict'
+                  ? `Конфликт версий: в облаке версия от ${formatDate(pullCandidate.updatedAt)}, а локально есть изменения после последней синхронизации. Загрузка заменит локальный прогресс — сначала скачай резервную копию.`
+                  : `Локальный прогресс менялся после последней синхронизации (${formatDate(pullCandidate.updatedAt)} в облаке). Загрузка заменит локальные изменения — сначала скачай резервную копию.`}
+              </p>
+            )}
             <p>
               Загрузить прогресс из облака? Текущий прогресс на этом устройстве
               будет заменён данными из гиста.
             </p>
             <div className="btn-row">
+              {pullCandidate.risk !== 'none' && (
+                <button className="btn btn-secondary btn-sm" onClick={handleExport}>
+                  Скачать текущую копию
+                </button>
+              )}
               <button
                 className="btn btn-danger btn-sm"
                 onClick={() => {

@@ -58,6 +58,7 @@ import { touchActivity } from './lib/activity';
 import { pickNextTask } from './lib/adaptive';
 import { daysUntilExam } from './lib/examPlan';
 import { clearHistory, recordMockHistory, recordPracticeHistory } from './lib/history';
+import { markLocalChange } from './lib/sync';
 import { setJournalReason, toggleJournalResolved } from './lib/journal';
 import { computeMastery } from './lib/mastery';
 import { getOpenMockTasks, scoreMock } from './lib/mock';
@@ -208,6 +209,11 @@ function AppInner() {
   const suppressPushRef = useRef(false);
   const diagCompletedRef = useRef(state.diagnostic.completed);
   diagCompletedRef.current = state.diagnostic.completed;
+
+  // Отмечаем время последнего локального изменения для предупреждения о конфликте облака
+  useEffect(() => {
+    markLocalChange();
+  }, [state]);
 
   // Завершённые пробники попадают в дневную историю «Динамики» (с дедупликацией)
   useEffect(() => {

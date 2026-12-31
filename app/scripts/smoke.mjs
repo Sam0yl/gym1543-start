@@ -157,7 +157,7 @@ await mobile.waitForSelector('.welcome-setup');
 const cleanText = await mobile.locator('body').innerText();
 check(cleanText.includes('Начать диагностику'), 'clean landing should show start button');
 check(!cleanText.includes('Продолжим с того же места'), 'setup card should not show resume after reset');
-check(/версия 1\.10/.test(cleanText), 'app version should be shown in footer');
+check(/версия 1\.11/.test(cleanText), 'app version should be shown in footer');
 await mobile.screenshot({ path: path.join(outDir, '01c-clean-landing-mobile.png'), fullPage: true });
 
 // Основной сценарий: имя и старт диагностики с нуля
@@ -1724,6 +1724,8 @@ await v7.waitForSelector('.parent');
 await v7.locator('.parent-pin-card input').fill('1234');
 await v7.getByRole('button', { name: /Сохранить PIN и войти/ }).click();
 await v7.waitForSelector('.parent-today-card');
+const parentStored = await v7.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:parent') || '{}'));
+check(/^sha256:[0-9a-f]{64}$/.test(parentStored.pin || ''), 'parent PIN should be stored as sha256 hash');
 await checkA11y(v7, 'parent');
 let parentText = await v7.locator('body').innerText();
 check(parentText.includes('Как идут занятия') && parentText.includes('Профили детей'), 'parent dashboard missing');

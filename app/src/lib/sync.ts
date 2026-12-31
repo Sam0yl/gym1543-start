@@ -11,6 +11,7 @@ import { parseBackupFull, serializeBackup } from './backup';
 const SYNC_KEY = 'gym1543-start:sync';
 const SYNC_SESSION_KEY = 'gym1543-start:sync-session';
 const API = 'https://api.github.com';
+export const LOCAL_CHANGE_KEY = 'gym1543-start:local-change';
 export const GIST_FILENAME = 'gym1543-progress.json';
 
 export interface SyncConfig {
@@ -211,4 +212,46 @@ export async function pullFromCloud(
   }
   const updatedAt = data.updated_at ? Date.parse(data.updated_at) || Date.now() : Date.now();
   return { state: parsed.state, extras: parsed.extras, updatedAt };
+}
+
+/** Отметка «локальный прогресс менялся» — для предупреждения о конфликте при загрузке из облака. */
+export function markLocalChange(now: number = Date.now()): void {
+  try {
+    localStorage.setItem(LOCAL_CHANGE_KEY, String(now));
+  } catch {
+    // ignore
+  }
+}
+
+export function loadLocalChange(): number | null {
+  try {
+    const raw = localStorage.getItem(LOCAL_CHANGE_KEY);
+    if (!raw) return null;
+    const n = Number(raw);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  } catch {
+    return null;
+  }
+}
+
+export type CloudPullRisk = 'none' | 'local-unsynced' | 'conflict';
+
+/**
+ * Оценивает риск перезаписи при загрузке из облака:
+ * - conflict: локально и в облаке есть изменения после последней синхронизации;
+ * - local-unsynced: локальные изменения после последней синхронизации (или её не было).
+ */
+export function analyzeCloudPull(
+  localChangedAt: number | null,
+  lastSyncAt: number | null,
+  remoteUpdatedAt: number,
+): CloudPullRisk {
+  if (typeof localChangedAt !== 'number' || localChangedAt <= 0) return 'none';
+  const TOLERANCE_MS = 3000;
+  if (lastSyncAt === null || lastSyncAt <= 0) return 'local-unsynced';
+  const localChanged = localChangedAt > lastSyncAt + TOLERANCE_MS;
+  const remoteChanged = remoteUpdatedAt > lastSyncAt + TOLERANCE_MS;
+  if (localChanged && remoteChanged) return 'conflict';
+  if (localChanged) return 'local-unsynced';
+  return 'none';
 }

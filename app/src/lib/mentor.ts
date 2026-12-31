@@ -357,6 +357,8 @@ export function buildSystemPrompt(task: Task, context?: string): string {
 }
 
 /** Запрос к OpenAI-совместимому API. Бросает Error с понятным текстом при сбое. */
+const AI_REQUEST_TIMEOUT_MS = 30000;
+
 export async function askAi(
   cfg: MentorConfig,
   messages: ChatMessage[],
@@ -371,6 +373,8 @@ export async function askAi(
     );
   }
   let res: Response;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), AI_REQUEST_TIMEOUT_MS);
   try {
     res = await fetchImpl(cfg.apiUrl, {
       method: 'POST',
@@ -384,11 +388,17 @@ export async function askAi(
         temperature: 0.4,
         max_tokens: 500,
       }),
+      signal: controller.signal,
     });
   } catch {
+    if (controller.signal.aborted) {
+      throw new Error('AI-сервис не ответил за 30 секунд. Проверь интернет и попробуй ещё раз или продолжай в локальном режиме.');
+    }
     throw new Error(
       'Не удалось связаться с AI-сервисом. Проверь интернет и адрес API или продолжай в локальном режиме.',
     );
+  } finally {
+    clearTimeout(timer);
   }
   if (!res.ok) {
     let detail = '';
@@ -427,6 +437,8 @@ export async function askAiStream(
     );
   }
   let res: Response;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), AI_REQUEST_TIMEOUT_MS);
   try {
     res = await fetchImpl(cfg.apiUrl, {
       method: 'POST',
@@ -441,11 +453,17 @@ export async function askAiStream(
         max_tokens: 500,
         stream: true,
       }),
+      signal: controller.signal,
     });
   } catch {
+    if (controller.signal.aborted) {
+      throw new Error('AI-сервис не ответил за 30 секунд. Проверь интернет и попробуй ещё раз или продолжай в локальном режиме.');
+    }
     throw new Error(
       'Не удалось связаться с AI-сервисом. Проверь интернет и адрес API или продолжай в локальном режиме.',
     );
+  } finally {
+    clearTimeout(timer);
   }
   if (!res.ok) {
     let detail = '';

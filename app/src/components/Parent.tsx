@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { AppState } from '../data/types';
 import { dayKey } from '../lib/activity';
 import type { ProfileMeta } from '../lib/profiles';
+import { hashPin, isHashedPin, verifyPin } from '../lib/parentPin';
 import { buildWeeklyReport } from '../lib/report';
 import { Brand } from './Brand';
 import {
@@ -96,6 +97,25 @@ export function Parent({
   const [msg, setMsg] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
+  // Миграция старого открытого PIN в SHA-256-хеш при первом открытии экрана
+  useEffect(() => {
+    if (!cfg.pin || isHashedPin(cfg.pin)) return;
+    let alive = true;
+    void hashPin(cfg.pin).then((hashed) => {
+      if (!alive) return;
+      setCfg((prev) => {
+        if (isHashedPin(prev.pin)) return prev;
+        const next = { ...prev, pin: hashed };
+        saveParent(next);
+        return next;
+      });
+    });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const now = Date.now();
   const report = useMemo(() => buildWeeklyReport(state, now), [state, now]);
   const today = dayKey(now);
@@ -112,19 +132,24 @@ export function Parent({
     saveParent(next);
   }
 
-  function setupPin() {
+  async function setupPin() {
     if (!/^\d{4}$/.test(pinSetup.trim())) {
       setPinError('PIN должен состоять из 4 цифр.');
       return;
     }
-    persist({ ...cfg, pin: pinSetup.trim() });
+    const hashed = await hashPin(pinSetup.trim());
+    persist({ ...cfg, pin: hashed });
     setPinError(null);
     setUnlocked(true);
     setPinSetup('');
   }
 
-  function tryUnlock() {
-    if (pinInput.trim() === cfg.pin) {
+  async function tryUnlock() {
+    const ok = await verifyPin(pinInput, cfg.pin);
+    if (ok) {
+      if (!isHashedPin(cfg.pin)) {
+        persist({ ...cfg, pin: await hashPin(pinInput.trim()) });
+      }
       setUnlocked(true);
       setPinError(null);
       setPinInput('');
@@ -177,7 +202,7 @@ export function Parent({
             <p className="lead">
               {cfg.pin
                 ? 'Родительский экран защищён PIN-кодом, чтобы ученик случайно не изменил цели и заметки.'
-                : 'PIN — простая защита от случайного входа (не шифрование): он хранится на этом устройстве.'}
+                : 'PIN — простая защита от случайного входа: он хранится на этом устройстве в виде SHA-256-хеша.'}
             </p>
           </section>
           <section className="card card-pad parent-pin-card">
@@ -200,7 +225,7 @@ export function Parent({
                 </label>
                 {pinError && <p className="mentor-error">{pinError}</p>}
                 <div className="btn-row">
-                  <button className="btn btn-primary" onClick={tryUnlock}>
+                  <button className="btn btn-primary" onClick={() => void tryUnlock()}>
                     Войти
                   </button>
                 </div>
@@ -221,7 +246,7 @@ export function Parent({
                 </label>
                 {pinError && <p className="mentor-error">{pinError}</p>}
                 <div className="btn-row">
-                  <button className="btn btn-primary" onClick={setupPin}>
+                  <button className="btn btn-primary" onClick={() => void setupPin()}>
                     Сохранить PIN и войти
                   </button>
                 </div>
@@ -438,8 +463,8 @@ export function Parent({
             <IconInfo size={18} /> Безопасность и сброс PIN
           </h2>
           <p className="field-hint">
-            PIN хранится на этом устройстве и защищает только от случайного
-            входа. Если забыли PIN — сбросьте его и задайте новый.
+            PIN хранится на этом устройстве в виде SHA-256-хеша и защищает только от
+            случайного входа. Если забыли PIN — сбросьте его и задайте новый.
           </p>
           <div className="btn-row">
             <button
