@@ -150,35 +150,40 @@ export function ProgressHub({
           </article>
         </div>
 
-        <section className="card card-pad motivation-card">
-          <div className="today-data-head">
-            <div className="today-side-icon">
+        <details className="card card-pad motivation-card data-disclosure">
+          <summary className="data-summary">
+            <span className="today-side-icon">
               <IconFlag size={20} />
-            </div>
-            <div>
+            </span>
+            <span className="data-summary-text">
               <span className="eyebrow">Мотивация</span>
-              <h2>
+              <span className="data-summary-title">
                 Достижения {unlocked} из {achievements.length}
-              </h2>
-              <p>Маленькие победы каждый день: задачи, серия, пробники, устные, теория и диктанты.</p>
+              </span>
+              <span className="data-summary-hint">
+                Маленькие победы каждый день: задачи, серия, пробники, устные, теория и диктанты
+              </span>
+            </span>
+            <span className="data-chevron" aria-hidden="true" />
+          </summary>
+          <div className="data-body">
+            <div className="achievements-grid">
+              {achievements.map((a) => (
+                <div
+                  key={a.id}
+                  className={`achievement ${a.unlocked ? 'unlocked' : 'locked'}`}
+                  title={a.description}
+                >
+                  <span className="achievement-icon" aria-hidden="true">
+                    {a.unlocked ? a.icon : '🔒'}
+                  </span>
+                  <b>{a.title}</b>
+                  <span className="achievement-progress">{a.unlocked ? 'получено' : a.progress}</span>
+                </div>
+              ))}
             </div>
           </div>
-          <div className="achievements-grid">
-            {achievements.map((a) => (
-              <div
-                key={a.id}
-                className={`achievement ${a.unlocked ? 'unlocked' : 'locked'}`}
-                title={a.description}
-              >
-                <span className="achievement-icon" aria-hidden="true">
-                  {a.unlocked ? a.icon : '🔒'}
-                </span>
-                <b>{a.title}</b>
-                <span className="achievement-progress">{a.unlocked ? 'получено' : a.progress}</span>
-              </div>
-            ))}
-          </div>
-        </section>
+        </details>
       </main>
       <TabBar active="progress" onNavigate={onNavigate} />
     </div>

@@ -24,9 +24,9 @@
   --red-soft: #fbebe7;
   --purple: #6a4cb0;
   --purple-soft: #efeaf8;
-  --radius: 20px;
-  --shadow: 0 1px 2px rgba(22, 36, 58, 0.05),
-    0 14px 34px -18px rgba(22, 36, 58, 0.22);
+  --radius: 16px;
+  --shadow: 0 1px 2px rgba(22, 36, 58, 0.04),
+    0 8px 20px -18px rgba(22, 36, 58, 0.16);
   /* Семантические токены дизайн-системы (см. docs/дизайн-система.md) */
   --focus-ring: #2e63c7;
   --green-line: #b9dfca;
@@ -36,7 +36,7 @@
   --warn-ink: #4e3b17;
   --radius-sm: 10px;
   --radius-md: 14px;
-  --radius-lg: 20px;
+  --radius-lg: 16px;
   --dur-fast: 120ms;
   --dur: 180ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
@@ -7359,4 +7359,160 @@ html[data-theme="dark"] .dyn-kpi-icon {
   flex: 0 0 auto;
   margin-top: 2px;
   color: var(--amber);
+}
+
+
+/* ───────────────────────────── v1.15: тихий интерфейс без цветных пятен ───────────────────────────── */
+
+/* Фон — ровная бумага, без цветных радиальных пятен */
+body,
+html[data-theme="dark"] body {
+  background-image: none;
+}
+
+/* Логотип и главные кнопки — плоские, без цветного свечения */
+.brand-mark {
+  background: var(--navy);
+  box-shadow: none;
+}
+
+.btn-primary {
+  background: var(--navy);
+  box-shadow: none;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--navy-2);
+}
+
+/* Надзаголовки — спокойный текст без оранжевых плашек */
+.eyebrow {
+  background: transparent;
+  color: var(--muted);
+  padding: 0;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+}
+
+html[data-theme="dark"] .eyebrow {
+  color: var(--muted);
+}
+
+.meta-chip {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink-2);
+}
+
+html[data-theme="dark"] .meta-chip {
+  background: var(--surface);
+  color: var(--ink-2);
+}
+
+/* Карточки и градиентные фоны — ровные поверхности */
+.practice-group-head,
+.tutor-done-card,
+.tutor-extra-card,
+.tutor-next-card,
+.tutor-print-card {
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.hub-card {
+  border-radius: 16px;
+}
+
+.hub-card.hub-card-main {
+  border-left: 1px solid var(--line);
+}
+
+.hub-card-icon,
+.dyn-kpi-icon {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--navy);
+}
+
+html[data-theme="dark"] .hub-card-icon,
+html[data-theme="dark"] .dyn-kpi-icon {
+  color: #cfe0ff;
+}
+
+/* Шаги «Сегодня»: без цветных заливок, только тонкая линия и понятный фокус */
+.today-step.card-pad {
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.today-step.is-next {
+  border-left: 3px solid var(--blue);
+  background: var(--surface);
+}
+
+.today-step.done {
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.today-step.is-next .today-step-icon {
+  background: var(--blue-soft);
+  color: var(--navy);
+}
+
+html[data-theme="dark"] .today-step.is-next .today-step-icon {
+  background: var(--blue-soft);
+  color: #cfe0ff;
+}
+
+/* Полосы прогресса — однотонные */
+.progress {
+  background: var(--line);
+}
+
+.progress-bar {
+  background: var(--navy);
+}
+
+html[data-theme="dark"] .progress-bar {
+  background: var(--blue);
+}
+
+.bar-fill.level-high {
+  background: var(--green);
+}
+
+.bar-fill.level-medium {
+  background: var(--amber);
+}
+
+.bar-fill.level-low {
+  background: var(--red);
+}
+
+.dyn-bar {
+  background: var(--blue);
+}
+
+/* Акценты-полосы у карточек — только тонкая нейтральная граница */
+.dyn-focus,
+.reminder-banner {
+  border-left: 1px solid var(--line-strong);
+}
+
+.reminder-banner {
+  box-shadow: var(--shadow);
+}
+
+.tabbar {
+  box-shadow: 0 -4px 16px -12px rgba(22, 36, 58, 0.22);
+}
+
+html[data-theme="dark"] .tabbar {
+  box-shadow: 0 -4px 16px -12px rgba(0, 0, 0, 0.5);
+}
+
+/* Вводные карточки мастера — без цветных подложек */
+.step-card {
+  background: var(--surface);
 }
