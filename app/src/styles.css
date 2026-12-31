@@ -6418,3 +6418,178 @@ html[data-theme="dark"] .search-result-icon {
   border-radius: 10px;
   background: var(--surface-2);
 }
+
+/* ───────────────────────────── v1.6: спокойная навигация и хабы ───────────────────────────── */
+.screen.with-tabbar {
+  padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+}
+
+.tabbar {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 560px;
+  z-index: 1500;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-around;
+  gap: 2px;
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-bottom: none;
+  border-radius: 18px 18px 0 0;
+  box-shadow: 0 -8px 24px -16px rgba(22, 36, 58, 0.35);
+}
+
+@media (min-width: 640px) {
+  .tabbar {
+    bottom: 14px;
+    border-bottom: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+  }
+}
+
+.tab {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 52px;
+  padding: 6px 2px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--ink);
+  background: var(--surface-2);
+}
+
+.tab.active {
+  color: var(--navy);
+  background: var(--blue-soft);
+}
+
+.tab-icon {
+  display: grid;
+  place-items: center;
+  line-height: 1;
+}
+
+.tab-label {
+  line-height: 1.1;
+}
+
+.hub .hero.compact {
+  margin-bottom: 14px;
+}
+
+.hub-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+@media (min-width: 720px) {
+  .hub-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.hub-card {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+.hub-card.hub-card-main {
+  border-left: 4px solid var(--blue);
+}
+
+.hub-card-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--blue-soft);
+  color: var(--navy);
+}
+
+.hub-card h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.hub-card p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.hub-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hub-progress {
+  display: grid;
+  gap: 4px;
+}
+
+.hub-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+  margin: 4px 0 8px;
+}
+
+.hub-section {
+  margin-top: 18px;
+}
+
+.hub-section .section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+.today-quick-card {
+  margin-top: 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.today-achievements {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.data-tools {
+  display: grid;
+  gap: 14px;
+}
+
+html[data-theme="dark"] .tab.active {
+  color: #cfe0ff;
+}

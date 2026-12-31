@@ -1,4 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { Onboarding } from './components/Onboarding';
 import { applyUpdate, UPDATE_AVAILABLE_EVENT } from './lib/pwa';
 import type { Route } from './lib/router';
 import { buildHash, parseHash } from './lib/router';
@@ -10,6 +12,10 @@ import { Welcome } from './components/Welcome';
 // Тяжёлые экраны загружаются по требованию (code splitting), чтобы старт был быстрым
 const Admission = lazy(() => import('./components/Admission').then((m) => ({ default: m.Admission })));
 const ExamPlan = lazy(() => import('./components/ExamPlan').then((m) => ({ default: m.ExamPlan })));
+const ExamHub = lazy(() => import('./components/ExamHub').then((m) => ({ default: m.ExamHub })));
+const LearnHub = lazy(() => import('./components/LearnHub').then((m) => ({ default: m.LearnHub })));
+const MoreHub = lazy(() => import('./components/MoreHub').then((m) => ({ default: m.MoreHub })));
+const ProgressHub = lazy(() => import('./components/ProgressHub').then((m) => ({ default: m.ProgressHub })));
 const Journal = lazy(() => import('./components/Journal').then((m) => ({ default: m.Journal })));
 const Parent = lazy(() => import('./components/Parent').then((m) => ({ default: m.Parent })));
 const MasteryMap = lazy(() => import('./components/MasteryMap').then((m) => ({ default: m.MasteryMap })));
@@ -34,7 +40,8 @@ const ReviewQueue = lazy(() => import('./components/ReviewQueue').then((m) => ({
 const Tutor = lazy(() => import('./components/Tutor').then((m) => ({ default: m.Tutor })));
 import { ANALOG_TASKS, filterAnalogs, getAnalog } from './data/analogs';
 import type { PracticeFilter } from './data/analogs';
-import { getMock } from './data/mocks';
+import { getMock, MOCKS } from './data/mocks';
+import { ORAL_TICKETS } from './data/oral';
 import { MATH_COUNT, OPEN_TASKS, TASKS } from './data/tasks';
 import type {
   Answer,
@@ -47,6 +54,7 @@ import type {
 } from './data/types';
 import { touchActivity } from './lib/activity';
 import { pickNextTask } from './lib/adaptive';
+import { daysUntilExam } from './lib/examPlan';
 import { setJournalReason, toggleJournalResolved } from './lib/journal';
 import { computeMastery } from './lib/mastery';
 import { getOpenMockTasks, scoreMock } from './lib/mock';
@@ -97,11 +105,15 @@ type Screen =
   | 'exam'
   | 'parent'
   | 'search'
-  | 'admission';
+  | 'admission'
+  | 'hub-learn'
+  | 'hub-exam'
+  | 'hub-progress'
+  | 'hub-more';
 
-type PracticeListBack = 'welcome' | 'results' | 'review' | 'plan' | 'today' | 'mastery';
+type PracticeListBack = 'welcome' | 'results' | 'review' | 'plan' | 'today' | 'mastery' | 'learn';
 type PracticeReturn = 'practice' | 'module' | 'review' | 'journal' | 'today';
-type HubOrigin = 'welcome' | 'tutor' | 'results' | 'today';
+type HubOrigin = 'welcome' | 'tutor' | 'results' | 'today' | 'learn' | 'exam' | 'progress' | 'more';
 
 const BACK_LABEL: Record<PracticeListBack, string> = {
   welcome: 'На главную',
@@ -110,6 +122,7 @@ const BACK_LABEL: Record<PracticeListBack, string> = {
   plan: 'К плану',
   today: 'К сегодня',
   mastery: 'К карте навыков',
+  learn: 'К учёбе',
 };
 
 const HUB_LABEL: Record<HubOrigin, string> = {
@@ -117,7 +130,19 @@ const HUB_LABEL: Record<HubOrigin, string> = {
   tutor: 'К плану',
   results: 'К результатам',
   today: 'К сегодня',
+  learn: 'К учёбе',
+  exam: 'К экзамену',
+  progress: 'К прогрессу',
+  more: 'К меню',
 };
+
+function screenFor(origin: string): Screen {
+  if (origin === 'learn') return 'hub-learn';
+  if (origin === 'exam') return 'hub-exam';
+  if (origin === 'progress') return 'hub-progress';
+  if (origin === 'more') return 'hub-more';
+  return origin as Screen;
+}
 
 function AppInner() {
   const [state, setState] = useState<AppState>(() => loadState());
@@ -143,7 +168,7 @@ function AppInner() {
   const [oralOrigin, setOralOrigin] = useState<HubOrigin>('welcome');
   const [reviewFocusTaskId, setReviewFocusTaskId] = useState<string | null>(null);
   const [activeMockId, setActiveMockId] = useState<string | null>(null);
-  const [masteryOrigin, setMasteryOrigin] = useState<'today' | 'welcome'>('today');
+  const [masteryOrigin, setMasteryOrigin] = useState<HubOrigin>('today');
   const [mentorOrigin, setMentorOrigin] = useState<HubOrigin>('today');
   const [mentorTaskId, setMentorTaskId] = useState<string | null>(null);
   const [reportOrigin, setReportOrigin] = useState<HubOrigin>('today');
@@ -178,6 +203,13 @@ function AppInner() {
   const suppressPushRef = useRef(false);
   const diagCompletedRef = useRef(state.diagnostic.completed);
   diagCompletedRef.current = state.diagnostic.completed;
+
+  // После диагностики главный экран — «Сегодня»
+  useEffect(() => {
+    if (state.diagnostic.completed && screen === 'welcome') {
+      setScreen('today');
+    }
+  }, [state.diagnostic.completed, screen]);
 
   // ── Плашка «Доступна новая версия» (безопасное обновление PWA) ──
   useEffect(() => {
@@ -247,7 +279,8 @@ function AppInner() {
         break;
       }
       default:
-        setScreen(r.screen as Screen);
+        if (r.screen === 'welcome' && diagCompletedRef.current) setScreen('today');
+        else setScreen(r.screen as Screen);
     }
   }, []);
 
@@ -464,7 +497,7 @@ function AppInner() {
   );
 
   const goPracticeListBack = useCallback(() => {
-    setScreen(practiceListBack);
+    setScreen(screenFor(practiceListBack));
   }, [practiceListBack]);
 
   /** Показать задачу тренажёра, не меняя точку возврата */
@@ -803,9 +836,13 @@ function AppInner() {
     setScreen('today');
   }, []);
 
-  const openMastery = useCallback((origin: 'today' | 'welcome' = 'today') => {
+  const openMastery = useCallback((origin: HubOrigin = 'today') => {
     setMasteryOrigin(origin);
     setScreen('mastery');
+  }, []);
+
+  const navigateTab = useCallback((tab: 'today' | 'learn' | 'exam' | 'progress' | 'more') => {
+    setScreen(tab === 'today' ? 'today' : (`hub-${tab}` as Screen));
   }, []);
 
   const openMentor = useCallback((origin: HubOrigin = 'today', taskId: string | null = null) => {
@@ -1004,23 +1041,94 @@ function AppInner() {
       <Today
         state={state}
         plan={todayPlan}
-        backLabel="На главную"
-        onBack={() => setScreen('welcome')}
         onAction={handleTodayAction}
-        onOpenMastery={() => openMastery('today')}
-        onOpenTutor={() => openTutor('today')}
-        onOpenPractice={() => openPractice(null, 'today')}
-        onOpenMentor={() => openMentor('today')}
-        onOpenReport={() => openReport('today')}
+        onNavigate={navigateTab}
         onOpenSettings={() => openSettings('today')}
-        onOpenRussian={() => openRussian('today')}
-        onOpenTheory={() => openTheory('today')}
-        onOpenExam={() => openExam('today')}
-        onOpenParent={() => openParent('today')}
-        onOpenSearch={() => openSearch('today')}
-        onOpenAdmission={() => openAdmission('today')}
+      />
+    );
+  }
+
+  if (screen === 'hub-learn') {
+    return (
+      <LearnHub
+        solvedAnalogs={ANALOG_TASKS.filter((t) => state.practice.attempts[t.id]?.solved).length}
+        totalAnalogs={ANALOG_TASKS.length}
+        planDone={tutorPlan.doneCount}
+        planTotal={tutorPlan.total}
+        currentModuleTitle={tutorPlan.current?.lesson.title ?? null}
+        theoryMastered={(() => {
+          try {
+            const t = JSON.parse(localStorage.getItem('gym1543-start:theory') || '{}') as Record<string, { mastered?: boolean }>;
+            return Object.values(t).filter((v) => v && v.mastered).length;
+          } catch {
+            return 0;
+          }
+        })()}
+        dictationsDone={(() => {
+          try {
+            const r = JSON.parse(localStorage.getItem('gym1543-start:russian') || '{}') as { dictations?: Record<string, unknown> };
+            return r.dictations ? Object.keys(r.dictations).length : 0;
+          } catch {
+            return 0;
+          }
+        })()}
+        onOpenTutor={() => openTutor('learn')}
+        onOpenPractice={() => openPractice(null, 'learn')}
+        onOpenTheory={() => openTheory('learn')}
+        onOpenRussian={() => openRussian('learn')}
+        onOpenSettings={() => openSettings('learn')}
+        onNavigate={navigateTab}
+      />
+    );
+  }
+
+  if (screen === 'hub-exam') {
+    return (
+      <ExamHub
+        daysLeft={daysUntilExam(state.profile.examDate)}
+        mocksCount={MOCKS.length}
+        oralCount={ORAL_TICKETS.length}
+        onOpenMocks={() => openMocks('exam')}
+        onOpenOral={() => openOral('exam')}
+        onOpenExamPlan={() => openExam('exam')}
+        onOpenAdmission={() => openAdmission('exam')}
+        onOpenSettings={() => openSettings('exam')}
+        onNavigate={navigateTab}
+      />
+    );
+  }
+
+  if (screen === 'hub-progress') {
+    return (
+      <ProgressHub
+        state={state}
+        masteryAvg={mastery.average}
+        onOpenMastery={() => openMastery('progress')}
+        onOpenReviewQueue={() => openReviewQueue('progress')}
+        onOpenJournal={() => openJournal('progress')}
+        onOpenReport={() => openReport('progress')}
+        onOpenResults={() => setScreen('results')}
+        onOpenReview={() => {
+          setReviewFocusTaskId(null);
+          setScreen('review');
+        }}
+        onOpenSettings={() => openSettings('progress')}
+        onNavigate={navigateTab}
+      />
+    );
+  }
+
+  if (screen === 'hub-more') {
+    return (
+      <MoreHub
+        state={state}
+        onOpenMentor={() => openMentor('more')}
+        onOpenParent={() => openParent('more')}
+        onOpenSearch={() => openSearch('more')}
+        onOpenSettings={() => openSettings('more')}
         onImportState={importState}
         onResetAll={resetAll}
+        onNavigate={navigateTab}
       />
     );
   }
@@ -1035,7 +1143,7 @@ function AppInner() {
         onOpenToday={openToday}
         onOpenAdmission={() => openAdmission('today')}
         backLabel={HUB_LABEL[examOrigin]}
-        onBack={() => setScreen(examOrigin)}
+        onBack={() => setScreen(screenFor(examOrigin))}
       />
     );
   }
@@ -1053,7 +1161,7 @@ function AppInner() {
         onOpenSettings={() => openSettings('today')}
         onOpenToday={openToday}
         backLabel={HUB_LABEL[parentOrigin]}
-        onBack={() => setScreen(parentOrigin)}
+        onBack={() => setScreen(screenFor(parentOrigin))}
       />
     );
   }
@@ -1062,7 +1170,7 @@ function AppInner() {
     return (
       <Russian
         backLabel={HUB_LABEL[russianOrigin]}
-        onBack={() => setScreen(russianOrigin)}
+        onBack={() => setScreen(screenFor(russianOrigin))}
       />
     );
   }
@@ -1071,7 +1179,7 @@ function AppInner() {
     return (
       <Theory
         backLabel={HUB_LABEL[theoryOrigin]}
-        onBack={() => setScreen(theoryOrigin)}
+        onBack={() => setScreen(screenFor(theoryOrigin))}
       />
     );
   }
@@ -1080,7 +1188,7 @@ function AppInner() {
     return (
       <Settings
         backLabel={HUB_LABEL[settingsOrigin]}
-        onBack={() => setScreen(settingsOrigin)}
+        onBack={() => setScreen(screenFor(settingsOrigin))}
       />
     );
   }
@@ -1089,7 +1197,7 @@ function AppInner() {
     return (
       <Admission
         backLabel={HUB_LABEL[admissionOrigin]}
-        onBack={() => setScreen(admissionOrigin)}
+        onBack={() => setScreen(screenFor(admissionOrigin))}
       />
     );
   }
@@ -1102,7 +1210,7 @@ function AppInner() {
         onOpenTheory={() => openTheory('welcome')}
         onOpenRussian={() => openRussian('welcome')}
         backLabel={HUB_LABEL[searchOrigin]}
-        onBack={() => setScreen(searchOrigin)}
+        onBack={() => setScreen(screenFor(searchOrigin))}
       />
     );
   }
@@ -1112,7 +1220,7 @@ function AppInner() {
       <Mentor
         state={state}
         backLabel={HUB_LABEL[mentorOrigin]}
-        onBack={() => setScreen(mentorOrigin)}
+        onBack={() => setScreen(screenFor(mentorOrigin))}
         onOpenSettings={() => openSettings(mentorOrigin)}
         initialTaskId={mentorTaskId}
       />
@@ -1124,7 +1232,7 @@ function AppInner() {
       <Report
         state={state}
         backLabel={HUB_LABEL[reportOrigin]}
-        onBack={() => setScreen(reportOrigin)}
+        onBack={() => setScreen(screenFor(reportOrigin))}
       />
     );
   }
@@ -1134,8 +1242,8 @@ function AppInner() {
       <MasteryMap
         summary={mastery}
         now={Date.now()}
-        backLabel={masteryOrigin === 'welcome' ? 'На главную' : 'К сегодня'}
-        onBack={() => setScreen(masteryOrigin)}
+        backLabel={HUB_LABEL[masteryOrigin]}
+        onBack={() => setScreen(screenFor(masteryOrigin))}
         onOpenSkill={(skillId) => openPractice(skillId, 'mastery')}
         onOpenToday={() => setScreen('today')}
       />
@@ -1207,7 +1315,7 @@ function AppInner() {
         items={state.review.items}
         now={Date.now()}
         backLabel={HUB_LABEL[queueOrigin]}
-        onBack={() => setScreen(queueOrigin)}
+        onBack={() => setScreen(screenFor(queueOrigin))}
         onStartReview={startReviewSession}
         onOpenPractice={() => openPractice(null, 'welcome')}
       />
@@ -1219,7 +1327,7 @@ function AppInner() {
       <Journal
         entries={state.journal.entries}
         backLabel={HUB_LABEL[journalOrigin]}
-        onBack={() => setScreen(journalOrigin)}
+        onBack={() => setScreen(screenFor(journalOrigin))}
         onSetReason={handleSetReason}
         onToggleResolved={handleToggleResolved}
         onOpenDiagnosticTask={openDiagnosticFromJournal}
@@ -1235,7 +1343,7 @@ function AppInner() {
       <Mocks
         attempts={state.mocks.attempts}
         backLabel={HUB_LABEL[mocksOrigin]}
-        onBack={() => setScreen(mocksOrigin)}
+        onBack={() => setScreen(screenFor(mocksOrigin))}
         onStartMock={startMock}
         onOpenMock={openMockExisting}
       />
@@ -1265,7 +1373,7 @@ function AppInner() {
       <Mocks
         attempts={state.mocks.attempts}
         backLabel={HUB_LABEL[mocksOrigin]}
-        onBack={() => setScreen(mocksOrigin)}
+        onBack={() => setScreen(screenFor(mocksOrigin))}
         onStartMock={startMock}
         onOpenMock={openMockExisting}
       />
@@ -1277,7 +1385,7 @@ function AppInner() {
       <Oral
         history={state.oral.history}
         backLabel={HUB_LABEL[oralOrigin]}
-        onBack={() => setScreen(oralOrigin)}
+        onBack={() => setScreen(screenFor(oralOrigin))}
         onSaveAttempt={saveOralAttempt}
       />
     );
@@ -1289,7 +1397,7 @@ function AppInner() {
         state={state}
         plan={tutorPlan}
         backLabel={HUB_LABEL[tutorOrigin]}
-        onBack={() => setScreen(tutorOrigin)}
+        onBack={() => setScreen(screenFor(tutorOrigin))}
         onOpenModule={openTutorModule}
         onContinue={continueTutor}
         onStartPractice={(skillId) => openPracticeForModule(skillId)}
@@ -1395,7 +1503,7 @@ function AppInner() {
           setScreen('review');
         }}
         onPlan={() => setScreen('plan')}
-        onHome={() => setScreen('welcome')}
+        onHome={() => setScreen('today')}
         onPractice={() => openPractice(null, 'results')}
         onPracticeSkill={(skillId) => openPractice(skillId, 'results')}
         onTutor={() => openTutor('results')}
@@ -1473,6 +1581,36 @@ function AppInner() {
   );
 }
 
+/** Онбординг первого запуска: показывается поверх любого экрана, пока не закрыт. */
+function OnboardingGate({ children }: { children: ReactNode }) {
+  const [tour, setTour] = useState(() => {
+    try {
+      return !localStorage.getItem('gym1543-start:onboarded');
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    const show = () => setTour(true);
+    window.addEventListener('gym1543:show-onboarding', show);
+    return () => window.removeEventListener('gym1543:show-onboarding', show);
+  }, []);
+  function closeTour() {
+    try {
+      localStorage.setItem('gym1543-start:onboarded', '1');
+    } catch {
+      // ignore
+    }
+    setTour(false);
+  }
+  return (
+    <>
+      {children}
+      {tour && <Onboarding onClose={closeTour} />}
+    </>
+  );
+}
+
 /** Корневой Suspense: ленивые экраны показывают заглушку, пока грузится чанк. */
 export default function App() {
   return (
@@ -1485,7 +1623,9 @@ export default function App() {
         </div>
       }
     >
-      <AppInner />
+      <OnboardingGate>
+        <AppInner />
+      </OnboardingGate>
     </Suspense>
   );
 }

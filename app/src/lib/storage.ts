@@ -17,7 +17,7 @@ export function createInitialState(): AppState {
     profile: {
       name: '',
       track: 'both',
-      examDate: '2026-04-08',
+      examDate: '2027-04-08',
     },
     diagnostic: {
       startedAt: null,
@@ -227,7 +227,7 @@ export function normalizeState(raw: unknown): AppState | null {
       examDate:
         typeof profile.examDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(profile.examDate)
           ? profile.examDate
-          : '2026-04-08',
+          : '2027-04-08',
     },
     diagnostic: {
       startedAt: typeof diagIn.startedAt === 'number' ? diagIn.startedAt : null,

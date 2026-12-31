@@ -31,6 +31,10 @@ const SIMPLE_SCREENS = new Set([
   'search',
   'mentor',
   'admission',
+  'hub-learn',
+  'hub-exam',
+  'hub-progress',
+  'hub-more',
 ]);
 
 export interface HashState {

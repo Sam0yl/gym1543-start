@@ -617,6 +617,7 @@ export function Settings({
                   } catch {
                     // ignore
                   }
+                  window.dispatchEvent(new Event('gym1543:show-onboarding'));
                   onBack();
                 }}
               >

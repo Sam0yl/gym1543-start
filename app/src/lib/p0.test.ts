@@ -66,6 +66,10 @@ describe('hash-роутер и валидация адреса API', () => {
       [{ screen: 'russian' }, { screen: 'russian' }],
       [{ screen: 'theory' }, { screen: 'theory' }],
       [{ screen: 'admission' }, { screen: 'admission' }],
+      [{ screen: 'hub-learn' }, { screen: 'hub-learn' }],
+      [{ screen: 'hub-exam' }, { screen: 'hub-exam' }],
+      [{ screen: 'hub-progress' }, { screen: 'hub-progress' }],
+      [{ screen: 'hub-more' }, { screen: 'hub-more' }],
     ];
     for (const [state, expected] of cases) {
       const hash = buildHash(state);

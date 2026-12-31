@@ -25,7 +25,7 @@ export interface ExamPlan {
 const DAY = 24 * 60 * 60 * 1000;
 
 export function daysUntilExam(examDate: string | undefined, now: number = Date.now()): number {
-  const date = examDate && /^\d{4}-\d{2}-\d{2}$/.test(examDate) ? examDate : '2026-04-08';
+  const date = examDate && /^\d{4}-\d{2}-\d{2}$/.test(examDate) ? examDate : '2027-04-08';
   const [y, m, d] = date.split('-').map(Number);
   const target = new Date(y, m - 1, d, 23, 59, 59).getTime();
   return Math.max(0, Math.ceil((target - now) / DAY));
@@ -40,7 +40,7 @@ function fmtRange(start: number, days: number): string {
 
 /** План подготовки до экзамена: обратный отсчёт, недели, вехи и «план Б». */
 export function buildExamPlan(state: AppState, now: number = Date.now()): ExamPlan {
-  const examDate = state.profile.examDate ?? '2026-04-08';
+  const examDate = state.profile.examDate ?? '2027-04-08';
   const daysLeft = daysUntilExam(examDate, now);
   const mastery = computeMastery(state, now);
   const sorted = [...mastery.skills].sort((a, b) => a.mastery - b.mastery);

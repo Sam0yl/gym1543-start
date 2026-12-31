@@ -108,7 +108,7 @@ export function Admission({ backLabel, onBack }: { backLabel: string; onBack: ()
         </section>
 
         <section className="card card-pad settings-section">
-          <h2 className="card-title">Сроки 2026 года (по открытым источникам)</h2>
+          <h2 className="card-title">Сроки 2026 года (по открытым источникам; для следующего набора сверяйте с сайтом школы)</h2>
           <p className="field-hint">
             По данным Олмат (неофициальный обзор; сверяйте с сайтом школы):
           </p>

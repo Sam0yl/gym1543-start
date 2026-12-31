@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ANALOG_TASKS } from '../data/analogs';
 import { SKILLS, TRACKS } from '../data/skills';
 import { TASKS } from '../data/tasks';
@@ -12,7 +12,6 @@ import { formatDate, formatDuration } from '../lib/storage';
 import { buildTutorPlan } from '../lib/tutor';
 import { APP_VERSION } from '../version';
 import { Brand } from './Brand';
-import { Onboarding } from './Onboarding';
 import {
   IconArrowRight,
   IconCheck,
@@ -109,26 +108,6 @@ export function Welcome({
 }) {
   const diag = state.diagnostic;
   const [confirm, setConfirm] = useState<ConfirmMode>(null);
-  const [tour, setTour] = useState(() => {
-    try {
-      return !localStorage.getItem('gym1543-start:onboarded');
-    } catch {
-      return false;
-    }
-  });
-  useEffect(() => {
-    const show = () => setTour(true);
-    window.addEventListener('gym1543:show-onboarding', show);
-    return () => window.removeEventListener('gym1543:show-onboarding', show);
-  }, []);
-  function closeTour() {
-    try {
-      localStorage.setItem('gym1543-start:onboarded', '1');
-    } catch {
-      // ignore
-    }
-    setTour(false);
-  }
   const inProgress = Boolean(diag.startedAt) && !diag.completed;
   const completed = diag.completed;
   const name = state.profile.name.trim();
@@ -620,8 +599,6 @@ export function Welcome({
           </>
         )}
       </main>
-
-      {tour && <Onboarding onClose={closeTour} />}
 
       <footer className="footer">
         <span>1543 · Старт · версия {APP_VERSION}</span>

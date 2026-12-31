@@ -21,6 +21,11 @@ function check(cond, msg) {
   if (!cond) errors.push(msg);
 }
 
+async function goTab(page, label) {
+  await page.locator('.tabbar .tab', { hasText: label }).click();
+  await page.waitForTimeout(250);
+}
+
 // Базовая проверка доступности экрана: язык, skip-link, h1, имена интерактивных элементов, alt у картинок
 async function checkA11y(page, label) {
   const issues = await page.evaluate(() => {
@@ -152,7 +157,7 @@ await mobile.waitForSelector('.welcome-setup');
 const cleanText = await mobile.locator('body').innerText();
 check(cleanText.includes('Начать диагностику'), 'clean landing should show start button');
 check(!cleanText.includes('Продолжим с того же места'), 'setup card should not show resume after reset');
-check(/версия 1\.5/.test(cleanText), 'app version should be shown in footer');
+check(/версия 1\.6/.test(cleanText), 'app version should be shown in footer');
 await mobile.screenshot({ path: path.join(outDir, '01c-clean-landing-mobile.png'), fullPage: true });
 
 // Основной сценарий: имя и старт диагностики с нуля
@@ -250,10 +255,13 @@ await mobile.screenshot({ path: path.join(outDir, '07-plan-mobile.png'), fullPag
 // Назад к результатам → на главную
 await mobile.getByRole('button', { name: /К результатам/ }).first().click();
 await mobile.getByRole('button', { name: /На главную/ }).first().click();
-await mobile.waitForSelector('.dash-grid');
+await mobile.waitForTimeout(300);
+await mobile.waitForSelector('.today-steps');
 await mobile.screenshot({ path: path.join(outDir, '08-dashboard-mobile.png'), fullPage: true });
 
 // ── Свободный тренажёр аналогов ──────────────────────────────────────────────
+await goTab(mobile, 'Учиться');
+await mobile.waitForSelector('.hub-grid');
 await mobile.getByRole('button', { name: /Тренажёр: похожие задачи/ }).click();
 await mobile.waitForSelector('.practice-groups');
 await mobile.screenshot({ path: path.join(outDir, '12-practice-list-mobile.png'), fullPage: true });
@@ -291,13 +299,17 @@ await mobile.getByRole('button', { name: 'К списку задач' }).click()
 await mobile.waitForSelector('.practice-groups');
 await mobile.screenshot({ path: path.join(outDir, '15-practice-list-after-mobile.png'), fullPage: true });
 
-await mobile.getByRole('button', { name: /На главную/ }).click();
-await mobile.waitForSelector('.dash-grid');
+await mobile.getByRole('button', { name: /К учёбе/ }).click();
+await mobile.waitForSelector('.hub-grid');
+await goTab(mobile, 'Сегодня');
+await mobile.waitForSelector('.today-steps');
 const dashText = await mobile.locator('body').innerText();
-check(dashText.includes('2/85'), 'dashboard does not show practice progress 2/85');
+check(dashText.includes('2/85'), 'today should show practice progress 2/85');
 
 // ── Режим репетитора ─────────────────────────────────────────────────────────
-await mobile.getByRole('button', { name: /Режим репетитора: мой план/ }).click();
+await goTab(mobile, 'Учиться');
+await mobile.waitForSelector('.hub-grid');
+await mobile.getByRole('button', { name: /Открыть мой план/ }).click();
 await mobile.waitForSelector('.tutor-modules');
 await mobile.screenshot({ path: path.join(outDir, '19-tutor-mobile.png'), fullPage: true });
 
@@ -454,14 +466,20 @@ await desktop.evaluate((state) => {
   localStorage.setItem('gym1543-start:v1', state);
 }, savedState);
 await desktop.reload({ waitUntil: 'networkidle' });
-await desktop.waitForSelector('.dash-grid');
+await desktop.waitForSelector('.today-steps');
 await desktop.screenshot({ path: path.join(outDir, '10-dashboard-desktop.png'), fullPage: true });
 
+await goTab(desktop, 'Прогресс');
+await desktop.waitForSelector('.hub-grid');
 await desktop.getByRole('button', { name: /Результаты и треки/ }).click();
 await desktop.waitForSelector('.results-top');
 await desktop.screenshot({ path: path.join(outDir, '10b-results-desktop.png'), fullPage: true });
 
-await desktop.getByRole('button', { name: /Открыть план обучения/ }).click();
+await desktop.getByRole('button', { name: /На главную/ }).first().click();
+await desktop.waitForSelector('.today-steps');
+await goTab(desktop, 'Учиться');
+await desktop.waitForSelector('.hub-grid');
+await desktop.getByRole('button', { name: /Открыть мой план/ }).click();
 await desktop.waitForSelector('.tutor-modules');
 await desktop.screenshot({ path: path.join(outDir, '25-tutor-desktop.png'), fullPage: true });
 
@@ -473,11 +491,11 @@ await desktop.screenshot({ path: path.join(outDir, '27-module-desktop.png'), ful
 
 // Разбор ошибки → похожие задачи → назад в разбор (проверка связки)
 await desktop.getByRole('button', { name: /К плану/ }).first().click();
-await desktop.getByRole('button', { name: /К результатам/ }).first().click();
-await desktop.waitForSelector('.results-top');
-await desktop.getByRole('button', { name: /На главную/ }).first().click();
-await desktop.waitForSelector('.dash-grid');
-await desktop.getByRole('button', { name: /Разобрать задачи диагностики/ }).click();
+await desktop.waitForSelector('.tutor-modules');
+await desktop.getByRole('button', { name: /К учёбе/ }).first().click();
+await desktop.waitForSelector('.hub-grid');
+await goTab(desktop, 'Прогресс');
+await desktop.getByRole('button', { name: /Разобрать задачи/ }).click();
 await desktop.waitForSelector('.review-list');
 await desktop.getByRole('button', { name: /Решить похожие задачи/ }).first().click();
 await desktop.waitForSelector('.practice-skill-banner');
@@ -504,16 +522,14 @@ await hub.evaluate((s) => {
   localStorage.setItem('gym1543-start:v1', JSON.stringify(st));
 }, hubStateRaw);
 await hub.reload({ waitUntil: 'networkidle' });
-await hub.waitForSelector('.dash-grid');
-const dash2 = await hub.locator('body').innerText();
-check(dash2.includes('Повторение: интервалы'), 'dashboard missing review queue button');
-check(dash2.includes('Журнал ошибок'), 'dashboard missing journal button');
-check(dash2.includes('Пробник с таймером'), 'dashboard missing mocks button');
-check(dash2.includes('Устный экзамен с записью'), 'dashboard missing oral button');
-check(/сегодня 1/.test(dash2), 'dashboard should show 1 due review item: ' + dash2.slice(0, 300));
+await hub.waitForSelector('.today-steps');
+const today2 = await hub.locator('body').innerText();
+check(today2.includes('повторить: 1'), 'today should show 1 due review item: ' + today2.slice(0, 300));
 await hub.screenshot({ path: path.join(outDir, '29-dashboard-v04-mobile.png'), fullPage: true });
 
 // ── Очередь повторения ──
+await goTab(hub, 'Прогресс');
+await hub.waitForSelector('.hub-grid');
 await hub.getByRole('button', { name: /Повторение: интервалы/ }).click();
 await hub.waitForSelector('.review-due-card');
 let qText = await hub.locator('body').innerText();
@@ -536,8 +552,8 @@ check(afterReview.review.items['an-A1-1'].lastResult === 'correct', 'review last
 check(Boolean(afterReview.journal.entries['an-A1-1'].resolvedAt), 'practice error should be auto-resolved after correct answer');
 
 // ── Журнал ошибок ──
-await hub.getByRole('button', { name: /На главную/ }).first().click();
-await hub.waitForSelector('.dash-grid');
+await hub.getByRole('button', { name: /К прогрессу/ }).first().click();
+await hub.waitForSelector('.hub-grid');
 await hub.getByRole('button', { name: /Журнал ошибок/ }).click();
 await hub.waitForSelector('.journal-list');
 const jText = await hub.locator('body').innerText();
@@ -564,7 +580,10 @@ await hub.screenshot({ path: path.join(outDir, '32-journal-to-review-mobile.png'
 await hub.getByRole('button', { name: /К результатам/ }).first().click();
 await hub.waitForSelector('.results-top');
 await hub.getByRole('button', { name: /На главную/ }).first().click();
-await hub.waitForSelector('.dash-grid');
+await hub.waitForTimeout(300);
+await hub.waitForSelector('.today-steps');
+await goTab(hub, 'Экзамен');
+await hub.waitForSelector('.hub-grid');
 
 // ── Пробник № 1 (сборный, 8 задач с автопроверкой) ──
 await hub.getByRole('button', { name: /Пробник с таймером/ }).click();
@@ -914,7 +933,9 @@ await oral.goto(base, { waitUntil: 'networkidle' });
 const hubState2 = await hub.evaluate(() => localStorage.getItem('gym1543-start:v1'));
 await oral.evaluate((s) => localStorage.setItem('gym1543-start:v1', s), hubState2);
 await oral.reload({ waitUntil: 'networkidle' });
-await oral.waitForSelector('.dash-grid');
+await oral.waitForSelector('.today-steps');
+await goTab(oral, 'Экзамен');
+await oral.waitForSelector('.hub-grid');
 await oral.getByRole('button', { name: 'Устный экзамен с записью' }).click();
 await oral.waitForSelector('.oral-tickets');
 let oText = await oral.locator('body').innerText();
@@ -981,14 +1002,11 @@ const v5 = await newPage({ width: 390, height: 844 });
 await v5.goto(base, { waitUntil: 'networkidle' });
 await v5.evaluate((s) => localStorage.setItem('gym1543-start:v1', s), hubState2);
 await v5.reload({ waitUntil: 'networkidle' });
-await v5.waitForSelector('.dash-grid');
-const dash5 = await v5.locator('body').innerText();
-check(dash5.includes('План на сегодня'), 'dashboard missing Today button');
-check(dash5.includes('Карта мастерства ·'), 'dashboard missing Mastery button');
-await v5.screenshot({ path: path.join(outDir, '42-dashboard-v05-mobile.png'), fullPage: true });
-
-await v5.getByRole('button', { name: /План на сегодня/ }).click();
 await v5.waitForSelector('.today-steps');
+const dash5 = await v5.locator('body').innerText();
+check(dash5.includes('план на сегодня'), 'today hero missing after diagnostic');
+check(dash5.includes('мастерство:'), 'today should show mastery chip');
+await v5.screenshot({ path: path.join(outDir, '42-dashboard-v05-mobile.png'), fullPage: true });
 let todayText = await v5.locator('body').innerText();
 check(/серия: \d+/.test(todayText), 'today streak chip missing: ' + todayText.slice(0, 200));
 check(todayText.includes('Шаги на сегодня'), 'today progress missing');
@@ -1047,6 +1065,8 @@ todayText = await v5.locator('body').innerText();
 check(todayText.includes('Модуль 2: практика'), 'today learn step should switch to practice after lesson done');
 
 // Карта мастерства
+await goTab(v5, 'Прогресс');
+await v5.waitForSelector('.hub-grid');
 await v5.getByRole('button', { name: /Открыть карту навыков/ }).click();
 await v5.waitForSelector('.mastery-summary-card');
 let mastText = await v5.locator('body').innerText();
@@ -1061,8 +1081,10 @@ await v5.waitForSelector('.practice-skill-banner');
 check((await v5.locator('.practice-skill-banner').innerText()).includes('Проценты'), 'mastery -> practice skill filter mismatch');
 await v5.getByRole('button', { name: /К карте навыков/ }).click();
 await v5.waitForSelector('.mastery-summary-card');
-await v5.getByRole('button', { name: /К плану на сегодня/ }).click();
-await v5.waitForSelector('.today-steps');
+await v5.getByRole('button', { name: /К прогрессу/ }).first().click();
+await v5.waitForSelector('.hub-grid');
+await goTab(v5, 'Ещё');
+await v5.waitForSelector('.data-tools');
 
 // Резервная копия: экспорт
 const [dlJson] = await Promise.all([
@@ -1108,7 +1130,11 @@ const statMsg = await v5.locator('.today-data-msg').innerText();
 check(statMsg.includes('Прогресс восстановлен'), 'import success message missing: ' + statMsg);
 const importedState = await v5.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:v1')));
 check(importedState.profile.name === 'Импорт' && importedState.activity.streak === 7 && importedState.activity.bestStreak === 9, 'import did not replace state');
+await goTab(v5, 'Сегодня');
+await v5.waitForSelector('.today-steps');
 check((await v5.locator('h1').first().innerText()).includes('Импорт'), 'imported name should update UI');
+await goTab(v5, 'Ещё');
+await v5.waitForSelector('.data-tools');
 const importedRussian = await v5.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:russian') || '{}'));
 check(importedRussian.solved?.['gap-2'] === true, 'backup extras (russian) did not restore');
 // повреждённый файл отклоняется
@@ -1135,7 +1161,9 @@ const v6 = await newPage({ width: 390, height: 844 });
 await v6.goto(base, { waitUntil: 'networkidle' });
 await v6.evaluate((s) => localStorage.setItem('gym1543-start:v1', s), hubState2);
 await v6.reload({ waitUntil: 'networkidle' });
-await v6.waitForSelector('.dash-grid');
+await v6.waitForSelector('.today-steps');
+await goTab(v6, 'Ещё');
+await v6.waitForSelector('.hub-grid');
 await v6.getByRole('button', { name: 'Наставник: разбор по шагам' }).click();
 await v6.waitForSelector('.mentor');
 await checkA11y(v6, 'mentor');
@@ -1237,9 +1265,11 @@ for (let i = 0; i < genOptCount; i++) {
 check(genChoiceOk, 'generator choice task should be checkable');
 await v6.screenshot({ path: path.join(outDir, '55-mentor-generator-mobile.png'), fullPage: true });
 
-// назад на главную → недельный отчёт родителю
-await v6.getByRole('button', { name: /На главную/ }).first().click();
-await v6.waitForSelector('.dash-grid');
+// назад в «Ещё» → недельный отчёт родителю (вкладка «Прогресс»)
+await v6.getByRole('button', { name: /К меню/ }).first().click();
+await v6.waitForSelector('.hub-grid');
+await goTab(v6, 'Прогресс');
+await v6.waitForSelector('.hub-grid');
 await v6.getByRole('button', { name: /Недельный отчёт родителю/ }).click();
 await v6.waitForSelector('.report-kpis');
 const reportText = await v6.locator('body').innerText();
@@ -1257,10 +1287,10 @@ check(reportHtml.includes('<!doctype html>') && reportHtml.includes('Недел�
 check((await v6.locator('.today-data-msg, .report .today-data-msg').count()) >= 1, 'report download confirmation missing');
 await v6.screenshot({ path: path.join(outDir, '56-report-mobile.png'), fullPage: true });
 
-// облачная синхронизация (GitHub Gist замокан)
-await v6.getByRole('button', { name: /На главную/ }).first().click();
-await v6.waitForSelector('.dash-grid');
-await v6.getByRole('button', { name: /План на сегодня/ }).click();
+// облачная синхронизация (GitHub Gist замокан) — в «Ещё»
+await v6.getByRole('button', { name: /К прогрессу/ }).first().click();
+await v6.waitForSelector('.hub-grid');
+await goTab(v6, 'Ещё');
 await v6.waitForSelector('.today-cloud-card');
 let cloudGistContent = null;
 const cloudUpdated = '2026-12-30T12:00:00Z';
@@ -1317,13 +1347,17 @@ await cloudCard.getByRole('button', { name: 'Загрузить из облак�
 await cloudCard.locator('.confirm-box').waitFor();
 await cloudCard.getByRole('button', { name: /Да, загрузить/ }).click();
 await cloudCard.locator('.today-data-msg:has-text("Прогресс загружен из облака")').waitFor();
+await goTab(v6, 'Сегодня');
+await v6.waitForSelector('.today-steps');
 check((await v6.locator('body').innerText()).includes('Из облака'), 'cloud pull should update profile name in UI');
 const cloudPulled = await v6.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:v1') || '{}'));
 check(cloudPulled.profile?.name === 'Из облака' && cloudPulled.activity?.streak === 11, 'cloud pull did not apply state');
 await v6.screenshot({ path: path.join(outDir, '57-today-cloud-mobile.png'), fullPage: true });
+await goTab(v6, 'Ещё');
+await v6.waitForSelector('.data-tools');
 
 // ── v1.1: единые настройки ключей и токенов + инструкции, где взять бесплатно ──
-await v6.getByRole('button', { name: 'Настройки и где взять токен бесплатно' }).click();
+await v6.getByRole('button', { name: 'Открыть настройки' }).click();
 await v6.waitForSelector('.settings');
 let setText = await v6.locator('body').innerText();
 check(/ключи и токены/i.test(setText), 'settings hero missing');
@@ -1390,21 +1424,20 @@ await v6.waitForSelector('.settings-msg.ok:has-text("сохранены")');
 const syncSaved2 = await v6.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:sync') || '{}'));
 check(syncSaved2.login === 'smoke-user' && syncSaved2.gistId === 'gist-smoke-123456', 'sync settings not saved from settings screen');
 await v6.screenshot({ path: path.join(outDir, '58-settings-mobile.png'), fullPage: true });
-// возврат на главную: настройки доступны и из шапки
-await v6.getByRole('button', { name: /К сегодня/ }).first().click();
-await v6.waitForSelector('.today-steps');
-await v6.getByRole('button', { name: /На главную/ }).first().click();
-await v6.waitForSelector('.dash-grid');
+// возврат в «Ещё»: настройки доступны и из шапки
+await v6.getByRole('button', { name: /К меню/ }).first().click();
+await v6.waitForSelector('.hub-grid');
 await v6.locator('.topbar').getByRole('button', { name: 'Настройки' }).click();
 await v6.waitForSelector('.settings');
-await v6.getByRole('button', { name: /На главную/ }).first().click();
-await v6.waitForSelector('.dash-grid');
+await v6.getByRole('button', { name: /К меню/ }).first().click();
+await v6.waitForSelector('.hub-grid');
 // у нового пользователя (без ключей) настройки открываются с чистой главной
 await v6.evaluate(() => {
   localStorage.removeItem('gym1543-start:ai');
   localStorage.removeItem('gym1543-start:sync');
 });
 await v6.reload({ waitUntil: 'networkidle' });
+await v6.waitForSelector('.hub-grid');
 await v6.getByRole('button', { name: 'Настройки' }).first().click();
 await v6.waitForSelector('.settings');
 setText = await v6.locator('body').innerText();
@@ -1417,8 +1450,8 @@ const v7 = await newPage({ width: 390, height: 844 });
 await v7.goto(base, { waitUntil: 'networkidle' });
 await v7.evaluate((s) => localStorage.setItem('gym1543-start:v1', s), hubState2);
 await v7.reload({ waitUntil: 'networkidle' });
-await v7.waitForSelector('.dash-grid');
-await checkA11y(v7, 'welcome');
+await v7.waitForSelector('.today-steps');
+await checkA11y(v7, 'today');
 const hashBeforeSkip = new URL(v7.url()).hash;
 await v7.locator('.a11y-skip-link').focus();
 await v7.keyboard.press('Enter');
@@ -1443,6 +1476,8 @@ await v7.waitForSelector('.onboarding-card', { state: 'detached' });
 check((await v7.evaluate(() => localStorage.getItem('gym1543-start:onboarded'))) === '1', 'onboarding flag not saved');
 
 // Поступление в 1543: правила, ссылки, дисклеймер
+await goTab(v7, 'Экзамен');
+await v7.waitForSelector('.hub-grid');
 await v7.getByRole('button', { name: 'Поступление в 1543: правила и ссылки' }).click();
 await v7.waitForSelector('.admission');
 await checkA11y(v7, 'admission');
@@ -1452,10 +1487,12 @@ check(admText.includes('nabor.1543.msk.ru') && /неофициальный/i.tes
 check((await v7.locator('.admission a[href*="gym1543.mskobr.ru"]').count()) >= 1, 'official school link missing');
 check((await v7.locator('.admission a[href*="v_8_mat_pism_DEMO.pdf"]').count()) >= 1, 'official demo PDF link missing');
 await v7.screenshot({ path: path.join(outDir, '65-admission-mobile.png'), fullPage: true });
-await v7.getByRole('button', { name: /На главную/ }).first().click();
-await v7.waitForSelector('.dash-grid');
+await v7.getByRole('button', { name: /К экзамену/ }).first().click();
+await v7.waitForSelector('.hub-grid');
 
 // Русский язык: правила, пропуски, аудио-диктант
+await goTab(v7, 'Учиться');
+await v7.waitForSelector('.hub-grid');
 await v7.getByRole('button', { name: 'Русский язык: правила и диктант' }).click();
 await v7.waitForSelector('.russian');
 await checkA11y(v7, 'russian');
@@ -1480,8 +1517,8 @@ check((await v7.locator('.ru-dict-spelling li').count()) >= 1, 'spelling error a
 const ruProgress = await v7.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:russian') || '{}'));
 check(ruProgress.solved?.['gap-1'] === true && ruProgress.dictations?.['dict-winter']?.accuracy >= 0, 'russian progress not saved');
 await v7.screenshot({ path: path.join(outDir, '60-russian-mobile.png'), fullPage: true });
-await v7.getByRole('button', { name: /На главную/ }).first().click();
-await v7.waitForSelector('.dash-grid');
+await v7.getByRole('button', { name: /К учёбе/ }).first().click();
+await v7.waitForSelector('.hub-grid');
 
 // Устная теория: карточки
 await v7.getByRole('button', { name: 'Устная теория: карточки' }).click();
@@ -1494,10 +1531,12 @@ await v7.waitForTimeout(150);
 const theorySaved = await v7.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:theory') || '{}'));
 check(Object.keys(theorySaved).length >= 1, 'theory progress not saved');
 await v7.screenshot({ path: path.join(outDir, '61-theory-mobile.png'), fullPage: true });
-await v7.getByRole('button', { name: /На главную/ }).first().click();
-await v7.waitForSelector('.dash-grid');
+await v7.getByRole('button', { name: /К учёбе/ }).first().click();
+await v7.waitForSelector('.hub-grid');
 
 // План до экзамена
+await goTab(v7, 'Экзамен');
+await v7.waitForSelector('.hub-grid');
 await v7.getByRole('button', { name: 'План до экзамена' }).click();
 await v7.waitForSelector('.exam-plan');
 await checkA11y(v7, 'exam-plan');
@@ -1509,11 +1548,13 @@ await v7.locator('.exam-date-edit input[type=date]').fill('2026-05-01');
 await v7.waitForTimeout(150);
 check((await v7.locator('.exam-date-edit input[type=date]').inputValue()) === '2026-05-01', 'exam date not editable');
 await v7.screenshot({ path: path.join(outDir, '62-exam-plan-mobile.png'), fullPage: true });
-await v7.getByRole('button', { name: /На главную/ }).first().click();
-await v7.waitForSelector('.dash-grid');
+await v7.getByRole('button', { name: /К экзамену/ }).first().click();
+await v7.waitForSelector('.hub-grid');
 
 // Поиск + deep link + черновик + кнопка «Назад» браузера
-await v7.locator('.topbar').getByRole('button', { name: 'Поиск' }).click();
+await goTab(v7, 'Ещё');
+await v7.waitForSelector('.hub-grid');
+await v7.getByRole('button', { name: 'Поиск по задачам и урокам' }).click();
 await v7.waitForSelector('.search-page');
 await v7.locator('.search-box input').fill('Порядок действий');
 await v7.waitForSelector('.search-result');
@@ -1540,9 +1581,11 @@ check(v7.url().includes('#/task/'), 'browser back should return to task deep lin
 await v7.getByRole('button', { name: /К тренажёру/ }).first().click();
 await v7.waitForSelector('.practice-groups');
 await v7.getByRole('button', { name: /На главную/ }).first().click();
-await v7.waitForSelector('.dash-grid');
+await v7.waitForSelector('.today-steps');
 
 // Родительский режим: PIN, цель, заметка, профили детей
+await goTab(v7, 'Ещё');
+await v7.waitForSelector('.hub-grid');
 await v7.getByRole('button', { name: 'Родительский режим' }).click();
 await v7.waitForSelector('.parent');
 await v7.locator('.parent-pin-card input').fill('1234');
@@ -1569,8 +1612,8 @@ await v7.locator('.parent-profiles li', { hasText: 'Основной профи�
 await v7.waitForTimeout(300);
 check((await v7.evaluate(() => localStorage.getItem('gym1543-start:active-profile'))) === 'default', 'should switch back to default profile');
 await v7.screenshot({ path: path.join(outDir, '64-parent-mobile.png'), fullPage: true });
-await v7.getByRole('button', { name: /На главную/ }).first().click();
-await v7.waitForSelector('.dash-grid');
+await v7.getByRole('button', { name: /К меню/ }).first().click();
+await v7.waitForSelector('.hub-grid');
 
 // Настройки: тема, шрифт, установка, обучение
 await v7.locator('.topbar').getByRole('button', { name: 'Настройки' }).click();
@@ -1600,9 +1643,8 @@ await v7.waitForSelector('.settings-msg.ok:has-text("Токен сохранён
 const syncLocalAfterSave = await v7.evaluate(() => JSON.parse(localStorage.getItem('gym1543-start:sync') || '{}'));
 const syncSessionAfterSave = await v7.evaluate(() => JSON.parse(sessionStorage.getItem('gym1543-start:sync-session') || '{}'));
 check(syncLocalAfterSave.token === '' && syncSessionAfterSave.token === 'ghp_session_only_token', 'session-only sync token should be stored only in sessionStorage');
-await v7.getByRole('button', { name: /На главную/ }).first().click();
-await v7.waitForSelector('.dash-grid');
-await v7.getByRole('button', { name: /План на сегодня/ }).click();
+await v7.getByRole('button', { name: /К меню/ }).first().click();
+await v7.waitForSelector('.hub-grid');
 await v7.waitForSelector('.today-cloud-card');
 await v7.route(/^https:\/\/api\.github\.com\/gists$/, async (route) => {
   await route.fulfill({
