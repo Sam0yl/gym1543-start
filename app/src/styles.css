@@ -1680,22 +1680,22 @@ select:focus-visible {
   gap: 12px;
   padding: 22px;
   border: 1px solid var(--line);
-  border-top: 4px solid #d9d4c8;
+  border-top: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--shadow);
 }
 
 .track-card.level-high {
-  border-top-color: var(--green);
+  border-top-color: var(--line);
 }
 
 .track-card.level-medium {
-  border-top-color: #d08a1e;
+  border-top-color: var(--line);
 }
 
 .track-card.level-low {
-  border-top-color: var(--red);
+  border-top-color: var(--line);
 }
 
 .track-head {
@@ -3646,9 +3646,9 @@ select:focus-visible {
 
 .p-note {
   padding: 12px 14px;
-  border-left: 3px solid var(--orange);
-  background: #fff8ee;
-  border-radius: 0 10px 10px 0;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  border-radius: 10px;
   color: #4b3b1d;
   font-size: 14px;
   line-height: 1.55;
@@ -3852,9 +3852,9 @@ select:focus-visible {
 .p-takeaway {
   margin: 10px 0;
   padding: 9px 11px;
-  border-left: 3px solid #d08a1e;
+  border: 1px solid var(--line);
   background: var(--warn-bg);
-  border-radius: 0 8px 8px 0;
+  border-radius: 8px;
   font-size: 14px;
   line-height: 1.5;
 }
@@ -4844,11 +4844,11 @@ select:focus-visible {
 }
 
 .oral-result-card.passed {
-  border-top: 4px solid var(--green);
+  border-top: 1px solid var(--line);
 }
 
 .oral-result-card.failed {
-  border-top: 4px solid var(--red);
+  border-top: 1px solid var(--line);
 }
 
 .oral-result-score {
@@ -4985,12 +4985,12 @@ select:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  border-left: 4px solid #d9d4c8;
+  border-left: 1px solid var(--line);
 }
 
 .today-step.done {
-  border-left-color: var(--green);
-  background: linear-gradient(120deg, #ffffff 0%, #f6fbf8 100%);
+  border-left-color: var(--line);
+  background: var(--surface);
 }
 
 .today-step-head {
@@ -5853,7 +5853,7 @@ select:focus-visible {
   align-items: center;
   gap: 12px;
   margin-bottom: 14px;
-  border-left: 4px solid var(--blue);
+  border-left: 1px solid var(--line);
 }
 .adaptive-card .card-title {
   margin: 4px 0;
@@ -6073,10 +6073,10 @@ select:focus-visible {
   margin-bottom: 14px;
 }
 .parent-today-card.ok {
-  border-left: 4px solid var(--green);
+  border-left: 1px solid var(--line);
 }
 .parent-today-card.warn {
-  border-left: 4px solid var(--amber);
+  border-left: 1px solid var(--line);
 }
 .parent-today-icon {
   width: 44px;
@@ -6547,7 +6547,7 @@ html[data-theme="dark"] .search-result-icon {
 }
 
 .hub-card.hub-card-main {
-  border-left: 4px solid var(--blue);
+  border-left: 1px solid var(--line);
 }
 
 .hub-card-icon {
@@ -6799,12 +6799,12 @@ html[data-theme="dark"] .tab.active {
 }
 
 .today-step {
-  border-left-color: var(--line-strong);
+  border-left-color: var(--line);
 }
 
 .today-step.is-next {
-  border-left-color: var(--blue);
-  background: linear-gradient(120deg, var(--surface) 0%, var(--blue-soft) 140%);
+  border-left-color: var(--line);
+  background: var(--surface);
 }
 
 .today-step.done {
@@ -6901,7 +6901,7 @@ html[data-theme="dark"] .today-step.done {
 }
 
 html[data-theme="dark"] .today-step.is-next {
-  background: linear-gradient(120deg, var(--surface) 0%, var(--blue-soft) 130%);
+  background: var(--surface);
 }
 
 html[data-theme="dark"] .today-step.is-next .today-step-icon {
@@ -6922,7 +6922,7 @@ html[data-theme="dark"] .achievement.unlocked {
 }
 
 html[data-theme="dark"] .hub-card.hub-card-main {
-  border-left-color: var(--blue);
+  border-left-color: var(--line);
 }
 
 html[data-theme="dark"] .data-summary:hover {
@@ -7161,7 +7161,7 @@ html[data-theme="dark"] .dyn-kpi-icon {
 .dyn-focus {
   display: grid;
   gap: 12px;
-  border-left: 4px solid var(--orange);
+  border-left: 1px solid var(--line);
 }
 
 .dyn-focus .today-data-head {
@@ -7272,7 +7272,6 @@ html[data-theme="dark"] .dyn-kpi-icon {
   padding: 12px 14px;
   background: var(--surface);
   border: 1px solid var(--line-strong);
-  border-left: 4px solid var(--orange);
   border-radius: 16px;
   box-shadow: 0 18px 40px -18px rgba(22, 36, 58, 0.45);
 }
@@ -7347,7 +7346,7 @@ html[data-theme="dark"] .dyn-kpi-icon {
   border-radius: 12px;
   background: var(--amber-soft);
   color: var(--ink-2);
-  border: 1px solid var(--amber);
+  border: 1px solid var(--line);
   font-size: 13px;
   line-height: 1.45;
   display: flex;
@@ -7446,7 +7445,7 @@ html[data-theme="dark"] .dyn-kpi-icon {
 }
 
 .today-step.is-next {
-  border-left: 3px solid var(--blue);
+  border-left: 1px solid var(--line);
   background: var(--surface);
 }
 
@@ -7527,7 +7526,7 @@ html[data-theme="dark"] .tabbar {
 }
 
 .today-steps .today-step.today-focus {
-  border-left: 3px solid var(--blue);
+  border-left: 1px solid var(--line);
   background: var(--surface);
 }
 
